@@ -150,6 +150,114 @@ body[data-page=sandbox] .lab-page{display:flex;flex-direction:column;height:100d
 .page-context button{border:0;border-radius:6px;background:var(--surface-1);color:var(--foreground-secondary);padding:6px 13px;font-family:inherit;font-size:12px;line-height:1.5}
 .page-context button:hover{background:var(--divider-weak)}
 .page-context button[aria-selected=true]{background:#131a2a;color:white}
+.capture-coverage{width:100%;max-width:1060px;margin:28px auto 0;padding-bottom:36px;display:grid;gap:16px}
+.coverage-result,.coverage-timeline{background:var(--surface-1);border:1px solid var(--divider-strong);border-radius:12px;padding:24px}
+.coverage-result{display:grid;gap:9px;border-top:3px solid var(--warning)}
+.coverage-result header,.coverage-timeline header{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.coverage-result header,.coverage-timeline header>span{color:var(--sub);font-size:12px}
+.coverage-result h2{color:var(--ink);font-size:clamp(19px,2.2vw,26px);line-height:1.4}
+.coverage-result p{margin:0;color:var(--sub);line-height:1.6}
+.coverage-status{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:6px;background:color-mix(in srgb,var(--warning) 19%,var(--surface-1));color:var(--ink);font-weight:650}
+.coverage-status::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--warning)}
+.coverage-timeline header{margin-bottom:16px}
+.coverage-timeline h2{color:var(--ink);font-size:16px}
+.coverage-table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:4px;text-align:center}
+.coverage-table th,.coverage-table td{padding:8px 4px}
+.coverage-table th:first-child[rowspan],.coverage-table tbody th{width:23%;padding-left:0;text-align:left}
+.coverage-table th{font-weight:600;color:var(--ink)}
+.coverage-table th small{display:block;margin-top:4px;color:var(--sub);font-weight:400}
+.coverage-table .coverage-window{background:var(--brand-soft);border-radius:6px;color:var(--ink)}
+.coverage-table .coverage-context{width:12%;color:var(--sub)}
+.coverage-table td.coverage-context{background:var(--surface-2);border-radius:6px}
+.coverage-table .coverage-step{font-family:var(--font-mono);font-size:12px;white-space:nowrap}
+.coverage-cell{border:1px solid color-mix(in srgb,var(--brand-green) 34%,var(--surface-1));border-radius:6px;background:color-mix(in srgb,var(--brand-green) 13%,var(--surface-1));color:var(--ink);font-size:12px}
+.coverage-cell.coverage-missing{border:1px dashed color-mix(in srgb,var(--danger) 65%,var(--surface-1));background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--danger) 10%,transparent) 5px 7px),color-mix(in srgb,var(--danger) 7%,var(--surface-1));font-weight:650}
+.cluster-capture{
+ max-width:1240px;
+ --cluster-before:color-mix(in srgb,var(--brand-blue) 16%,var(--surface-1));
+ --cluster-wait:color-mix(in srgb,var(--warning) 55%,var(--surface-1));
+ --cluster-comm:var(--brand-blue);
+ --cluster-recorded:color-mix(in srgb,var(--brand-green) 40%,var(--surface-1));
+ --cluster-gap:repeating-linear-gradient(135deg,var(--surface-2) 0 4px,var(--border-line) 4px 5px);
+}
+.cluster-evidence{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.33fr);gap:16px;align-items:start}
+.cluster-topology header{margin-bottom:12px}
+.cluster-topology-map{display:block;width:100%;aspect-ratio:2.12;background:#f4f7fb;border:1px solid var(--line);border-radius:8px}
+.cluster-topology-map [data-rank]{cursor:pointer}
+.cluster-topology-map [data-drill]{cursor:pointer}
+.cluster-topology-map [data-drill]:focus-visible{outline:2px solid var(--brand-blue);outline-offset:3px}
+.cluster-topology-map [data-rank][aria-pressed="true"] polygon{stroke:var(--ink);stroke-width:1.25}
+.cluster-topology-map [data-rank] text{fill:var(--ink);font-size:8px;font-weight:700}
+.cluster-topology-map [data-engraving="server"],.cluster-topology-map [data-engraving="rack"]{fill:#334968;font-size:9px;font-weight:650}
+.cluster-topology-map [data-rank] [data-solid$="Cap"] polygon:last-child{fill:var(--rank-fill)}
+.cluster-topology-key{margin:10px 0 12px;color:var(--sub);font-size:11px}
+.cluster-scale{height:6px;border-radius:4px;margin-bottom:4px}
+.cluster-scale-ticks{position:relative;height:1.2em;font:11px var(--font-mono)}
+.cluster-scale-ticks span{position:absolute;white-space:nowrap;transform:translateX(-50%)}
+.cluster-scale-ticks span:first-child{transform:none}
+.cluster-scale-ticks span:last-child{transform:translateX(-100%)}
+.cluster-topology-controls{display:flex;align-items:center;justify-content:space-between;gap:7px 12px;flex-wrap:wrap;margin-bottom:8px}
+.cluster-topology-nav{display:flex;gap:6px;flex-wrap:wrap}
+.cluster-topology-nav button{border:1px solid var(--divider-strong);border-radius:5px;padding:3px 7px;background:var(--surface-1);font-size:11px}
+.cluster-topology-nav button[aria-current="location"]{background:var(--brand-soft);font-weight:650}
+.cluster-metric{display:flex;align-items:center;gap:7px;color:var(--sub);font-size:12px}
+.cluster-metric select{max-width:168px;border:1px solid var(--divider-strong);border-radius:6px;padding:4px 7px;background:var(--surface-1);color:var(--ink)}
+.cluster-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:10px}
+.cluster-grid button{min-width:0;padding:5px 4px;border:1px solid var(--divider-strong);border-radius:5px;background:color-mix(in srgb,var(--rank-fill) 35%,var(--surface-1));text-align:left;box-shadow:inset 3px 0 var(--rank-fill)}
+.cluster-grid button[aria-pressed="true"]{border-color:var(--brand-blue)}
+.cluster-grid button span,.cluster-grid button strong{display:block;white-space:nowrap;padding-left:4px;font:10px/1.5 var(--font-mono)}
+.cluster-grid button strong{font-weight:700}
+.cluster-rack{padding-top:2px}
+.cluster-rack>button{display:block;width:100%;margin-bottom:5px}
+.cluster-rack-nodes{display:grid;gap:4px}
+.cluster-rack-nodes button{display:flex;justify-content:space-between;gap:1px;flex-wrap:wrap}
+.cluster-topology-detail{padding:12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc}
+.cluster-topology-detail strong{display:block;color:var(--ink);font-size:13px}
+.cluster-topology-detail p{margin:5px 0 0;color:var(--sub);font-size:12px;line-height:1.5}
+.cluster-capture [data-comparable="true"]{border-top-color:var(--brand-green)}
+.cluster-capture [data-comparable="true"] .coverage-status{background:color-mix(in srgb,var(--brand-green) 16%,var(--surface-1))}
+.cluster-capture [data-comparable="true"] .coverage-status::before{background:var(--brand-green)}
+.cluster-meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cluster-steps{display:flex;gap:4px;padding:3px;border:1px solid var(--divider-strong);border-radius:8px}
+.cluster-steps button{padding:5px 8px;border:0;border-radius:5px;background:var(--surface-1);color:var(--sub);font-family:var(--font-mono);font-size:11px;white-space:nowrap}
+.cluster-steps button:hover{background:var(--surface-2)}
+.cluster-steps button[aria-pressed="true"]{background:#131a2a;color:white}
+.cluster-key{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-bottom:10px;color:var(--sub);font-size:12px}
+.cluster-legend{display:flex;flex-wrap:wrap;gap:7px 14px}
+.cluster-legend span{display:inline-flex;align-items:center;gap:5px}
+.cluster-legend i{width:10px;height:10px;border-radius:2px}
+.cluster-table{width:100%;table-layout:fixed;border-collapse:collapse}
+.cluster-table th{text-align:left;font-weight:600}
+.cluster-table thead th{padding:0 0 6px;color:var(--sub);font-size:11px;font-weight:500}
+.cluster-table th:first-child{width:158px}
+.cluster-row th,.cluster-row td{padding:4px 0;border-bottom:1px solid var(--line)}
+.cluster-row th{padding-left:8px;font-size:12px}
+.cluster-row th small{display:block;margin-top:2px;color:var(--sub);font:10px var(--font-mono)}
+.cluster-row[data-selected="true"]{background:var(--brand-soft)}
+.cluster-row[data-selected="true"] th{box-shadow:inset 3px 0 var(--brand-blue)}
+.cluster-rank-select{display:block;width:100%;padding:2px 0;border:0;background:transparent;text-align:left;font-weight:inherit}
+.cluster-rank-select:hover{text-decoration:underline}
+.cluster-axis{display:flex;justify-content:space-between;font:11px var(--font-mono)}
+.cluster-track{position:relative;display:flex;align-items:center;height:25px;background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px 25%);border-right:1px solid var(--line)}
+.cluster-track span{display:block;height:15px;flex:none}
+.cluster-track span:first-child{border-radius:3px 0 0 3px}
+.cluster-track span:last-child{border-radius:0 3px 3px 0}
+.cluster-before{background:var(--cluster-before)}
+.cluster-wait{background:var(--cluster-wait)}
+.cluster-comm{background:var(--cluster-comm)}
+.cluster-recorded{background:var(--cluster-recorded)}
+.cluster-gap{background:var(--cluster-gap)}
+@media(max-width:880px){.cluster-evidence{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .capture-coverage{margin-top:16px;gap:12px}
+ .coverage-result,.coverage-timeline{padding:14px}
+ .coverage-table .coverage-context{display:none}
+ .coverage-table th:first-child[rowspan],.coverage-table tbody th{width:29%}
+ .cluster-table th:first-child{width:99px}
+ .cluster-row th{padding-left:5px}
+ .cluster-axis{font-size:10px}
+ .cluster-evidence{gap:12px}
+}
 body[data-page=docs] .lab-page{background:white}
 body[data-page=docs] .evidence-toolbar-band{background:#fff;z-index:20}
 body[data-page=docs] .toolbar-actions{display:none}
@@ -191,6 +299,7 @@ body[data-page=docs] .toolbar-actions{display:none}
 .faq-section .faq-source{font-size:13px;color:var(--sub);line-height:1.8}
 @media(max-width:760px){.evidence-toolbar{height:auto;min-height:56px;padding:8px 0}.toolbar-main{flex-wrap:wrap;gap:8px 12px}.page-context button{padding:5px 10px}.docs-content{margin-top:18px}.faq-layout{grid-template-columns:1fr;gap:14px}.faq-nav{position:relative;top:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:0 0 12px}.faq-nav a{padding:7px 9px}.faq-section{scroll-margin-top:128px}.faq-section h2{font-size:21px}}
 @media(max-width:760px){.toolbar-main{gap:12px}.evidence-brand{font-size:14px}}
+@media(max-width:760px){.page-context{flex-wrap:wrap;max-width:100%}}
 
 @media(max-width:760px){.lab-page{--page-gutter:16px}.evidence-toolbar{gap:10px}.lab-panel .command-panel{min-height:500px}}
 
@@ -283,10 +392,11 @@ body[data-page=evidence] .lab-page,body[data-page=evidence] .evidence-toolbar-ba
 <link rel="stylesheet" href="launch-script-workbench.css">
 <link rel="stylesheet" href="capture-environment.css?v=20261124-2">
 <link rel="stylesheet" href="advanced-capture.css">
+<link rel="stylesheet" href="cross-layer.css">
 </head>
 <body data-page="sandbox">
 <main class="workspace lab-page" id="workspace">
- <div class="evidence-toolbar-band"><div class="evidence-toolbar"><div class="toolbar-main"><span class="evidence-brand"><strong>MindStudio Profiler Next</strong></span><div class="page-context" role="tablist" aria-label="页面内容"><button id="page-sandbox" data-page-view="sandbox" role="tab" aria-selected="true" aria-controls="lab-panel">沙箱</button><button id="page-advanced" data-page-view="advanced" role="tab" aria-selected="false" aria-controls="advanced-content" tabindex="-1">高阶</button><button id="page-docs" data-page-view="docs" role="tab" aria-selected="false" aria-controls="docs-content" tabindex="-1">文档</button><button id="page-evidence" data-page-view="evidence" role="tab" aria-selected="false" aria-controls="user-evidence" tabindex="-1">用户问题</button></div></div><div class="toolbar-actions"><a class="button toolbar-icon" id="gitcode-source" href="MindStudio-Profiler-AtomGit-20261124.html" aria-label="GitCode 源码" title="GitCode 源码"><img src="../pic/gitcode-logo.png" alt="" aria-hidden="true"></a></div></div></div>
+ <div class="evidence-toolbar-band"><div class="evidence-toolbar"><div class="toolbar-main"><span class="evidence-brand"><strong>MindStudio Profiler Next</strong></span><div class="page-context" role="tablist" aria-label="页面内容"><button id="page-sandbox" data-page-view="sandbox" role="tab" aria-selected="true" aria-controls="lab-panel">沙箱</button><button id="page-coverage" data-page-view="coverage" role="tab" aria-selected="false" aria-controls="capture-coverage" tabindex="-1">采集覆盖</button><button id="page-cross-layer" data-page-view="cross-layer" role="tab" aria-selected="false" aria-controls="cross-layer-content" tabindex="-1">跨层执行</button><button id="page-cluster" data-page-view="cluster" role="tab" aria-selected="false" aria-controls="cluster-capture" tabindex="-1">集群采集</button><button id="page-advanced" data-page-view="advanced" role="tab" aria-selected="false" aria-controls="advanced-content" tabindex="-1">高阶</button><button id="page-docs" data-page-view="docs" role="tab" aria-selected="false" aria-controls="docs-content" tabindex="-1">文档</button><button id="page-evidence" data-page-view="evidence" role="tab" aria-selected="false" aria-controls="user-evidence" tabindex="-1">用户问题</button></div></div><div class="toolbar-actions"><a class="button toolbar-icon" id="gitcode-source" href="MindStudio-Profiler-AtomGit-20261124.html" aria-label="GitCode 源码" title="GitCode 源码"><img src="../pic/gitcode-logo.png" alt="" aria-hidden="true"></a></div></div></div>
 <section class="lab-panel" id="lab-panel" role="tabpanel" aria-labelledby="page-sandbox">
  <div class="body-grid">
   <div class="controls" aria-label="采集控制器">
@@ -541,6 +651,99 @@ body[data-page=evidence] .lab-page,body[data-page=evidence] .evidence-toolbar-ba
    </section>
    <section class="artifact-preview" id="artifact-preview" aria-labelledby="artifact-title"><div class="artifact-heading"><h3 id="artifact-title">格式与目录预览</h3><span id="artifact-help-slot"></span></div><code class="artifact-path" id="artifact-path"></code><pre class="artifact-tree" id="artifact-tree" aria-label="预期产物目录树"></pre><p class="artifact-note" id="artifact-path-note"></p><p class="artifact-note" id="artifact-delivery-note"></p></section>
   </aside>
+ </div>
+</section>
+<section class="capture-coverage" id="capture-coverage" role="tabpanel" aria-labelledby="page-coverage" hidden>
+ <section class="coverage-result" aria-labelledby="coverage-result-title">
+  <header><span class="coverage-status">需补采</span><span>8 卡训练 · 通信排查</span></header>
+  <h2 id="coverage-result-title">目标窗口已采到，Rank 6 通信数据有缺口</h2>
+  <p>补采同一目标窗口的 8 卡通信数据后，可做完整对比。</p>
+ </section>
+ <section class="coverage-timeline" aria-labelledby="coverage-timeline-title">
+  <header><h2 id="coverage-timeline-title">采集覆盖时间轴</h2><span>示意数据</span></header>
+  <table class="coverage-table" aria-labelledby="coverage-timeline-title">
+   <thead>
+    <tr>
+     <th scope="col" rowspan="2">数据来源</th>
+     <th scope="col" class="coverage-context" rowspan="2">预热<small class="coverage-step">Step 119</small></th>
+     <th class="coverage-window" colspan="3">目标采集窗口</th>
+     <th scope="col" class="coverage-context" rowspan="2">窗口外<small class="coverage-step">Step 123</small></th>
+    </tr>
+    <tr><th scope="col" class="coverage-step">Step 120</th><th scope="col" class="coverage-step">Step 121</th><th scope="col" class="coverage-step">Step 122</th></tr>
+   </thead>
+   <tbody>
+    <tr>
+     <th scope="row">Host<small>全部 8 个 Rank</small></th>
+     <td class="coverage-context">—</td><td class="coverage-cell">已确认</td><td class="coverage-cell">已确认</td><td class="coverage-cell">已确认</td><td class="coverage-context">—</td>
+    </tr>
+    <tr>
+     <th scope="row">NPU<small>全部 8 个 Rank</small></th>
+     <td class="coverage-context">—</td><td class="coverage-cell">已确认</td><td class="coverage-cell">已确认</td><td class="coverage-cell">已确认</td><td class="coverage-context">—</td>
+    </tr>
+    <tr>
+     <th scope="row">HCCL<small>其余 7 个 Rank</small></th>
+     <td class="coverage-context">—</td><td class="coverage-cell">已确认</td><td class="coverage-cell">已确认</td><td class="coverage-cell">已确认</td><td class="coverage-context">—</td>
+    </tr>
+    <tr>
+     <th scope="row">HCCL<small>Rank 6</small></th>
+     <td class="coverage-context">—</td><td class="coverage-cell">已确认</td><td class="coverage-cell coverage-missing">缺失</td><td class="coverage-cell coverage-missing">缺失</td><td class="coverage-context">—</td>
+    </tr>
+   </tbody>
+  </table>
+ </section>
+</section>
+<section class="capture-coverage cluster-capture" id="cluster-capture" role="tabpanel" aria-labelledby="page-cluster" hidden>
+ <section class="coverage-result" id="cluster-result" aria-label="集群采集结论" aria-live="polite">
+  <header>
+   <div class="cluster-meta"><span class="coverage-status" id="cluster-status"></span><span id="cluster-attached"></span></div>
+   <div class="cluster-steps" role="group" aria-label="选择训练 Step">
+    <button type="button" data-cluster-step="18420" aria-pressed="false">Step 18420</button>
+    <button type="button" data-cluster-step="18421" aria-pressed="true">Step 18421</button>
+   </div>
+  </header>
+  <h2 id="cluster-result-title"></h2>
+  <p id="cluster-result-note"></p>
+ </section>
+ <div class="cluster-evidence">
+ <section class="coverage-timeline cluster-topology" id="cluster-topology" aria-labelledby="cluster-topology-title">
+  <header><h2 id="cluster-topology-title">集群拓扑</h2><span>4 机架 · 16 节点 · 128 Rank · 示意数据</span></header>
+  <div class="cluster-topology-controls">
+   <nav class="cluster-topology-nav" id="cluster-topology-nav" aria-label="拓扑层级"></nav>
+   <label class="cluster-metric">着色指标
+    <select id="cluster-metric">
+     <option value="coverage">采集覆盖率</option>
+     <option value="arrival">到达偏移</option>
+     <option value="host">Host 下发耗时</option>
+     <option value="transfer">通信传输耗时</option>
+    </select>
+   </label>
+  </div>
+  <svg class="cluster-topology-map" id="cluster-topology-map" viewBox="54 48 892 434" role="group" aria-label="集群拓扑"></svg>
+  <div class="cluster-grid" id="cluster-topology-grid" aria-label="当前拓扑指标"></div>
+  <div class="cluster-topology-key">
+   <p id="cluster-metric-context"></p>
+   <div class="cluster-scale" id="cluster-scale"></div>
+   <div class="cluster-scale-ticks" id="cluster-scale-ticks"></div>
+  </div>
+  <div class="cluster-topology-detail" aria-live="polite">
+   <strong id="cluster-topology-rank"></strong>
+   <p id="cluster-topology-detail"></p>
+  </div>
+ </section>
+ <section class="coverage-timeline" aria-labelledby="cluster-timeline-title">
+  <header>
+   <h2 id="cluster-timeline-title">跨节点 Rank 对齐时间轴</h2>
+   <span id="cluster-time-scope"></span>
+  </header>
+  <div class="cluster-key"><span id="cluster-event"></span><div class="cluster-legend" id="cluster-legend"></div></div>
+  <table class="cluster-table" aria-labelledby="cluster-timeline-title">
+   <thead><tr>
+    <th scope="col">Rank / 宿主机 PID</th>
+    <th scope="col" aria-label="相对 Step 起点，单位毫秒"><div class="cluster-axis" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 ms</span></div></th>
+   </tr></thead>
+   <tbody id="cluster-rank-tracks"></tbody>
+  </table>
+ </section>
  </div>
 </section>
 <section class="advanced-capture" id="advanced-content" role="tabpanel" aria-labelledby="page-advanced" hidden>
@@ -1034,6 +1237,64 @@ block
   </div>
  </div>
 </section>
+<section class="cross-layer" id="cross-layer-content" role="tabpanel" aria-labelledby="page-cross-layer" hidden>
+ <header class="cross-layer-header">
+  <div>
+   <h1>跨层执行</h1>
+   <p>示例数据 · Rank 0 / NPU 0 · 0–1,200 µs</p>
+  </div>
+  <div class="cross-layer-config">
+   <fieldset>
+    <legend>采集入口</legend>
+    <div class="cross-layer-pills" id="cross-layer-source">
+     <label><input type="radio" name="cross-layer-source" value="torch" checked><span>Ascend PyTorch Profiler</span></label>
+     <label><input type="radio" name="cross-layer-source" value="cli"><span>msprof CLI</span></label>
+    </div>
+   </fieldset>
+   <fieldset aria-describedby="cross-layer-capability">
+    <legend>采集档位</legend>
+    <div class="cross-layer-pills" id="cross-layer-depth"></div>
+   </fieldset>
+  </div>
+ </header>
+ <div class="cross-layer-workbench">
+  <figure class="cross-layer-figure">
+   <figcaption class="cross-layer-legend">
+    <span><i class="cross-layer-key key-framework"></i><code>async_npu</code> 框架下发</span>
+    <span><i class="cross-layer-key"></i><code>HostToDevice</code> 设备下发</span>
+    <span><i class="cross-layer-key key-detail"></i>任务明细关联</span>
+    <span><i class="cross-layer-key key-duration"></i>同层渐变条 · 事件耗时</span>
+    <span class="cross-layer-scroll-note">左右滑动查看完整时间窗</span>
+   </figcaption>
+   <div class="cross-layer-stage" role="region" aria-label="分层时间图" tabindex="0">
+    <svg id="cross-layer-diagram" viewBox="0 0 570 440" aria-labelledby="cross-layer-diagram-title cross-layer-diagram-desc">
+     <title id="cross-layer-diagram-title">跨层执行关系</title>
+     <desc id="cross-layer-diagram-desc">渐变条从事件开始延伸到结束，表示耗时。底部 Timeline 展示选中链，有多条链时可取消选中查看全部。整段采集产物见图下。</desc>
+     <g id="cross-layer-plot"></g>
+    </svg>
+   </div>
+   <dl class="cross-layer-artifacts" id="cross-layer-artifacts" aria-label="采集窗口的落盘产物分类"></dl>
+  </figure>
+  <aside class="cross-layer-inspector" aria-label="跨层调用明细">
+   <section>
+    <div class="cross-layer-selector-head">
+     <h2>调用链 <span id="cross-layer-call-count" class="cross-layer-call-count"></span></h2>
+     <label class="cross-layer-toggle"><input id="cross-layer-show-all" type="checkbox" checked> 显示全部</label>
+    </div>
+    <div id="cross-layer-calls" class="cross-layer-calls" role="group" aria-label="示例调用链"></div>
+   </section>
+   <section class="cross-layer-event-section">
+    <h2 id="cross-layer-active-name"></h2>
+    <p id="cross-layer-selection" class="cross-layer-selection" role="status"></p>
+    <ol id="cross-layer-events" class="cross-layer-events" aria-label="当前调用事件"></ol>
+   </section>
+   <section class="cross-layer-capability">
+    <h2>当前采集配置</h2>
+    <p id="cross-layer-capability" aria-live="polite"></p>
+   </section>
+  </aside>
+ </div>
+</section>
 </main>
 <div id="help-tooltip" class="help-tooltip" role="tooltip" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><span class="toast-icon" id="toast-icon" aria-hidden="true"></span><span id="toast-message"></span></div>
@@ -1045,6 +1306,9 @@ block
 <script src="launch-script-samples.js"></script>
 <script src="launch-script-workbench.js"></script>
 <script src="advanced-capture.js" defer></script>
+<script src="cross-layer.js" defer></script>
+<script src="../msModeling/hardware-twin.js"></script>
+<script src="cluster-capture.js" defer></script>
 <script>
 'use strict';
 
@@ -2302,7 +2566,7 @@ resetScenario();update();
 
 // Page tabs preserve the sandbox inputs, command and each panel's scroll position.
 let pageView='sandbox';
-const pagePanels={sandbox:'lab-panel',advanced:'advanced-content',docs:'docs-content',evidence:'user-evidence'};
+const pagePanels={sandbox:'lab-panel',coverage:'capture-coverage','cross-layer':'cross-layer-content',cluster:'cluster-capture',advanced:'advanced-content',docs:'docs-content',evidence:'user-evidence'};
 const pageViews=Object.keys(pagePanels);
 const pageScrollPositions=Object.fromEntries(pageViews.map(view=>[view,0]));
 function setFaqCurrent(id){document.querySelectorAll('[data-faq]').forEach(link=>link.setAttribute('aria-current',String(link.dataset.faq===id)))}

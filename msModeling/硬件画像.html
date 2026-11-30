@@ -29,12 +29,128 @@
 .page-tabs #page-evidence-toggle{border:0;background:none;color:#637083;padding:8px 12px;border-radius:6px;font-size:13px;white-space:nowrap}.page-tabs #page-evidence-toggle[aria-expanded=true]{background:white;color:#2563eb;font-weight:600;box-shadow:0 1px 4px #1e325414}body[data-evidence-open=true] .page-tabs a[aria-current]{background:none;color:#637083;box-shadow:none;font-weight:400}
 @media(max-width:760px){.user-evidence{padding:24px 16px 40px}.ev-stats{gap:16px;flex-wrap:wrap}.ev-stats strong{font-size:22px}.ev-layout{grid-template-columns:1fr;gap:18px}.ev-index{position:static;display:flex;overflow:auto;padding-bottom:8px}.ev-index a{min-width:155px}.ev-card{padding:18px}.ev-mapping{grid-template-columns:1fr;gap:4px}.brand .page-tabs{flex-wrap:wrap}.topbar,.header{height:auto;min-height:66px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}.brand{flex-wrap:wrap}}
 
+#count-presets small{display:block;margin-top:2px;color:var(--muted);font-size:11px;font-weight:400}
 </style>
 <link rel="stylesheet" href="modeling-explorers.css">
 <link rel="stylesheet" href="prototype-flow.css">
+<style>
+.simulation-report{--report-a:#63778e;--report-b:#2563eb;max-width:1280px;margin:0 auto;padding:32px clamp(16px,4vw,54px) 48px;line-height:1.55;font-variant-numeric:tabular-nums}
+.simulation-report :where(h1,h2,h3,p,figure){margin:0}
+.simulation-report h1{font-size:clamp(25px,3vw,34px);line-height:1.25}
+.simulation-report h2{font-size:19px;line-height:1.4}
+.report-context{margin-top:10px;color:var(--muted);font-size:14px}
+.report-context strong{margin-right:8px;padding:2px 6px;border-radius:4px;background:#edf1f6;color:#455772;font-size:13px}
+.report-conclusion{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:22px;align-items:center;margin:22px 0;padding:22px 25px;border:1px solid #d6e4fa;border-left:4px solid var(--report-b);border-radius:11px;background:#f4f8ff}
+.report-conclusion h2{font-size:clamp(21px,2.5vw,27px)}
+.report-conclusion p{margin-top:6px;color:#425975;font-size:16px}
+.report-uplift{min-width:116px;border-left:1px solid #d6e4fa;padding-left:22px;color:#244a8c}
+.report-uplift strong{display:block;font-size:32px;line-height:1.13}
+.report-uplift span{font-size:13px}
+.report-comparison{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:16px}
+.report-card,.report-details{min-width:0;padding:20px 22px;border:1px solid var(--line);border-radius:11px;background:white}
+.report-subtitle{margin-top:5px;color:var(--muted);font-size:14px}
+.report-capacity{margin-top:19px}
+.report-capacity-row{position:relative;margin:12px 0 0}
+.report-capacity-label{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;margin-bottom:6px}
+.report-capacity-label small{margin-left:5px;color:var(--muted);font-size:12px;white-space:nowrap}
+.report-capacity-value{color:var(--series);font-size:18px}
+.report-a{--series:var(--report-a)}
+.report-b{--series:var(--report-b)}
+.report-capacity-track{position:relative;height:13px;border-radius:4px;background:#edf1f6}
+.report-capacity-track i{display:block;width:var(--capacity);height:100%;border-radius:4px;background:var(--series)}
+.report-capacity-track::after{content:"";position:absolute;top:-2px;bottom:-2px;left:var(--target);border-left:2px dashed #31445c}
+.report-capacity-guide{position:relative;display:flex;justify-content:space-between;margin:5px 0 0;color:var(--muted);font-size:12px}
+#report-target-guide{position:absolute;left:var(--target);transform:translateX(-50%);white-space:nowrap}
+.report-latency{width:100%;margin-top:14px;border-collapse:collapse;table-layout:fixed;text-align:right}
+.report-latency th,.report-latency td{padding:10px 7px;border-bottom:1px solid #e8edf4}
+.report-latency tr:last-child td,.report-latency tr:last-child th{border-bottom:0}
+.report-latency th:first-child{width:34%;padding-left:0;text-align:left}
+.report-latency :is(th,td):nth-child(3){background:#f4f8ff}
+.report-latency thead th,.report-latency tbody th{font-weight:600}
+.report-latency tbody th small,.report-latency td small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+.report-latency td strong{display:block;font-size:16px;white-space:nowrap}
+.report-latency .report-a,.report-latency .report-b{color:var(--series)}
+.report-latency .report-regression{color:#a63c2b}
+.report-latency .report-benefit{color:#177352}
+.report-details{margin-top:16px;padding-block:0}
+.report-details summary{display:list-item;padding:17px 0;cursor:pointer;font-size:16px;font-weight:650}
+.report-details summary::marker{color:var(--blue)}
+.report-details[open] summary{border-bottom:1px solid var(--line)}
+.report-detail-body{padding:15px 0 19px}
+.report-detail-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;margin-bottom:13px;color:#425975}
+.report-detail-tools label{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.report-detail-tools select{width:auto}
+.report-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.report-chart{padding:12px 13px 9px;border:1px solid #e4ebf4;border-radius:8px}
+.report-chart h3{font-size:15px}
+.report-chart-readings{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:5px;font-size:13px}
+.report-chart-readings span{color:var(--series);font-weight:600}
+.report-chart canvas{display:block;width:100%;height:206px;cursor:crosshair}
+.report-boundary{margin-top:13px;color:var(--muted);font-size:14px}
+@media(max-width:880px){.report-comparison{grid-template-columns:1fr}.report-charts{grid-template-columns:1fr}}
+@media(max-width:520px){.simulation-report{padding-top:22px}.report-conclusion{grid-template-columns:1fr;gap:10px;padding:15px}.report-uplift{min-width:0;display:flex;align-items:baseline;gap:8px;border:0;padding:0}.report-uplift strong{font-size:25px}.report-card,.report-details{padding-inline:13px}.report-latency th,.report-latency td{padding-inline:3px;font-size:12px}.report-latency td strong{font-size:14px}.report-chart{padding-inline:5px}}
+</style>
 </head>
 <body>
-<header class="topbar flow-header"><div class="brand"><span class="brand-icon" aria-hidden="true">M</span><strong>msModeling</strong></div><nav class="page-tabs flow-tabs" aria-label="msModeling 使用流程"><a class="flow-link" href="部署方案评估.html" data-flow-step="1"><b>1</b>模型与目标</a><a class="flow-link" href="硬件画像.html" data-flow-step="2" aria-current="step"><b>2</b>硬件画像</a><a class="flow-link" href="部署方案评估.html#flow=3" data-flow-step="3"><b>3</b>仿真评估</a><a class="flow-link" href="部署方案评估.html#flow=4" data-flow-step="4"><b>4</b>实机寻优</a><a class="flow-link" href="部署方案评估.html#flow=5" data-flow-step="5"><b>5</b>同负载复测</a></nav><nav class="flow-tools" aria-label="参考资料"><a href="文档.html">文档</a><button id="page-evidence-toggle" aria-expanded="false" aria-controls="user-evidence">用户问题</button></nav></header>
+<header class="topbar flow-header"><div class="brand"><span class="brand-icon" aria-hidden="true">M</span><strong>msModeling</strong></div><nav class="page-tabs flow-tabs" aria-label="msModeling 使用流程"><a class="flow-link" href="部署方案评估.html" data-flow-step="1"><b>1</b>模型与目标</a><a class="flow-link" href="硬件画像.html" data-flow-step="2" aria-current="step"><b>2</b>硬件画像</a><a class="flow-link" href="部署方案评估.html#flow=3" data-flow-step="3"><b>3</b>仿真评估</a><a class="flow-link" href="部署方案评估.html#flow=4" data-flow-step="4"><b>4</b>实机寻优</a><a class="flow-link" href="部署方案评估.html#flow=5" data-flow-step="5"><b>5</b>同负载复测</a><a class="flow-link" href="#flow=6" data-flow-step="6" aria-controls="simulation-report"><b>6</b>报告</a></nav><nav class="flow-tools" aria-label="参考资料"><a href="文档.html">文档</a><button id="page-evidence-toggle" aria-expanded="false" aria-controls="user-evidence">用户问题</button></nav></header>
+<main class="simulation-report" id="simulation-report" aria-labelledby="report-title" hidden>
+ <h1 id="report-title">推理部署仿真报告</h1>
+ <p class="report-context"><strong>示例数据</strong> 在线推理 · 同模型 · 同工作负载 · 16 张卡</p>
+ <section class="report-conclusion" aria-labelledby="report-conclusion-title">
+  <div>
+   <h2 id="report-conclusion-title">推荐方案 B</h2>
+   <p id="report-verdict"></p>
+  </div>
+  <div class="report-uplift"><strong id="report-uplift"></strong><span>达标容量</span></div>
+ </section>
+ <div class="report-comparison">
+  <section class="report-card" aria-labelledby="report-capacity-title">
+   <h2 id="report-capacity-title">最高达标容量</h2>
+   <p class="report-subtitle">扫描结果中，两项时延均达标的最高请求速率</p>
+   <div class="report-capacity" id="report-capacity">
+    <div class="report-capacity-row report-a">
+     <div class="report-capacity-label"><span>基线 A <small>TP 2 × DP 8</small></span><strong class="report-capacity-value" id="report-capacity-a"></strong></div>
+     <div class="report-capacity-track" aria-hidden="true"><i></i></div>
+    </div>
+    <div class="report-capacity-row report-b">
+     <div class="report-capacity-label"><span>推荐 B <small>TP 4 × DP 4</small></span><strong class="report-capacity-value" id="report-capacity-b"></strong></div>
+     <div class="report-capacity-track" aria-hidden="true"><i></i></div>
+    </div>
+    <div class="report-capacity-guide" aria-hidden="true"><span>0</span><span id="report-target-guide"></span><span id="report-capacity-scale-end"></span></div>
+   </div>
+  </section>
+  <section class="report-card" aria-labelledby="report-latency-title">
+   <h2 id="report-latency-title"></h2>
+   <p class="report-subtitle">同一负载下比响应速度，时延越短越好</p>
+   <table class="report-latency" aria-labelledby="report-latency-title">
+    <thead><tr><th scope="col">指标与目标</th><th scope="col" class="report-a">基线 A</th><th scope="col" class="report-b">推荐 B</th><th scope="col">B 节省</th></tr></thead>
+    <tbody id="report-latency-values"></tbody>
+   </table>
+  </section>
+ </div>
+ <details class="report-details" id="report-details">
+  <summary>查看负载与时延曲线</summary>
+  <div class="report-detail-body">
+   <div class="report-detail-tools">
+    <label for="report-load">对比负载 <select id="report-load"></select></label>
+    <span>选负载或点击任一图，两张图会同步定位。</span>
+   </div>
+   <div class="report-charts">
+    <figure class="report-chart">
+     <h3 id="report-ttft-title">平均首 token 时延（TTFT，ms）</h3>
+     <p class="report-chart-readings" id="report-ttft-readings" aria-live="polite"></p>
+     <canvas id="report-ttft-chart" role="img" aria-labelledby="report-ttft-title" aria-describedby="report-ttft-readings"></canvas>
+    </figure>
+    <figure class="report-chart">
+     <h3 id="report-tpot-title">平均后续生成时延（TPOT，ms/token）</h3>
+     <p class="report-chart-readings" id="report-tpot-readings" aria-live="polite"></p>
+     <canvas id="report-tpot-chart" role="img" aria-labelledby="report-tpot-title" aria-describedby="report-tpot-readings"></canvas>
+    </figure>
+   </div>
+   <p class="report-boundary" id="report-boundary"></p>
+  </div>
+ </details>
+</main>
 <section class="user-evidence" id="user-evidence" aria-label="硬件画像用户问题" hidden><div class="ev-stats"><div><strong>5</strong><span>问题主题</span></div><div><strong>11</strong><span>原有引用记录（按来源与编号去重）</span></div></div><div class="ev-layout"><nav class="ev-index" aria-label="用户问题主题">
 <a href="#ev-case-1">01 · 切换卡型会带改数量，卡、die、Rank 难分；拓扑与使用规模难核对</a>
 <a href="#ev-case-2">02 · 不同硬件的参数和样本容易混用：带着设备身份进入方案评估</a>
@@ -81,7 +197,7 @@
     </section>
     <section class="section"><div class="section-heading"><span class="order">02</span><h2>选择互连方案</h2><details class="help" style="margin-left:auto"><summary aria-label="设备与互连方案的关系">?</summary><div>型号决定单元规格，互连方案决定设备如何连接及容量。下面列出仓库中该型号已有的方案；选择自定义可编辑网格与各层链路。已有方案不代表型号只能以这些方式组网，自定义后仍需核对实际硬件与后端支持。</div></details></div><div id="connection-picker"></div><p class="subtle" id="connection-note"></p></section>
     <section class="section"><div class="section-heading"><span class="order">03</span><h2>部署规模</h2><details class="help" style="margin-left:auto"><summary aria-label="设备数的限制">?</summary><div><strong>本次使用数量与拓扑容量不同。</strong><br><code>num_devices</code> / <code>world_size</code> 为正整数，不超过画像的 <code>grid.numel()</code>。数量本身不强制为 2 的幂；实际仿真还受 TP/DP/PP 与模型整除关系约束。切换型号或方案会保留使用数量，超限时需要明确调整。</div></details></div>
-     <div class="field"><div class="field-head"><label for="device-count">启用设备单元数</label><span class="unit" id="count-unit">die</span></div><div class="numeric"><input id="count-slider" type="range" min="1" max="768" value="32" aria-label="设备单元数量滑动调节"><input id="device-count" type="number" min="1" max="768" step="1" value="32" aria-describedby="count-range"></div><div class="limits" id="count-range"><span>1</span><span>上限 768</span></div></div>
+     <div class="field"><div class="field-head"><label for="device-count">启用设备单元数</label><span class="unit" id="count-unit">die</span></div><div class="numeric"><input id="count-slider" type="range" min="1" max="768" value="16" aria-label="设备单元数量滑动调节"><input id="device-count" type="number" min="1" max="768" step="1" value="16" aria-describedby="count-range"></div><div class="limits" id="count-range"><span>1</span><span>上限 768</span></div></div>
      <div id="count-warning" class="error-box" role="alert" hidden><span id="count-warning-text"></span><button id="apply-capacity" class="secondary-btn" style="display:block;margin-top:9px">使用容量上限</button></div>
      <div class="seg field" id="count-presets" role="group" aria-label="常用部署规模"></div>
      <div class="readout"><span>物理卡折算</span><b id="card-count"></b></div><div class="readout"><span>布局分组</span><b id="node-count"></b></div><div class="readout"><span>拓扑容量</span><b id="grid-capacity"></b></div>
@@ -122,7 +238,7 @@
   </div></div>
   <div class="twin-panel" id="twin-panel" hidden><div class="twin-heading"><strong id="twin-dimensions"></strong></div><div class="twin-hierarchy" id="twin-hierarchy" role="group" aria-label="物理层级示意与通信范围"></div><p id="twin-mapping-note">实物层级为示意映射，非实测位置；蓝线表示逻辑通信关系，不代表真实线缆。</p></div>
   <div class="scene" id="scene">
-   <div class="scene-head"><div class="selected-info" id="selected-info"></div><div class="stage-toolbar"><div class="seg" id="scene-layer" role="group" aria-label="布局呈现内容"><button data-layer="device" aria-pressed="true">设备</button><button data-layer="memory" aria-pressed="false">内存容量</button><button data-layer="connect" aria-pressed="false">互连关系</button></div><div class="seg" id="scene-view" role="group" aria-label="布局视角"><button data-view="iso" aria-pressed="true">等距视图</button><button data-view="flat" aria-pressed="false">平面视图</button></div></div></div>
+   <div class="scene-head"><div class="selected-info" id="selected-info"></div><div class="stage-toolbar"><div class="seg" id="scene-layer" role="group" aria-label="布局呈现内容"><button data-layer="device" aria-pressed="false">设备</button><button data-layer="memory" aria-pressed="false">内存容量</button><button data-layer="connect" aria-pressed="true">互连关系</button></div><div class="seg" id="scene-view" role="group" aria-label="布局视角"><button data-view="iso" aria-pressed="true">等距视图</button><button data-view="flat" aria-pressed="false">平面视图</button></div></div></div>
    <svg id="rank-scene" viewBox="0 0 1000 540" tabindex="0" role="group" aria-label="可选择的 Rank 设备矩阵"></svg><div class="scene-tools"><button id="zoom-out" aria-label="缩小布局">−</button><output id="zoom-label">100%</output><button id="zoom-in" aria-label="放大布局">＋</button><button id="zoom-reset" aria-label="适配布局">适配</button></div><span id="page-label" hidden></span><div class="legend" id="scene-legend"><span><i class="selected"></i>选中单元</span><span><i class="peer"></i>同组单元</span><span><i></i>其他单元</span></div>
   </div>
   <div class="stage-bottom"><div class="detail-strip"><div class="detail-item"><span id="total-unit-label">设备单元</span><strong id="summary-count"></strong><p id="summary-count-note"></p></div><div class="detail-item"><span>总设备内存</span><strong id="summary-memory"></strong><p>全部所选单元的容量之和</p></div><div class="detail-item"><span>单元矩阵算力 · BF16</span><strong id="summary-compute"></strong><p>峰值，未乘计算效率</p></div><div class="detail-item"><span>单元内存带宽</span><strong id="summary-bandwidth"></strong><p>峰值，未乘访存效率</p></div></div></div>
@@ -1446,7 +1562,8 @@
 const PROFILES=JSON.parse(document.getElementById('profile-snapshot').textContent);
 const $=id=>document.getElementById(id),clone=value=>JSON.parse(JSON.stringify(value)),esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GiB=2**30,DTYPES=['float32','float16','bfloat16','int8','float8_e5m2','hif8','int4'],DTYPE_NAMES={float32:'FP32',float16:'FP16',bfloat16:'BF16',int8:'INT8',float8_e5m2:'FP8',hif8:'HiF8',int4:'FP4'};
-const state={mode:'builtin',family:'A3',base:'ATLAS_800_A3_752T_128G_DIE',profile:null,grain:'die',count:32,selected:0,selectionCleared:false,tab:'device',view:'iso',layer:'device',tier:0,page:0,zoom:1};
+const defaultRankCount=16;
+const state={mode:'builtin',family:'A3',base:'ATLAS_800_A3_752T_128G_DIE',profile:null,grain:'die',count:defaultRankCount,selected:0,selectionCleared:true,tab:'device',view:'iso',layer:'connect',tier:0,page:0,zoom:1};
 let noticeTimer,errors=[],exportText='';
 function notify(message,type='success'){
  const icons={success:'<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',error:'<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>',warning:'<path d="M12 3 2 21h20Z"/><path d="M12 9v5m0 3v.01"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.01"/>'};
@@ -1465,6 +1582,7 @@ function shortName(p){return p.name.replace('ATLAS_','').replace('_DIE',' · 单
 function titleOf(p){if(p.name==='TEST_DEVICE')return 'Test Device';if(p.name.startsWith('ATLAS_800_A'))return p.name.includes('_A2_')?'Atlas 800 A2':'Atlas 800 A3';const m=p.name.match(/^ATLAS_(\d+E?)/);return m?'Atlas '+m[1]:p.name}
 function capacity(){return state.profile.grid.reduce((a,b)=>a*b,1)}
 function unitName(){return state.grain==='die'?'die':state.grain==='card'?'卡':'单元'}
+function diesPerCard(){return state.base.includes('_DIE')&&state.grain==='die'?2:null}
 function groupSize(){const g=state.profile.grid;return g.length===1?Math.min(8,g[0]):g.slice(1).reduce((a,b)=>a*b,1)}
 function shownGroupSize(){return Math.min(16,groupSize())}
 function finite(v){return Number.isFinite(v)}
@@ -1480,8 +1598,8 @@ function ensureEditable(){
  state.mode='custom';state.profile.name='CUSTOM_'+state.base;
  renderIdentity();notify('已创建自定义副本，可继续修改规格');
 }
-function setProfile(name,{defaultDimensions=0}={}){state.gridFollowsRanks=false;state.gridRankLimit=null;const original=PROFILES.find(p=>p.name===name);if(!original)return;state.selectionCleared=false;state.twinSelection=null;state.base=name;state.profile=clone(original);state.topologySource=name;state.grain=name==='TEST_DEVICE'?'unit':name.includes('_DIE')?'die':'card';if(state.mode==='custom'){state.profile.name='CUSTOM_'+name;state.profile.vendor=state.profile.vendor||'CUSTOM'}
- if(defaultDimensions){const shape=boundedRankGrid(defaultDimensions,state.count);if(shape){state.mode='custom';state.profile.name='CUSTOM_'+name;state.topologySource='custom';state.gridRankLimit=state.count;setRankGrid(shape);}}
+function setProfile(name,{defaultDimensions=0}={}){state.gridFollowsRanks=false;state.gridRankLimit=null;const original=PROFILES.find(p=>p.name===name);if(!original)return;state.twinSelection=null;state.base=name;state.profile=clone(original);state.topologySource=name;state.grain=name==='TEST_DEVICE'?'unit':name.includes('_DIE')?'die':'card';if(state.mode==='custom'){state.profile.name='CUSTOM_'+name;state.profile.vendor=state.profile.vendor||'CUSTOM'}
+ if(defaultDimensions){clearSceneSelection();const shape=boundedRankGrid(defaultDimensions,state.count);if(shape){state.mode='custom';state.profile.name='CUSTOM_'+name;state.topologySource='custom';state.gridRankLimit=state.count;setRankGrid(shape);}}
  state.selected=Number.isInteger(state.count)&&state.count>0?Math.min(state.selected,state.count-1):0;state.page=0;state.tier=state.profile.grid.length-1;state.zoom=1;renderAll();}
 function renderFamily(){const families=[['A2','Atlas A2'],['A3','Atlas A3'],['A5','Atlas A5']];$('family').innerHTML=families.map(([key,label])=>'<button class="family-card" data-family="'+key+'" aria-pressed="'+(key===state.family)+'"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M5 6h18v16H5zM9 10h10v8H9zM9 3v3m5-3v3m5-3v3M9 22v3m5-3v3m5-3v3M2 10h3m-3 5h3m18-5h3m-3 5h3"/></svg>'+label+'</button>').join('');
  const choices=deviceChoices(state.family),activeKey=deviceKey(PROFILES.find(p=>p.name===state.base)),hasActive=choices.some(p=>deviceKey(p)===activeKey);$('device-option-count').textContent=choices.length+' 种规格';
@@ -1498,7 +1616,11 @@ function renderIdentity(){const p=state.profile,custom=!sourceLocked();$('custom
  if(state.base==='TEST_DEVICE')$('granularity-note').textContent='TEST_DEVICE 是合成测试画像，用于熟悉流程；其算力与拓扑不代表真实硬件。';
 }
 function renderCount(){const original=PROFILES.find(p=>p.name===state.base),cap=state.gridFollowsRanks?Math.max(capacity(),state.gridRankLimit||0,original.grid.reduce((a,b)=>a*b,1)):capacity();$('device-count').max=cap;$('device-count').value=finite(state.count)?state.count:'';$('count-slider').max=cap;$('count-slider').value=finite(state.count)?state.count:1;$('count-unit').textContent=unitName();$('count-range').innerHTML='<span>1 '+unitName()+'</span><span>拓扑上限 '+cap+'</span>';
- const values=[8,16,32,64].filter(v=>v<=cap);$('count-presets').innerHTML=values.map(v=>'<button data-count="'+v+'" aria-pressed="'+(state.count===v)+'">'+v+' '+unitName()+'</button>').join('');
+ const dies=diesPerCard(),values=[8,16,32,64].filter(v=>v<=cap);
+ $('count-presets').innerHTML=values.map(v=>{
+  const units=v+' '+unitName(),label=dies?fmt(v/dies)+' 张卡 <small>'+units+'</small>':units;
+  return '<button data-count="'+v+'" aria-pressed="'+(state.count===v)+'">'+label+'</button>';
+ }).join('');
 }
 function renderPerformance(){const p=state.profile,d=false;$('memory-fields').innerHTML=numericField({id:'memory-size',label:'单元内存容量',value:p.memory_size_bytes/GiB,min:1,max:256,unit:'GiB',disabled:d})+numericField({id:'memory-bw',label:'单元内存带宽',value:p.memory_bandwidth_bytes_ps/GiB,min:1,max:8192,unit:'GiB/s',disabled:d});bindNumber('memory-size',v=>p.memory_size_bytes=v*GiB);bindNumber('memory-bw',v=>p.memory_bandwidth_bytes_ps=v*GiB);
  $('compute-fields').innerHTML=DTYPES.map(k=>'<div class="metric-row"><span class="dtype">'+DTYPE_NAMES[k]+'</span>'+['mma_ops','gp_ops'].map(kind=>'<input type="number" min="0" step="any" data-compute="'+kind+'" data-dtype="'+k+'" aria-label="'+DTYPE_NAMES[k]+(kind==='mma_ops'?'矩阵':'通用')+'算力，T operations/s" value="'+(p[kind][k]===undefined?'':p[kind][k]/1e12)+'" placeholder="未配置"'+(d?' disabled':'')+'>').join('')+'</div>').join('');
@@ -1576,10 +1698,10 @@ function validate(){const p=state.profile;errors=[];
  $('validation-errors').hidden=errors.length===0;$('validation-errors').innerHTML=errors.map(esc).join('<br>');$('export-open').disabled=errors.length>0;$('code-open').disabled=errors.length>0;$('use-assessment').disabled=errors.length>0;
  document.querySelectorAll('.config input[type=number]').forEach(input=>input.setAttribute('aria-invalid',String(!input.disabled&&input.value!==''&&!input.checkValidity())));return errors.length===0;
 }
-function renderSummary(){const p=state.profile,validCount=Number.isInteger(state.count)&&state.count>0&&state.count<=capacity(),n=validCount?state.count:0;const dieKnown=state.base.includes('_DIE')&&state.grain==='die';
+function renderSummary(){const p=state.profile,validCount=Number.isInteger(state.count)&&state.count>0&&state.count<=capacity(),n=validCount?state.count:0;const dies=diesPerCard();
  $('hardware-title').textContent=state.mode==='builtin'?titleOf(p):titleOf(PROFILES.find(p=>p.name===state.base))+' · 自定义';$('hardware-subtitle').textContent=(state.mode==='builtin'?shortName(p):p.vendor+' · '+unitName())+' · '+p.name+' · '+fmt(state.count)+' 单元 · '+fmt(p.memory_size_bytes/GiB)+' GiB / '+unitName();
- $('card-count').textContent=state.base==='TEST_DEVICE'&&sourceLocked()?'不适用 · 测试数据':!validCount?'待调整':dieKnown?(n%2?'约 '+fmt(n/2)+' 卡（含单 die）':fmt(n/2)+' 张卡'):state.grain==='card'?fmt(n)+' 张卡':'待确认对应关系';$('node-count').textContent=!validCount?'待调整':fmt(Math.ceil(n/groupSize()))+' 组 × 最多 '+groupSize()+' 单元';$('grid-capacity').textContent=fmt(capacity(),0)+' 单元';
- $('total-unit-label').textContent=state.grain==='die'?'设备单元 · die':state.grain==='card'?'设备单元 · 卡':'设备单元';$('summary-count').innerHTML=validCount?fmt(n,0)+'<small>'+unitName()+'</small>':'—';$('summary-count-note').textContent=state.base==='TEST_DEVICE'&&sourceLocked()?'合成设备单元':!validCount?'数量需在拓扑容量内':dieKnown?'折算 '+fmt(n/2)+' 张卡':state.grain==='card'?'按整卡单元建模':'物理卡数待确认';
+ $('card-count').textContent=state.base==='TEST_DEVICE'&&sourceLocked()?'不适用 · 测试数据':!validCount?'待调整':dies?(n%dies?'约 '+fmt(n/dies)+' 卡（含单 die）':fmt(n/dies)+' 张卡'):state.grain==='card'?fmt(n)+' 张卡':'待确认对应关系';$('node-count').textContent=!validCount?'待调整':fmt(Math.ceil(n/groupSize()))+' 组 × 最多 '+groupSize()+' 单元';$('grid-capacity').textContent=fmt(capacity(),0)+' 单元';
+ $('total-unit-label').textContent=state.grain==='die'?'设备单元 · die':state.grain==='card'?'设备单元 · 卡':'设备单元';$('summary-count').innerHTML=validCount?fmt(n,0)+'<small>'+unitName()+'</small>':'—';$('summary-count-note').textContent=state.base==='TEST_DEVICE'&&sourceLocked()?'合成设备单元':!validCount?'数量需在拓扑容量内':dies?'折算 '+fmt(n/dies)+' 张卡':state.grain==='card'?'按整卡单元建模':'物理卡数待确认';
  const mem=p.memory_size_bytes/GiB*n;$('summary-memory').innerHTML=finite(mem)&&p.memory_size_bytes>0?fmt(mem>=1024?mem/1024:mem)+'<small>'+(mem>=1024?'TiB':'GiB')+'</small>':'—';$('summary-compute').innerHTML=p.mma_ops.bfloat16>0?fmt(p.mma_ops.bfloat16/1e12)+'<small>T op/s</small>':'未配置';$('summary-bandwidth').innerHTML=p.memory_bandwidth_bytes_ps>0?fmt(p.memory_bandwidth_bytes_ps/GiB,0)+'<small>GiB/s</small>':'—';
  $('summary-count-note').textContent+=' · '+p.grid.length+'维 ['+p.grid.join(' × ')+']';renderTwinLegend();document.dispatchEvent(new Event('modeling:hardware-change'));
 }
@@ -1597,7 +1719,7 @@ function refreshHardware(){validate();renderSummary();renderScene()}
 function renderTwinLegend(){
  const active=state.layer==='connect';$('twin-panel').hidden=!active;$('scene').dataset.twin=String(active);$('scene-legend').innerHTML=active?'<span><i class="selected"></i>选中对象</span><span><i class="peer"></i>同组元素</span><span><i></i>其他元素</span>':'<span><i class="selected"></i>选中单元</span><span><i class="peer"></i>同组单元</span><span><i></i>其他单元</span>';if(!active)return;
  const p=state.profile,{containers,unit,labels}=HardwareTwin.rolesFor(p.grid,state.grain);
- $('twin-dimensions').textContent=p.grid.length+' 维通信网格 · '+p.grid.join(' × ')+' · '+state.count+' '+unit;
+ $('twin-dimensions').textContent=p.grid.length+' 维通信网格 · '+p.grid.join(' × ')+' · '+state.count+' Rank';
  $('twin-hierarchy').innerHTML=labels.map((label,i)=>'<button data-tier="'+i+'" aria-pressed="'+(state.tier===i)+'"><b>层 '+i+' · D'+i+'</b>'+label+'内 · '+p.grid.slice(i).reduce((a,b)=>a*b,1)+' 单元</button>').join('');
  $('twin-mapping-note').textContent='容量映射：'+p.grid.map((v,i)=>v+' '+(i===p.grid.length-1?unit:labels[i+1])+'/'+labels[i]).join(' × ')+'。选择层级查看同组元素；其他元素半透明。维数表示分组层级，不表示通信中转路径；物理位置仅为示意。';
 }
@@ -1700,7 +1822,7 @@ $('apply-capacity').addEventListener('click',()=>{if(validGrid()){setCount(capac
 $('load-test-profile').addEventListener('click',()=>{state.mode='builtin';setProfile('TEST_DEVICE');notify('已载入合成测试画像；使用数量保留。该画像不代表真实硬件。','info')});
 $('device-count').addEventListener('input',e=>setCount(e.target.value===''?NaN:Number(e.target.value)));$('count-slider').addEventListener('input',e=>setCount(Number(e.target.value)));
 $('custom-name').addEventListener('input',e=>{state.profile.name=e.target.value;validate();renderSummary()});$('custom-vendor').addEventListener('input',e=>{state.profile.vendor=e.target.value;validate();renderSummary()});
-$('reset').addEventListener('click',()=>{Object.assign(state,{mode:'builtin',family:'A3',count:32,selected:0,view:'iso',layer:'device'});setProfile('ATLAS_800_A3_752T_128G_DIE',{defaultDimensions:4});document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view==='iso')));document.querySelectorAll('[data-layer]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layer==='device')));setTab('device');notify('已恢复 Atlas 800 A3 · 32 die · 4 维默认画像')});
+$('reset').addEventListener('click',()=>{Object.assign(state,{mode:'builtin',family:'A3',count:defaultRankCount,selected:0,view:'iso',layer:'connect',twinCamera:null});setProfile('ATLAS_800_A3_752T_128G_DIE',{defaultDimensions:4});document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===state.view)));document.querySelectorAll('[data-layer]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.layer===state.layer)));setTab('device');notify('已恢复 Atlas 800 A3 · '+state.count+' 个 Rank · 4 维默认画像')});
 $('rank-scene').addEventListener('click',e=>{if(!denseScene)return;const svg=$('rank-scene'),v=svg.createSVGPoint();v.x=e.clientX;v.y=e.clientY;const p=v.matrixTransform(svg.getScreenCTM().inverse()),d=denseScene;let closest=null,distance=Infinity;for(const c of d.positions){const q=projected(c.x+.48,d.height,c.z+.48),dx=p.x-(500+(q[0]-d.cx)*d.scale),dy=p.y-(295+(q[1]-d.cy)*d.scale),dist=dx*dx+dy*dy;if(dist<distance){distance=dist;closest=c}}if(closest&&distance<Math.max(7,60*d.scale)**2){chooseSceneObject(state.profile.grid.length,closest.rank);renderScene()}});
 $('rank-scene').addEventListener('keydown',e=>{if(!denseScene||!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();chooseSceneObject(state.profile.grid.length,Math.max(0,Math.min(state.count-1,state.selected+(e.key==='ArrowRight'?1:-1))),false);renderScene()});
 $('zoom-in').addEventListener('click',()=>{state.zoom=Math.min(3,state.zoom+.15);renderScene()});$('zoom-out').addEventListener('click',()=>{state.zoom=Math.max(.55,state.zoom-.15);renderScene()});$('zoom-reset').addEventListener('click',()=>{state.zoom=1;renderScene()});
@@ -1719,20 +1841,248 @@ let assessmentContext=null;
 function openAssessment(step=assessmentContext?.task?3:1,capacityLoad=null){if(!validate())return;const payload={slot:assessmentContext?.slot||'A',environment:manifest(),task:assessmentContext?.task||null,step,capacityLoad};window.location.href='部署方案评估.html#assessment='+encodeURIComponent(JSON.stringify(payload))}
  $('use-assessment').addEventListener('click',()=>openAssessment());
  document.querySelectorAll('.flow-tabs a').forEach(link=>link.addEventListener('click',event=>{
-  const step=Number(link.dataset.flowStep);if(step===2)return;
+  const step=Number(link.dataset.flowStep);
+  if(step===2||step===6||new URLSearchParams(location.hash.slice(1)).get('flow')==='6')return;
   event.preventDefault();openAssessment(step);
  }));
 function restoreAssessmentEnvironment(){try{const text=new URLSearchParams(location.hash.slice(1)).get('assessment');if(!text)return;const context=JSON.parse(text);if(!['A','B','C'].includes(context.slot)||!context.environment)throw Error('缺少环境');const e=context.environment,base=PROFILES.find(p=>p.name===e.source?.base_profile);if(!base)throw Error('未知基础画像');const p=e.device_profile,grid=p?.comm_grid?.shape||p?.grid,topologies=p?.comm_grid?.topologies||p?.topologies;if(!Array.isArray(grid)||grid.length<1||grid.length>4||grid.some(n=>!Number.isInteger(n)||n<2)||!Array.isArray(topologies)||topologies.length!==grid.length)throw Error('无效拓扑');assessmentContext=context;state.family=familyOf(base);if(state.family==='TEST')state.family='A3';state.mode=e.source.mode==='builtin'?'builtin':'custom';setProfile(base.name);for(const k of ['name','vendor','mma_ops','gp_ops','compute_efficiency','memory_size_bytes','memory_bandwidth_bytes_ps','memory_efficiency','host_bandwidth_bytes_ps','host_latency_s','host_transfer_efficiency','static_cost'])if(p[k]!==undefined)state.profile[k]=clone(p[k]);state.profile.grid=clone(grid);state.profile.topologies=clone(topologies);state.topologySource=e.source.interconnect_profile||'custom';state.grain=e.deployment.granularity;state.count=e.deployment.num_devices;state.gridRankLimit=e.editor_constraints?.active_rank_limit||state.count;state.gridFollowsRanks=!!e.editor_constraints?.custom_grid_follows_rank_count;state.selected=0;state.page=0;renderAll();$('use-assessment').textContent=context.task?'确认环境 '+context.slot+'，进入仿真':'用于方案评估';notify('已载入环境 '+context.slot+'，完成后可返回原方案')}catch(e){assessmentContext=null;notify('未载入方案上下文：'+e.message,'error')}}
 restoreAssessmentEnvironment();
 
-// Local evidence view preserves the current workbench and evaluation state.
-(()=>{const toggle=document.getElementById('page-evidence-toggle'),panel=document.getElementById('user-evidence');
- const surfaces=[...document.querySelectorAll('.workbench')];let opened=false,scroll=0;
- function showEvidence(show){if(show===opened)return;if(show){scroll=window.scrollY;document.querySelectorAll('.ev-highlight').forEach(el=>el.classList.remove('ev-highlight'))}opened=show;panel.hidden=!show;surfaces.forEach(el=>el.hidden=show);toggle.setAttribute('aria-expanded',String(show));document.body.dataset.evidenceOpen=String(show);window.scrollTo({top:show?0:scroll,behavior:'instant'});if(!show)window.dispatchEvent(new Event('resize'))}
- toggle.addEventListener('click',()=>showEvidence(!opened));
- const current=document.querySelector('.flow-tabs a[aria-current=step]');current.addEventListener('click',event=>{if(opened){event.preventDefault();showEvidence(false)}});
- panel.addEventListener('click',event=>{const button=event.target.closest('[data-evidence-target]');if(!button)return;showEvidence(false);setTab(button.dataset.evidenceTab||'device');renderScene();
- const target=document.getElementById(button.dataset.evidenceTarget);if(target){target.scrollIntoView({block:'center',behavior:'instant'});target.classList.add('ev-highlight');setTimeout(()=>target.classList.remove('ev-highlight'),2200);if(!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');target.focus({preventScroll:true})}});
+// The report shares navigation with the workbench and has its own data.
+(()=>{
+ const toggle=$('page-evidence-toggle'), panel=$('user-evidence'), report=$('simulation-report');
+ const workbench=document.querySelector('.workbench');
+ const hardwareLink=document.querySelector('[data-flow-step="2"]');
+ const reportLink=document.querySelector('[data-flow-step="6"]');
+ const route=()=>new URLSearchParams(location.hash.slice(1));
+ const isReport=()=>route().get('flow')==='6';
+ let evidenceOpen=false, scrollBeforeEvidence=0, pendingEvidenceTarget=null;
+
+ function renderView(scrollTop){
+  const showReport=isReport();
+  const workbenchWasHidden=workbench.hidden;
+  const activeLink=showReport?reportLink:hardwareLink;
+  const inactiveLink=showReport?hardwareLink:reportLink;
+  workbench.hidden=showReport||evidenceOpen;
+  report.hidden=!showReport||evidenceOpen;
+  panel.hidden=!evidenceOpen;
+  inactiveLink.removeAttribute('aria-current');
+  if(evidenceOpen)activeLink.removeAttribute('aria-current');
+  else{
+   activeLink.setAttribute('aria-current','step');
+   activeLink.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});
+  }
+  toggle.setAttribute('aria-expanded',String(evidenceOpen));
+  document.body.dataset.evidenceOpen=String(evidenceOpen);
+  document.title=showReport?'msModeling · 报告':'msModeling · 硬件画像';
+  if(scrollTop!==undefined)window.scrollTo({top:scrollTop,behavior:'instant'});
+  if(workbenchWasHidden&&!workbench.hidden)window.dispatchEvent(new Event('resize'));
+ }
+
+ function showEvidence(show){
+  if(show){
+   scrollBeforeEvidence=window.scrollY;
+   panel.querySelectorAll('.ev-highlight').forEach(el=>el.classList.remove('ev-highlight'));
+  }
+  evidenceOpen=show;
+  renderView(show?0:scrollBeforeEvidence);
+ }
+
+ function goToReport(show){
+  const params=route();
+  if(show)params.set('flow','6');else params.delete('flow');
+  location.hash=params.toString();
+ }
+
+ function jumpToEvidenceTarget(button){
+  setTab(button.dataset.evidenceTab||'device');
+  renderScene();
+  const target=$(button.dataset.evidenceTarget);
+  if(!target)return;
+  target.scrollIntoView({block:'center',behavior:'instant'});
+  target.classList.add('ev-highlight');
+  setTimeout(()=>target.classList.remove('ev-highlight'),2200);
+  if(!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');
+  target.focus({preventScroll:true});
+ }
+
+ toggle.addEventListener('click',()=>showEvidence(!evidenceOpen));
+ reportLink.addEventListener('click',event=>{
+  if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  if(!isReport())goToReport(true);
+  else if(evidenceOpen)showEvidence(false);
+ });
+ hardwareLink.addEventListener('click',event=>{
+  if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  if(!isReport()&&!evidenceOpen)return;
+  event.preventDefault();
+  if(isReport())goToReport(false);else showEvidence(false);
+ });
+ panel.addEventListener('click',event=>{
+  const button=event.target.closest('[data-evidence-target]');
+  if(!button)return;
+  if(isReport()){
+   pendingEvidenceTarget=button;
+   goToReport(false);
+  }else{
+   showEvidence(false);
+   jumpToEvidenceTarget(button);
+  }
+ });
+ window.addEventListener('hashchange',()=>{
+  evidenceOpen=false;
+  renderView(0);
+  if(pendingEvidenceTarget){
+   jumpToEvidenceTarget(pendingEvidenceTarget);
+   pendingEvidenceTarget=null;
+  }
+ });
+ renderView();
+})();
+
+(()=>{
+ const goal=105, maxLoad=150;
+ const metrics=[
+  {id:'ttft', label:'平均首 token 时延', unit:'ms', limit:500, max:900, tick:250},
+  {id:'tpot', label:'平均后续生成时延', unit:'ms/token', limit:40, max:75, tick:20},
+ ];
+ // Both plans have example TTFT and TPOT values at each load.
+ const samples=[
+  {load:25, a:[270,20], b:[230,18]},
+  {load:50, a:[325,25], b:[275,22]},
+  {load:80, a:[410,34], b:[335,27]},
+  {load:95, a:[470,39], b:[350,31]},
+  {load:105,a:[540,44], b:[365,34]},
+  {load:120,a:[650,53], b:[430,38]},
+  {load:130,a:[735,59], b:[470,43]},
+  {load:140,a:[830,66], b:[525,48]},
+ ];
+ const theme=getComputedStyle($('simulation-report'));
+ const plans=[
+  {key:'a', name:'基线 A', color:theme.getPropertyValue('--report-a').trim()},
+  {key:'b', name:'推荐 B', color:theme.getPropertyValue('--report-b').trim()},
+ ];
+ const atGoal=samples.find(sample=>sample.load===goal);
+ const capacities=plans.map(({key})=>Math.max(...samples.filter(sample=>
+  metrics.every(({limit},index)=>sample[key][index]<=limit)
+ ).map(sample=>sample.load)));
+ const [baseline,recommended]=capacities;
+ const gain=recommended-baseline;
+ $('report-verdict').textContent=`同样使用 16 张卡，每秒多承载 ${gain} 个请求。在目标负载 ${goal} 请求/秒下，两项时延均达标。`;
+ $('report-uplift').textContent=`+${Math.round(gain/baseline*100)}%`;
+ $('report-target-guide').textContent=`目标 ${goal} 请求/秒`;
+ $('report-capacity-scale-end').textContent=String(maxLoad);
+ $('report-capacity').style.setProperty('--target',`${goal/maxLoad*100}%`);
+ plans.forEach(({key},index)=>{
+  const value=$(`report-capacity-${key}`);
+  value.textContent=`${capacities[index]} 请求/秒`;
+  value.closest('.report-capacity-row').style.setProperty('--capacity',`${capacities[index]/maxLoad*100}%`);
+ });
+
+ $('report-latency-title').textContent=`${goal} 请求/秒下的时延对比`;
+ const status=(value,limit)=>value<=limit?'达标':'超限';
+ const resultCell=(value,limit)=>`<td><strong>${value}</strong><small class="${value<=limit?'report-benefit':'report-regression'}">${status(value,limit)}</small></td>`;
+ $('report-latency-values').innerHTML=metrics.map(({label,unit,limit},index)=>{
+  const a=atGoal.a[index], b=atGoal.b[index];
+  return `<tr><th scope="row">${label}<small>≤ ${limit} ${unit}</small></th>
+   ${resultCell(a,limit)}${resultCell(b,limit)}
+   <td><strong class="report-benefit">${a-b}</strong><small>${unit}</small></td></tr>`;
+ }).join('');
+ const next=samples.find(sample=>sample.load>recommended);
+ $('report-boundary').textContent=`B 在 ${recommended} 请求/秒时两项均达标。到 ${next.load} 请求/秒时，平均 TPOT 先超过目标（${next.b[1]} 对 ${metrics[1].limit} ms/token）。`;
+
+ const loadSelect=$('report-load');
+ const charts=metrics.map((metric,index)=>({
+  metric,index,canvas:$(`report-${metric.id}-chart`),readings:$(`report-${metric.id}-readings`),
+ }));
+ const left=38, right=18;
+ let selected=atGoal;
+ for(const sample of samples)loadSelect.add(new Option(`${sample.load} 请求/秒`,String(sample.load)));
+
+ function drawChart({metric,index,canvas}){
+  const {width,height}=canvas.getBoundingClientRect();
+  if(!width||!height)return;
+  const ratio=window.devicePixelRatio||1;
+  canvas.width=Math.round(width*ratio);
+  canvas.height=Math.round(height*ratio);
+  const ctx=canvas.getContext('2d');
+  const top=12, bottom=height-34, end=width-right;
+  const x=load=>left+load/maxLoad*(end-left);
+  const y=value=>bottom-value/metric.max*(bottom-top);
+  const line=(x1,y1,x2,y2)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
+
+  ctx.scale(ratio,ratio);
+  ctx.fillStyle='#f0f7f3';
+  ctx.fillRect(left,y(metric.limit),end-left,bottom-y(metric.limit));
+  ctx.font='12px "Segoe UI", "Microsoft YaHei", sans-serif';
+  ctx.textAlign='right';
+  ctx.textBaseline='middle';
+  ctx.fillStyle='#52647b';
+  ctx.strokeStyle='#dbe4ee';
+  for(let tick=0;tick<=metric.max;tick+=metric.tick){
+   ctx.fillText(String(tick),left-6,y(tick));
+   line(left,y(tick),end,y(tick));
+  }
+  ctx.textAlign='center';
+  for(let load=0;load<=maxLoad;load+=30)ctx.fillText(String(load),x(load),bottom+12);
+  ctx.fillText('请求/秒',left+(end-left)/2,bottom+27);
+
+  ctx.strokeStyle='#23805b';
+  ctx.setLineDash([4,4]);
+  line(left,y(metric.limit),end,y(metric.limit));
+  ctx.strokeStyle='#8190a5';
+  line(x(selected.load),top,x(selected.load),bottom);
+  ctx.setLineDash([]);
+  ctx.textAlign='left';
+  ctx.fillStyle='#186446';
+  ctx.fillText(`目标 ≤ ${metric.limit}`,left+7,y(metric.limit)-10);
+
+  for(const {key,color} of plans){
+   ctx.strokeStyle=color;
+   ctx.fillStyle=color;
+   ctx.lineWidth=2;
+   ctx.beginPath();
+   samples.forEach((sample,i)=>{
+    const pointX=x(sample.load), pointY=y(sample[key][index]);
+    if(i===0)ctx.moveTo(pointX,pointY);else ctx.lineTo(pointX,pointY);
+   });
+   ctx.stroke();
+   for(const sample of samples){
+    ctx.beginPath();
+    ctx.arc(x(sample.load),y(sample[key][index]),sample===selected?5:2.5,0,2*Math.PI);
+    ctx.fill();
+    if(sample===selected){ctx.strokeStyle='#fff';ctx.stroke();}
+   }
+  }
+ }
+
+ function selectLoad(sample){
+  selected=sample;
+  loadSelect.value=String(sample.load);
+  for(const chart of charts){
+   const {index,metric,readings}=chart;
+   readings.innerHTML=plans.map(({key,name})=>{
+    const value=sample[key][index];
+    return `<span class="report-${key}">${name} ${value} ${metric.unit} · ${status(value,metric.limit)}</span>`;
+   }).join('');
+   drawChart(chart);
+  }
+ }
+
+ loadSelect.addEventListener('change',()=>selectLoad(samples.find(sample=>sample.load===Number(loadSelect.value))));
+ const chartObserver=new ResizeObserver(()=>charts.forEach(drawChart));
+ for(const {canvas} of charts){
+  chartObserver.observe(canvas);
+  canvas.addEventListener('click',event=>{
+   const rect=canvas.getBoundingClientRect();
+   const load=(event.clientX-rect.left-left)/(rect.width-left-right)*maxLoad;
+   selectLoad(samples.reduce((closest,sample)=>
+    Math.abs(sample.load-load)<Math.abs(closest.load-load)?sample:closest
+   ));
+  });
+ }
+ selectLoad(atGoal);
 })();
 </script>
 <script src="hardware-scene-controls.js"></script>

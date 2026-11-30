@@ -10,13 +10,15 @@
     qps: ['QPS', 'req/s'], ttft: ['TTFT', 'ms'], tpot: ['TPOT', 'ms/token'],
     memory: ['单元显存', 'GiB']
   };
+  const comparisonLabels = {qps: '请求吞吐', ttft: '平均首 token 时延', tpot: '平均后续生成时延', memory: '单元显存占用'};
   const precision = {
     BF16: [1, 1, 1], W8A8: [1.13, .88, .8], W8A8C8: [1.22, .79, .65], W4A8: [1.17, .83, .56]
   };
   const colors = {A: '#326fbd', B: '#0c927b', C: '#a16ac2'};
   const layers = {qwen32: 64, qwen8: 36, distill32: 64};
-  let xKey = '';
-  let chartScene = '';
+  let comparisonOpen = false;
+  let focusId = '';
+  let referenceId = '';
 
   function defaultSimulation() {
     const common = () => ({mode: 'mixed', precision: 'BF16', prefix: 0,
@@ -32,6 +34,13 @@
   function activeMetrics() {
     return current().mode === 'prefill' ? ['ttft', 'memory']
       : current().mode === 'decode' ? ['tpot', 'memory'] : Object.keys(metrics);
+  }
+  function rankingMetric() {
+    return current().mode === 'prefill' ? 'ttft' : current().mode === 'decode' ? 'tpot' : 'qps';
+  }
+  function rankingReason() {
+    const key = rankingMetric();
+    return comparisonLabels[key] + (key === 'qps' ? '最高' : '最短');
   }
   function layerCount() { return isVideo() ? (current().videoModel.startsWith('Wan') ? 40 : 48) : layers[state.model]; }
   function candidateLabel(row) { return 'TP' + row.tp + ' × PP' + row.pp + ' × DP' + row.dp; }
@@ -156,18 +165,27 @@
       if (key === 'videoModel') partitionFields();
       markChanged();
     });
+    $('simulation-conclusion').addEventListener('click', event => {
+      if (event.target.closest('#open-comparison')) showComparison(true);
+    });
+    $('simulation-comparison').addEventListener('click', event => {
+      if (event.target.closest('#close-comparison')) showComparison(false);
+    });
+    $('simulation-comparison').addEventListener('change', event => {
+      const {id, value} = event.target;
+      if (id === 'comparison-reference') referenceId = value;
+      else if (id === 'comparison-focus') focusId = value;
+      else return;
+      renderComparison(rows());
+      $(id)?.focus({preventScroll: true});
+    });
     $('scatter').addEventListener('click', event => {
-      const axis = event.target.closest('[data-axis]');
       const dot = event.target.closest('[data-dot]');
-      if (axis) {
-        xKey = axis.dataset.axis;
-        renderScatter(rows());
-        $('scatter').querySelector('[data-axis="' + xKey + '"]')?.focus();
-      }
-      if (dot) {
-        selectCandidate(dot.dataset.dot);
-        $('scatter').querySelector('[data-dot="' + dot.dataset.dot + '"]')?.focus();
-      }
+      if (!dot) return;
+      const {dot: id} = dot.dataset;
+      const {scatterMetric} = dot.closest('svg').dataset;
+      selectCandidate(id);
+      $('scatter').querySelector(`[data-scatter-metric="${scatterMetric}"] [data-dot="${id}"]`)?.focus();
     });
     $('scatter').addEventListener('keydown', event => {
       if (event.target.matches('[data-dot]') && ['Enter', ' '].includes(event.key)) {
@@ -206,45 +224,171 @@
     ];
   }
 
-  function renderScatter(list) {
-    if (!list.length) return;
-    const signature = state.scenario + current().mode;
-    const horizontal = phaseOnly() ? activeMetrics().filter(key => key !== 'memory') : ['tpot', 'ttft'];
-    if (chartScene !== signature || !horizontal.includes(xKey)) xKey = horizontal[0];
-    chartScene = signature;
-    const yKey = phaseOnly() ? 'memory' : 'qps';
+  function renderConclusion(list) {
+    const passed = list.filter(row => row.feasible);
+    const best = passed[0];
+    const config = current();
+    const detail = best ? activeMetrics().map(key =>
+      `${comparisonLabels[key]} ${fmt(best.values[key], key === 'qps' ? 2 : 1)} ${key === 'qps' ? '请求/秒' : metrics[key][1]}`
+    ).join(' · ') : '';
+    const deployment = best && [environmentName(best.slot),
+      `${count(best.slot)} ${grain(best.slot) === 'card' ? '张卡' : grain(best.slot) === 'die' ? 'die' : '个设备单元'}`,
+      candidateLabel(best), deployments[config.mode][0], config.precision].join(' · ');
+    $('simulation-conclusion').innerHTML = `<div class="demo-comparison-banner${best ? '' : ' no-pass'}">
+      <div><h2>${best ? `推荐 ${best.id} 优先验证` : '暂无满足全部目标的方案'}</h2>
+      ${best ? `<p class="demo-conclusion-config">${esc(deployment)}</p><p>${detail}</p>` : ''}
+      <p class="demo-conclusion-note">${passed.length} / ${list.length} 个候选达标。${best
+        ? `达标候选中${rankingReason()}。`
+        : '可在候选表查看各方案未达标的指标。'}</p></div>
+      ${list.length > 1 ? '<button type="button" id="open-comparison" class="secondary">进入同负载对比</button>' : ''}</div>`;
+  }
+
+  function throughputComparison(focus, reference) {
+    const target = state.targets.qps;
+    const plans = [reference, focus];
+    const scale = Math.max(target, ...plans.map(row => row.values.qps)) * 1.16;
+    const bars = plans.map(row => `<div class="demo-summary-bar" style="--series:${colors[row.slot]};--bar:${row.values.qps / scale * 100}%">
+      <div class="demo-summary-bar-label"><span>${row.id} · ${candidateLabel(row)}</span><strong>${fmt(row.values.qps, 2)} 请求/秒</strong></div>
+      <div class="demo-summary-bar-track" aria-hidden="true"><i></i></div></div>`).join('');
+    return `<section class="demo-summary-card" aria-labelledby="demo-throughput-title" style="--target:${target / scale * 100}%">
+      <h3 id="demo-throughput-title">同负载请求吞吐</h3><p>最低目标 ${fmt(target, 2)} 请求/秒 · 虚线标记</p>${bars}
+      <div class="demo-summary-axis" aria-hidden="true"><span>0</span><span>${fmt(scale, 2)}</span></div></section>`;
+  }
+
+  function metricDifference(focus, reference, key) {
+    const digits = key === 'qps' ? 2 : 1;
+    const value = Number((focus.values[key] - reference.values[key]).toFixed(digits));
+    const text = value === 0 ? '持平' : `${value > 0 ? '+' : '−'}${fmt(Math.abs(value), digits)}`;
+    return {value, text};
+  }
+
+  function comparisonMetrics(focus, reference) {
+    const planHeading = (row, label, highlight = '') => {
+      const unit = {die: 'die', card: '卡'}[grain(row.slot)] || '单元';
+      return `<th scope="col"${highlight}><strong>${label} ${row.id}</strong>
+        <small>${esc(environmentName(row.slot))} · ${count(row.slot)} ${unit}</small>
+        <small>${esc(row.source)}</small></th>`;
+    };
+    const cell = (row, key, className = '') => {
+      const failed = row.failed[key];
+      return `<td${className}><strong>${fmt(row.values[key], key === 'qps' ? 2 : 1)}</strong>
+        <small class="${failed ? 'metric-failed' : 'metric-passed'}">${failed ? '未达标' : '达标'}</small></td>`;
+    };
+    const focusColumn = ' class="demo-focus-column"';
+    const body = activeMetrics().map(key => {
+      const unit = key === 'qps' ? '请求/秒' : metrics[key][1];
+      const digits = key === 'qps' ? 2 : 1;
+      const threshold = `${key === 'qps' ? '≥' : '≤'} ${fmt(state.targets[key], digits)} ${unit}`;
+      const difference = metricDifference(focus, reference, key);
+      const modifier = key === 'qps' ? difference.value : -difference.value;
+      const direction = modifier > 0 ? 'metric-passed' : modifier < 0 ? 'metric-failed' : '';
+      const delta = difference.value === 0 ? '<td>持平</td>' : `<td><strong class="${direction}">${difference.text}</strong><small>${unit}</small></td>`;
+      return `<tr><th scope="row">${comparisonLabels[key]}<small>${threshold}${key === 'memory' ? ' · 受设备容量限制' : ''}</small></th>
+        ${cell(reference, key)}${cell(focus, key, focusColumn)}${delta}</tr>`;
+    }).join('');
+    return `<section class="demo-summary-card" aria-labelledby="demo-metric-title">
+      <h3 id="demo-metric-title">同负载指标对比</h3><table class="demo-summary-table" aria-labelledby="demo-metric-title"><thead><tr>
+      <th scope="col">指标与目标</th>${planHeading(reference, '基线')}
+      ${planHeading(focus, '方案', focusColumn)}<th scope="col">较基线</th>
+      </tr></thead><tbody>${body}</tbody></table></section>`;
+  }
+
+  function renderComparison(list) {
+    const focus = list.find(row => row.id === focusId) || list[0];
+    const alternatives = list.filter(row => row.id !== focus.id);
+    const reference = alternatives.find(row => row.id === referenceId);
+    referenceId = reference?.id || '';
+    const showThroughput = !phaseOnly();
+    const options = (candidates, selected) => candidates.map(row =>
+      `<option value="${row.id}"${row.id === selected ? ' selected' : ''}>${row.id} · ${esc(environmentName(row.slot))} · ${candidateLabel(row)}</option>`
+    ).join('');
+    $('simulation-comparison').innerHTML = `<div class="demo-comparison-head"><h2 id="simulation-comparison-title" tabindex="-1">同负载对比</h2>
+      <button type="button" id="close-comparison" class="secondary">返回仿真结果</button></div>
+      <div class="demo-comparison-fields">
+        <label>对比方案 <select id="comparison-focus">${options(list, focus.id)}</select></label>
+        <label>对比基线 <select id="comparison-reference"><option value="">请选择基线</option>${options(alternatives, referenceId)}</select></label>
+      </div>${reference ? `<div class="demo-summary-grid${showThroughput ? '' : ' single'}">
+        ${showThroughput ? throughputComparison(focus, reference) : ''}${comparisonMetrics(focus, reference)}</div>`
+        : '<p class="demo-comparison-empty">选择一个候选作为基线，即可查看同负载下的指标差值。</p>'}`;
+  }
+
+  function showComparison(open) {
+    const list = rows();
+    if (open && list.length < 2) return;
+    comparisonOpen = open;
+    renderResult(list);
+    $(open ? 'simulation-comparison-title' : 'open-comparison')?.focus({preventScroll: true});
+    window.scrollTo({top: 0, behavior: 'instant'});
+  }
+
+  function renderScatterPlot(list, xKey, yKey) {
+    const phase = yKey === 'memory';
     const [xLabel, xUnit] = metrics[xKey], [yLabel, yUnit] = metrics[yKey];
     const xMax = Math.max(state.targets[xKey], ...list.map(row => row.values[xKey])) * 1.12;
     const yMax = Math.max(state.targets[yKey], ...list.map(row => row.values[yKey])) * 1.18;
-    const x = value => 70 + value / xMax * 642, y = value => 207 - value / yMax * 175;
+    const left = 52, right = 455, top = 28, bottom = 179;
+    const x = value => left + value / xMax * (right - left);
+    const y = value => bottom - value / yMax * (bottom - top);
     const xTarget = x(state.targets[xKey]), yTarget = y(state.targets[yKey]);
     const grid = [0, .25, .5, .75, 1].map(tick =>
-      '<path d="M70 ' + y(yMax * tick) + 'H712" class="demo-gridline"/>' +
-      '<text x="62" y="' + (y(yMax * tick) + 4) + '" text-anchor="end">' + fmt(yMax * tick, 1) + '</text>' +
-      '<text x="' + x(xMax * tick) + '" y="225" text-anchor="middle">' + fmt(xMax * tick, 0) + '</text>'
+      `<path d="M${left} ${y(yMax * tick)}H${right}" class="demo-gridline"/>` +
+      `<text x="${left - 8}" y="${y(yMax * tick) + 4}" text-anchor="end">${fmt(yMax * tick, 1)}</text>` +
+      `<text x="${x(xMax * tick)}" y="${bottom + 16}" text-anchor="middle">${fmt(xMax * tick, 0)}</text>`
     ).join('');
-    const dots = [...list].sort((a,b) => Number(a.id === state.selected) - Number(b.id === state.selected)).map(row => {
-      const selected = row.id === state.selected;
-      const label = row.id + ' · ' + candidateLabel(row) + ' · ' + fmt(row.values[xKey]) + ' ' + xUnit +
-        ' · ' + fmt(row.values[yKey], 2) + ' ' + yUnit + ' · ' + fmt(row.values.memory) + ' GiB · ' +
-        row.source + ' · ' + (row.feasible ? '达标' : row.reasons.join('、'));
-      return '<g data-dot="' + row.id + '" role="button" tabindex="0" aria-pressed="' + selected +
-        '" aria-label="' + esc(label) + '" transform="translate(' + x(row.values[xKey]) + ' ' + y(row.values[yKey]) + ')">' +
-        '<title>' + esc(label) + '</title><circle r="12" fill="transparent"/>' +
-        (selected ? '<circle r="10" fill="none" stroke="' + colors[row.slot] + '" stroke-width="2"/>' : '') +
-        '<circle r="6" fill="' + (row.feasible ? colors[row.slot] : '#fff') + '" stroke="' + colors[row.slot] + '" stroke-width="2"/></g>';
-    }).join('');
-    $('scatter').innerHTML = '<div class="demo-card-head"><h2>候选分布</h2><div class="demo-segmented">' +
-      horizontal.map(key => '<button type="button" data-axis="' + key + '" aria-pressed="' + (key === xKey) + '">' +
-        metrics[key][0] + '</button>').join('') + '</div></div>' +
-      '<svg viewBox="0 0 742 252" class="demo-scatter" aria-label="' + yLabel + ' 与 ' + xLabel + ' 的候选分布">' +
-      '<rect x="70" y="' + (phaseOnly() ? yTarget : 32) + '" width="' + (xTarget - 70) + '" height="' +
-      (phaseOnly() ? 207 - yTarget : yTarget - 32) + '" fill="#eef8f2"/>' + grid +
-      '<path d="M' + xTarget + ' 32V207M70 ' + yTarget + 'H712" class="demo-threshold"/>' +
-      '<text x="70" y="18">' + yLabel + ' / ' + yUnit + '</text><text x="712" y="245" text-anchor="end">' +
-      xLabel + ' / ' + xUnit + '</text>' + dots + '</svg><div class="demo-legend">' +
+    const points = [];
+    const directions = [[0,-1], [1,0], [-1,0], [0,1], [1,-1], [-1,-1], [1,1], [-1,1]];
+    const offsets = [20, 32, 46, 60].flatMap(distance => directions.map(([dx, dy]) => [dx * distance, dy * distance]));
+    for (const [index, row] of list.entries()) {
+      const x0 = x(row.values[xKey]), y0 = y(row.values[yKey]);
+      const available = (cx, cy) => points.every(point =>
+        Math.hypot(cx - point.x, cy - point.y) >= 20 &&
+        (point.rank !== 1 || Math.hypot(cx - point.x - 11, cy - point.y + 11) >= 15));
+      const withinPlot = ([dx, dy]) => x0 + dx >= left + 9 && x0 + dx <= right - 9 &&
+        y0 + dy >= top + 9 && y0 + dy <= bottom - 9 && available(x0 + dx, y0 + dy);
+      const sameSideOfTargets = ([dx, dy]) => (x0 <= xTarget) === (x0 + dx <= xTarget) &&
+        (y0 <= yTarget) === (y0 + dy <= yTarget);
+      const offset = !available(x0, y0) && (offsets.find(move => sameSideOfTargets(move) && withinPlot(move)) || offsets.find(withinPlot));
+      const [dx, dy] = offset || [0, 0];
+      points.push({row, rank: index + 1, x0, y0, x: x0 + dx, y: y0 + dy});
+    }
+    const leaders = points.filter(point => point.x !== point.x0 || point.y !== point.y0).map(point =>
+      `<line class="demo-dot-leader" x1="${point.x0}" y1="${point.y0}" x2="${point.x}" y2="${point.y}"/>
+       <circle cx="${point.x0}" cy="${point.y0}" r="2" fill="${colors[point.row.slot]}"/>`).join('');
+    const dots = [...points].sort((a,b) => Number(a.row.id === state.selected) - Number(b.row.id === state.selected))
+      .map(({row, rank, x, y}) => {
+        const selected = row.id === state.selected;
+        const color = colors[row.slot];
+        const label = `第 ${rank} 名 · ${row.id} · ${candidateLabel(row)} · ${fmt(row.values[xKey])} ${xUnit}` +
+          ` · ${fmt(row.values[yKey], 2)} ${yUnit} · ${fmt(row.values.memory)} GiB · ${row.source}` +
+          ` · ${row.feasible ? '达标' : row.reasons.join('、')}`;
+        return `<g data-dot="${row.id}" data-rank="${rank}" role="button" tabindex="0" aria-pressed="${selected}"
+          aria-label="${esc(label)}" transform="translate(${x} ${y})" style="color:${row.feasible ? '#fff' : color}">
+          <title>${esc(label)}</title><circle r="13" fill="transparent"/>
+          ${selected ? `<circle class="demo-dot-selection" r="11.5" fill="${color}" opacity=".22"/>` : ''}
+          <circle class="demo-dot-focus" r="12.5" aria-hidden="true"/>
+          <circle r="8.5" fill="${row.feasible ? color : '#fff'}" stroke="${color}" stroke-width="1.5"/>
+          <text class="demo-dot-rank" aria-hidden="true">${rank}</text>
+          ${rank === 1 ? '<path class="demo-dot-star" aria-hidden="true" transform="translate(11 -11)" d="M0-7 2.1-2.2 7.2-1.7 3.4 1.7 4.5 6.8 0 4.1-4.5 6.8-3.4 1.7-7.2-1.7-2.1-2.2Z"/>' : ''}</g>`;
+      }).join('');
+    const markup = `<figure class="demo-scatter-figure"><figcaption>${comparisonLabels[yKey]}与${comparisonLabels[xKey]}</figcaption>
+      <svg viewBox="0 0 480 222" class="demo-scatter" data-scatter-metric="${xKey}" aria-label="${yLabel} 与 ${xLabel} 的候选分布">
+      <rect x="${left}" y="${phase ? yTarget : top}" width="${xTarget - left}" height="${phase ? bottom - yTarget : yTarget - top}" fill="#eef8f2"/>
+      ${grid}<path d="M${xTarget} ${top}V${bottom}M${left} ${yTarget}H${right}" class="demo-threshold"/>
+      <text x="${left}" y="16">${yLabel} / ${yUnit}</text><text x="${right}" y="215" text-anchor="end">${xLabel} / ${xUnit}</text>
+      ${leaders}${dots}</svg></figure>`;
+    return {markup, hasLeaders: Boolean(leaders)};
+  }
+
+  function renderScatter(list) {
+    const phase = phaseOnly();
+    const horizontal = phase ? [current().mode === 'prefill' ? 'ttft' : 'tpot'] : ['ttft', 'tpot'];
+    const charts = horizontal.map(key => renderScatterPlot(list, key, phase ? 'memory' : 'qps'));
+    $('scatter').innerHTML = '<h2 id="scatter-title">候选分布</h2><div class="demo-scatter-grid' + (phase ? ' single' : '') + '">' +
+      charts.map(chart => chart.markup).join('') +
+      '</div><div class="demo-legend">' +
       activeSlots().map(slot => '<span><i style="--swatch:' + colors[slot] + '"></i>环境 ' + slot + '</span>').join('') +
-      '<span>空心点 · 有约束未达标</span><span>虚线 · 业务门槛</span></div>';
+      '<span><b class="demo-star-legend">★</b> 第 1 名</span><span>空心点 · 有约束未达标</span><span>虚线 · 业务门槛</span>' +
+      (charts.some(chart => chart.hasLeaders) ? '<span>细线指向实际坐标</span>' : '') + '</div>';
   }
 
   function renderPD(row) {
@@ -293,22 +437,31 @@
     $('result-task').innerHTML = [...summaryLabels(), workload().name, '构造仿真'].map(value =>
       '<span>' + esc(value) + '</span>').join('');
     $('search-loading').querySelector('strong').textContent = '正在准备' + scenarioLabel() + '示例';
-    $('text-results').hidden = video;
+    if (video || list.length < 2) {
+      comparisonOpen = false;
+      focusId = referenceId = '';
+    }
+    $('text-results').hidden = video || comparisonOpen;
+    $('simulation-comparison').hidden = !comparisonOpen;
     $('single-point').hidden = video;
     $('video-results').hidden = !video;
     $('export-selected-plan').hidden = video;
     $('full-request-actions').hidden = phase;
     $('phase-note').hidden = !phase;
     $('text-results').dataset.deploy = current().mode;
+    $('simulation-conclusion').hidden = video || !list.length;
+    $('scatter').hidden = video || !list.length;
     if (!row || !canExportPlans()) return;
     if (video) renderVideo(list, row);
     else {
+      if (comparisonOpen) renderComparison(list);
+      else renderConclusion(list);
       renderScatter(list);
       renderPD(row);
     }
   }
 
   window.simulationDemo = {activeMetrics, adjustBaseline, bind, candidateLabel, combinations, current,
-    defaultSimulation, inputIssues, isVideo, partitionFields, phaseOnly, renderForm, renderResult,
+    defaultSimulation, inputIssues, isVideo, partitionFields, phaseOnly, rankingMetric, rankingReason, renderForm, renderResult,
     summaryLabels, syncFormStatus, videoStats, workload};
 })();

@@ -9,7 +9,7 @@ const main=scripts.find(m=>m[2].includes('function communicationLayout'))[2];
 function harness(){
  const elements=new Map();
  const canvas={width:0,height:0,toDataURL:()=> 'data:image/png;base64,test',getContext:()=>new Proxy({},{get:()=>()=>{}})};
- const element=id=>{if(!elements.has(id))elements.set(id,{value:'',max:'',dataset:{},textContent:id==='profile-snapshot'?snapshot:'',innerHTML:'',addEventListener:()=>{},setAttribute:()=>{},closest:()=>({querySelector:()=>({lastElementChild:element(id+'-note')})})});return elements.get(id)};
+ const element=id=>{if(!elements.has(id))elements.set(id,{value:'',max:'',dataset:{},textContent:id==='profile-snapshot'?snapshot:'',innerHTML:'',addEventListener:()=>{},setAttribute:()=>{},querySelectorAll:()=>[],closest:()=>({querySelector:()=>({lastElementChild:element(id+'-note')})})});return elements.get(id)};
  const sandbox=vm.createContext({HardwareTwin:require('./hardware-twin.js'),document:{getElementById:element,createElement:()=>canvas,querySelectorAll:()=>[],dispatchEvent:()=>{}},Event:class {},console});
  vm.runInContext(main.slice(0,main.indexOf("document.querySelector('.config-tabs')")),sandbox);
  const run=code=>vm.runInContext(code,sandbox);
@@ -20,8 +20,22 @@ test('all inline application scripts parse',()=>{
  for(const [,attrs,code] of scripts)if(!attrs.includes('application/json'))new vm.Script(code);
 });
 
+test('loading the default layout shows all sixteen ranks without a selection',()=>{
+ const {run,element}=harness();
+ const scene=element('rank-scene');
+ const loadDefault=()=>run('setProfile(state.base,{defaultDimensions:4})');
+ loadDefault();
+ assert.equal(scene.dataset.renderedCount,'16');
+ assert.doesNotMatch(scene.innerHTML,/aria-pressed="true"|data-relation="(?:selected|related)"/);
+ run('chooseSceneObject(4,0); renderScene()');
+ assert.match(scene.innerHTML,/data-rank="0" data-relation="selected"/);
+ loadDefault();
+ assert.doesNotMatch(scene.innerHTML,/aria-pressed="true"|data-relation="(?:selected|related)"/);
+});
+
 test('click selection toggles by object identity in cube and cabinet views',()=>{
  const {run,element}=harness();
+ run('state.count=32');
  for(const layer of ['device','memory','connect']){
   run(`state.layer='${layer}'; chooseSceneObject(state.profile.grid.length,17,false); renderScene()`);
   assert.equal(run('state.selectionCleared'),false);
@@ -129,7 +143,7 @@ test('connection renderer uses physical assemblies, highlights tiers and follows
  assert.match(element('rank-scene').innerHTML,/data-assembly="server"/);
  assert.match(element('rank-scene').innerHTML,/data-assembly="package"/);
  assert.equal(element('rank-scene').dataset.renderedCount,'32');
- run('state.tier=1; state.selected=17; state.view="flat"; renderScene()');
+ run('state.tier=1; chooseSceneObject(state.profile.grid.length,17); state.view="flat"; renderScene()');
  assert.match(element('selected-info').innerHTML,/R17/);
  assert.match(element('selected-info').innerHTML,/互连层 1/);
  run('state.profile.grid=[16,16,16]; state.count=4096; renderScene()');

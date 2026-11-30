@@ -15,6 +15,30 @@ test('four dimensions map to two racks, eight servers, 32 packages and 64 dies',
  for(const [type,count] of Object.entries({rack:2,server:8,package:32,unit:64}))assert.equal(m.nodes.filter(n=>n.type===type).length,count);
 });
 
+test('flat view separates the servers stacked in the same rack',()=>{
+ const options={grid:[2,2,2,2],count:16};
+ const iso=twin.render(options),flat=twin.render({...options,view:'flat'});
+ assert.deepEqual(flat.ranks.map(rank=>rank.start),iso.ranks.map(rank=>rank.start));
+ assert.equal(new Set(flat.ranks.map(rank=>`${rank.x},${rank.z}`)).size,16);
+});
+
+test('server and tray rows group ranks in pairs or multiples of four, with taller bodies',()=>{
+ const rowSizes=node=>{
+  const rows=new Map();
+  for(const child of node.children)rows.set(child.z,(rows.get(child.z)||0)+1);
+  return [...rows.values()];
+ };
+ for(const [grid,type] of [[[2,64],'server'],[[2,2,64],'package']]){
+  for(const [count,expected] of [[3,[2,1]],[5,[4,1]],[7,[4,2,1]],[8,[4,4]],[64,Array(8).fill(8)]]){
+   const m=twin.model({grid,count,grain:'card'});
+   assert.deepEqual(rowSizes(m.nodes.find(n=>n.type===type)),expected);
+   assert.ok(m.ranks.every(rank=>rank.h===10));
+  }
+ }
+ const m=twin.model({grid:[2,4,2],count:6,grain:'card'});
+ assert.deepEqual(rowSizes(m.nodes.find(n=>n.type==='server')),[2,1]);
+});
+
 test('packages remain seated on server decks with rear placement and room for front labels',()=>{
  for(const grid of [[4,8,2],[2,4,4,2]]){
   const m=twin.model({grid,count:64,grain:'die'});

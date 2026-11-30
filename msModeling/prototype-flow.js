@@ -65,7 +65,6 @@
     return {
       ...row, scope, tuning, point, values, failed, reasons, margins,
       source: point?.source === 'manual' ? '手工录入点' : point ? '示例测量点' : '寻优示例',
-      score: Object.values(margins).reduce((sum, value) => sum + value, 0) / 4 * 100,
       feasible: reasons.length === 0
     };
   }

@@ -13,31 +13,47 @@
  'use strict';
  const names={cluster:'集群',rack:'机架',server:'服务器',package:'封装',unit:'设备单元'};
  const serverDeckHeight=3;
- const defaultCamera={yaw:Math.PI/4,pitch:Math.atan(Math.SQRT2*.4/.96)};
+ const rankHeight=10;
+ // Keep the Rank faces clear of the rack uprights and the server above them.
+ const defaultCamera={yaw:25*Math.PI/180,pitch:28*Math.PI/180};
  function cameraFor(camera){return {yaw:Number.isFinite(camera?.yaw)?camera.yaw:defaultCamera.yaw,pitch:Math.max(Math.PI/36,Math.min(Math.PI*17/36,Number.isFinite(camera?.pitch)?camera.pitch:defaultCamera.pitch))};}
  const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function rolesFor(grid,grain){
   const containers=grid.length===4?['cluster','rack','server','package']:grid.length===3?['cluster','server','package']:grid.length===2?['cluster','server']:['cluster'];
   return {containers,labels:containers.map(type=>type==='package'&&grain!=='die'?'板卡托盘':names[type]),unit:grain==='die'?'die':grain==='card'?'板卡':'设备单元'};
  }
- function model({grid,count,selected=0,grain='die'}){
+ function model({grid,count,selected=0,grain='die',view='iso'}){
   const {containers,labels,unit}=rolesFor(grid,grain),strides=grid.map((_,i)=>grid.slice(i+1).reduce((a,b)=>a*b,1));
   const limit=128;let focusSize=count;
   if(count>limit){focusSize=limit;for(let i=0;i<grid.length;i++){const size=grid.slice(i).reduce((a,b)=>a*b,1);if(size<=limit){focusSize=size;break}}}
   const first=count>limit?Math.floor(selected/focusSize)*focusSize:0,last=Math.min(count,first+(count>limit?focusSize:count));
   function build(dim,start,end){
-   if(dim===grid.length)return {type:'unit',tier:dim,start,end,w:22,d:22,h:5,children:[],x:0,y:0,z:0};
+   if(dim===grid.length)return {type:'unit',tier:dim,start,end,w:22,d:22,h:rankHeight,children:[],x:0,y:0,z:0};
    const type=containers[dim],stride=strides[dim],children=[];
    const lo=Math.floor(Math.max(first,start)/stride),hi=Math.ceil(Math.min(last,end)/stride);
    for(let index=lo;index<hi;index++){const childStart=index*stride,childEnd=Math.min(end,childStart+stride);if(childEnd>first&&childStart<last)children.push(build(dim+1,childStart,childEnd));}
-   const cw=Math.max(22,...children.map(c=>c.w)),cd=Math.max(22,...children.map(c=>c.d)),ch=Math.max(5,...children.map(c=>c.h));
-   const stacked=type==='rack',pad=type==='package'?5:type==='server'?10:14,gap=type==='package'?4:type==='cluster'?38:10;
+   const cw=Math.max(22,...children.map(c=>c.w)),cd=Math.max(22,...children.map(c=>c.d)),ch=Math.max(rankHeight,...children.map(c=>c.h));
+   const stacked=type==='rack'&&view!=='flat',pad=type==='package'?5:type==='server'?10:14,gap=type==='package'?4:type==='cluster'?38:10;
    // Seat packages toward the server rear; reserve a wider front strip for engraving.
    const rearPad=type==='server'?7:pad,frontPad=type==='server'?13:type==='package'?12:pad;
-   const cols=type==='package'?Math.min(4,children.length):Math.min(children.length,Math.max(1,Math.ceil(Math.sqrt(children.length*cd/cw))));
-   children.forEach((c,i)=>{c.x=pad+(stacked?0:i%cols*(cw+gap));c.z=(stacked?pad+20:rearPad+Math.floor(i/cols)*(cd+gap));c.y=(type==='package'?2:type==='server'?serverDeckHeight:3)+(stacked?i*(ch+16):0);});
-   const w=stacked?cw+2*pad:cols*cw+Math.max(0,cols-1)*gap+2*pad;
-   const d=stacked?cd+2*pad+20:Math.ceil(children.length/cols)*cd+Math.max(0,Math.ceil(children.length/cols)-1)*gap+rearPad+frontPad;
+   const alignRows=type==='server'||type==='package';
+   const preferredCols=Math.ceil(Math.sqrt(children.length*cd/cw));
+   const cols=alignRows?(type==='server'&&preferredCols<=2?2:Math.max(4,Math.round(preferredCols/4)*4)):preferredCols;
+   let rows=0,widestRow=0;
+   for(let index=0;index<children.length;rows++){
+    let width=Math.min(stacked?1:cols,children.length-index);
+    // Use rows of 2 or a multiple of 4. An odd population leaves one rank or tray on its own.
+    if(alignRows)width=width>=4?width-width%4:Math.min(2,width);
+    widestRow=Math.max(widestRow,width);
+    for(let column=0;column<width;column++,index++){
+     const child=children[index];
+     child.x=pad+column*(cw+gap);
+     child.z=stacked?pad+20:rearPad+rows*(cd+gap);
+     child.y=(type==='package'?2:type==='server'?serverDeckHeight:3)+(stacked?index*(ch+16):0);
+    }
+   }
+   const w=widestRow*cw+Math.max(0,widestRow-1)*gap+2*pad;
+   const d=stacked?cd+2*pad+20:rows*cd+Math.max(0,rows-1)*gap+rearPad+frontPad;
    const h=stacked?children.length*(ch+16)+10:ch+(type==='server'?12:5);
    return {type,tier:dim,start:Math.max(first,start),end:Math.min(last,end),w,d,h,children,x:0,y:0,z:0};
   }
@@ -105,10 +121,12 @@
     for(const fz of [z+2,z+d-5])part(x+2,y+h+3,fz,w-4,3,3,fz===nearZ,'data-rack-part="'+(fz===z+2?'rear-tie':'front-tie')+'"');
     for(const part of parts.sort((a,b)=>a.depth-b.depth)){if(part.near)front+=part.ink;else back+=part.ink;}
    }else if(type==='server'){
+    const number=Math.floor(n.start/m.grid.slice(n.tier).reduce((a,b)=>a*b,1))+1;
+    const wallY=y+serverDeckHeight,wallHeight=Math.min(9,h-serverDeckHeight)/2;
     back+=solid(x,y,z,w,serverDeckHeight,d,tone,stroke);
-    back+=engraving(x+6,y+serverDeckHeight,z+d-5,'服务器 '+(Math.floor(n.start/m.grid.slice(n.tier).reduce((a,b)=>a*b,1))+1),'server',6,'#6b7f99',false,w-12);
-    const rear=solid(x,y+3,z,w,Math.min(9,h-3),3,tone,stroke);
-    const left=solid(x,y+3,z+3,2,Math.min(9,h-3),d-3,tone,stroke),right=solid(x+w-2,y+3,z+3,2,Math.min(9,h-3),d-3,tone,stroke);
+    back+=engraving(x+6,wallY,z+d-5,'服务器 '+number,'server',6,'#6b7f99',false,w-12);
+    const rear=solid(x,wallY,z,w,wallHeight,3,tone,stroke);
+    const left=solid(x,wallY,z+3,2,wallHeight,d-3,tone,stroke),right=solid(x+w-2,wallY,z+3,2,wallHeight,d-3,tone,stroke);
     if(cyaw>=0)back+=rear;else front+=rear;
     if(sy>=0){back+=left;front+=right;}else{back+=right;front+=left;}
    }else{
