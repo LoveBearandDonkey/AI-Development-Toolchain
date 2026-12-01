@@ -760,7 +760,18 @@ var I=e=>String(e??``).replace(/[&<>"']/g,e=>({"&":`&amp;`,"<":`&lt;`,">":`&gt;`
 .candidate-conclusion .metric{background:var(--soft);min-width:0;overflow-wrap:anywhere}
 .candidate-conclusion .metric b{font-size:18px}
 .candidate-conclusion .metric>span{color:var(--muted)}
-.candidate-distribution h3,.candidate-list-section h3{margin:0 0 8px}
+.candidate-residency h3,.candidate-distribution h3,.candidate-list-section h3{margin:0 0 8px}
+.candidate-residency-controls{margin-bottom:12px}
+.candidate-residency-controls .live-rank-field,.candidate-residency-controls .live-rank-picker{margin:0}
+.candidate-residency-controls .live-rank-field{min-width:170px}
+.candidate-residency-viewport{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--map-canvas)}
+.candidate-residency-chart{min-width:560px;min-height:0;height:auto;border:0;border-radius:0}
+.candidate-residency-chart .candidate-residency-budget{stroke:var(--policy-recompute);stroke-dasharray:5 4}
+.candidate-residency-chart .candidate-residency-cursor{stroke:var(--chart-cursor)}
+.candidate-residency-series{stroke:var(--marker);opacity:.35}
+.candidate-residency-series[data-selected=true]{opacity:1}
+.candidate-residency-time{margin-bottom:0}
+.candidate-residency-time input{accent-color:var(--blue)}
 .candidate-distribution-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .candidate-plot{min-width:0;margin:0;padding:12px;border:1px solid var(--line);border-radius:var(--radius)}
 .candidate-plot figcaption{font-weight:var(--font-weight-medium)}
@@ -861,7 +872,7 @@ var I=e=>String(e??``).replace(/[&<>"']/g,e=>({"&":`&amp;`,"<":`&lt;`,">":`&gt;`
   if(e)ue();for(const lab of J)lab.error=null;
  }catch(error){if(token===q)for(const lab of J)lab.error=error.message;}
  finally{if(token===q)for(const lab of J){lab.busy=false;lab.draw();}}
-}function X(){return V?.data.candidates.find(e=>e.id===H)}function Z(e){return e?.memory.ranks.find(t=>t.rank===(W??e.memory.worst_rank))??e?.memory.ranks[0]}function Q(e,t){let n=URL.createObjectURL(new Blob([JSON.stringify(e,null,2)],{type:`application/json`})),r=document.createElement(`a`);r.href=n,r.download=t,r.click(),setTimeout(()=>URL.revokeObjectURL(n),1500)}function de(e){let t=Z(e);if(!t)return``;let n=V.data.candidates,r=[`var(--chart-baseline)`,`var(--blue)`,`var(--policy-swap)`,`var(--policy-recompute)`,`var(--policy-purple)`],i=Math.max(1,...n.flatMap(e=>e.memory.ranks.flatMap(e=>e.samples.map(e=>e.time_ms)))),a=Math.max(t.capacity_bytes*1.1,...n.flatMap(e=>e.memory.ranks.map(e=>e.peak_bytes*1.05))),o=e=>48+e/i*730,s=e=>210-e/a*180,c=`<svg viewBox="0 0 800 250" class="chart" role="img" aria-label="同一 Rank 的各候选设备驻留曲线，虚线为预算">`;for(let e of[0,.25,.5,.75,1])c+=`<line x1="48" x2="778" y1="${s(a*e)}" y2="${s(a*e)}"/><text x="4" y="${s(a*e)+4}">${L(a*e)}</text><text x="${o(i*e)}" y="238">${(i*e).toFixed(0)} ms</text>`;c+=`<line style="stroke:var(--policy-recompute);stroke-dasharray:5 4" x1="48" x2="778" y1="${s(t.budget_bytes)}" y2="${s(t.budget_bytes)}"/>`,n.forEach((e,n)=>{let i=e.memory.ranks.find(e=>e.rank===t.rank);if(!i)return;let a=``;i.samples.forEach((e,t)=>{t&&(a+=`H${o(e.time_ms)}`),a+=`${t?`V`:`M`+o(e.time_ms)+`,`}${s(e.device_bytes)}`}),c+=`<path d="${a}" style="stroke:${r[n%r.length]};opacity:${e.id===H?1:.35}"/>`});let l=U??t.peak_time_ms;return c+=`<line style="stroke:var(--chart-cursor)" x1="${o(l)}" x2="${o(l)}" y1="25" y2="215"/>`,c+=`</svg>`,c+`<div class="legend">${n.map((e,t)=>`<span style="--color:${r[t%r.length]}">${I(e.id)} · ${I(e.name)}</span>`).join(``)}</div><label class="field">检查时刻 · ${l.toFixed(1)} ms<input data-time type="range" min="0" max="${i}" step="0.1" value="${l}"></label>`}var fineDraft=null,fineCaseRef=null;
+}function X(){return V?.data.candidates.find(e=>e.id===H)}function Z(e){return e?.memory.ranks.find(t=>t.rank===(W??e.memory.worst_rank))??e?.memory.ranks[0]}function Q(e,t){let n=URL.createObjectURL(new Blob([JSON.stringify(e,null,2)],{type:`application/json`})),r=document.createElement(`a`);r.href=n,r.download=t,r.click(),setTimeout(()=>URL.revokeObjectURL(n),1500)}var fineDraft=null,fineCaseRef=null;
 function fineTypeName(type){return ({input_layernorm:'Attention 前 Norm',attention:'Core Attention',post_attention_layernorm:'前馈前 Norm',mlp:'整个 MLP',dense:'Dense',moe:'MoE',moe_act:'MoE 激活',layernorm:'LayerNorm',shared_experts:'共享专家'})[type]||type;}
 function fineEditorSnapshot(d=fineState()){
  return {scope:d.scope==='all'?'selection':d.scope,targets:fineMatches(d).map(m=>m.id),type:d.type,objectTypes:[...fineObjectTypes(d)],layersText:d.layersText,instance:d.instance};
@@ -1721,7 +1732,7 @@ function fineRankKey(lab,event){
 const fineMetricGiB='<span class="metric-unit">GiB</span>';
 function fe(e,context=null){let t=Z(e);if(!t)return``;const hostId=B.ranks.find(rank=>rank.id===t.rank)?.host_id,host=e.memory.hosts?.find(host=>host.host_id===hostId);return`<section class="panel${context?.live?` live-capacity-panel`:``}" aria-label="容量与生命周期">${context?.live?`<div class="live-capacity-heading"><h3>容量与生命周期</h3>${context.source?`<span title="${I(context.source)}">${I(context.source)}</span>`:''}</div>`:``}${fineRankPicker(e,t)}
     ${context?.live?fineCapacityBenefit(context):""}
-    ${context?.live?fineCapacityChart(e,context):de(e)}
+    ${fineCapacityChart(e,context)}
     <div class="metrics">
       <div class="metric">内存峰值<b>${L(t.peak_bytes)} ${fineMetricGiB}</b><span class="live-metric-note">@ ${t.peak_time_ms.toFixed(1)} ms</span></div>
       <div class="metric">预算余量<b${t.margin_bytes<0?' class="warn"':''}>${L(t.margin_bytes)} ${fineMetricGiB}</b><span class="live-metric-note">已扣 ${L(t.capacity_bytes-t.budget_bytes)} ${fineMetricGiB} 安全余量后计算</span></div>
@@ -1874,6 +1885,59 @@ function fineCandidatePlot(rows,{key,title,limit},priority,timeAxis){
  </figure>`;
 }
 
+function fineResidencyTimeX(time,horizon){return 48+time/horizon*730;}
+function renderFineCandidateResidency(candidate,rows){
+ const rank=Z(candidate);
+ if(!rank)return '';
+ let horizon=1,ceiling=Math.max(1,rank.capacity_bytes*1.1);
+ const series=[];
+ for(const {candidate:other,marker} of rows){
+  for(const memory of other.memory.ranks){
+   horizon=Math.max(horizon,memory.samples.at(-1)?.time_ms??0);
+   ceiling=Math.max(ceiling,memory.peak_bytes*1.05);
+   if(memory.rank===rank.rank&&memory.samples.length)series.push({candidate:other,marker,samples:memory.samples});
+  }
+ }
+ const x=time=>fineResidencyTimeX(time,horizon);
+ const y=bytes=>210-bytes/ceiling*180;
+ const time=Math.min(horizon,Math.max(0,U??rank.peak_time_ms));
+ const ticks=[0,.25,.5,.75,1].map(fraction=>{
+  const value=ceiling*fraction,tickTime=horizon*fraction;
+  return `<line x1="48" x2="778" y1="${y(value)}" y2="${y(value)}"/><text x="4" y="${y(value)+4}">${L(value)}</text><text x="${x(tickTime)}" y="238" text-anchor="middle">${tickTime.toFixed(0)} ms</text>`;
+ }).join('');
+ const paths=series.map(({candidate:other,marker,samples})=>{
+  const path=samples.map(({time_ms,device_bytes},index)=>index?`H${x(time_ms)}V${y(device_bytes)}`:`M${x(time_ms)} ${y(device_bytes)}`).join('');
+  return `<path class="candidate-residency-series" data-residency-candidate="${I(other.id)}" data-selected="${other.id===candidate.id}" style="--marker:${marker}" d="${path}"><title>${I(other.name)}</title></path>`;
+ }).join('');
+ return `<section class="panel candidate-residency" aria-labelledby="candidate-residency-title">
+  <h3 id="candidate-residency-title">多方案曲线对比</h3>
+  <div class="actions candidate-residency-controls">
+   ${fineRankPicker(candidate,rank)}
+   <button type="button" data-residency-jump="peak">定位峰值</button>
+   <button type="button" data-residency-jump="first"${rank.first_violation?'':' disabled'}>首个预算超限点</button>
+  </div>
+  <div class="candidate-residency-viewport" tabindex="0" role="region" aria-label="设备驻留曲线">
+   <svg viewBox="0 0 800 250" class="chart candidate-residency-chart" role="img" aria-label="同一 Rank 的各候选设备驻留曲线，虚线为预算">
+    <text x="4" y="17">GiB</text>${ticks}
+    <line class="candidate-residency-budget" x1="48" x2="778" y1="${y(rank.budget_bytes)}" y2="${y(rank.budget_bytes)}"/>
+    ${paths}
+    <line class="candidate-residency-cursor" x1="${x(time)}" x2="${x(time)}" y1="25" y2="215"/>
+   </svg>
+  </div>
+  <div class="legend">${series.map(({candidate:other,marker})=>`<span style="--color:${marker}">${I(other.name)}</span>`).join('')}</div>
+  <label class="field candidate-residency-time">检查时刻 · <span data-residency-time-value>${time.toFixed(1)} ms</span><input aria-label="检查时刻" aria-valuetext="${time.toFixed(1)} ms" data-residency-time type="range" min="0" max="${horizon}" step="0.1" value="${time}"></label>
+ </section>`;
+}
+function updateFineResidencyTime(input,time=Number(input.value)){
+ const horizon=Number(input.max),panel=input.closest('.candidate-residency');
+ U=Math.min(horizon,Math.max(0,time));
+ const cursor=panel.querySelector('.candidate-residency-cursor');
+ const x=fineResidencyTimeX(U,horizon),label=U.toFixed(1)+' ms';
+ cursor.setAttribute('x1',x);cursor.setAttribute('x2',x);
+ panel.querySelector('[data-residency-time-value]').textContent=label;
+ input.setAttribute('aria-valuetext',label);
+}
+
 function pe(e){
  const rows=fineCandidateRows(),priority=V.data.priority_candidate,best=rows.find(row=>row.candidate.id===priority);
  const hasDraft=rows.some(row=>row.candidate.id==='custom');
@@ -1888,6 +1952,7 @@ function pe(e){
  const showConstraints=rows.some(row=>row.hasConstraint);
  return `<div class="candidate-comparison">
   ${fineCandidateConclusion(best)}
+  ${renderFineCandidateResidency(e,plotRows)}
   <section class="panel candidate-distribution" aria-labelledby="candidate-distribution-title"><h3 id="candidate-distribution-title">候选分布</h3>
    <div class="candidate-distribution-grid">
     ${fineCandidatePlot(plotRows,{key:'peak',title:'设备内存峰值 / 预算',limit:row=>row.rank?.budget_bytes/P},priority,timeAxis)}
@@ -1964,6 +2029,7 @@ var he=class extends HTMLElement{constructor(){
  const root=this.shadowRoot;
  root.addEventListener('click',event=>this.onClick(event));
  root.addEventListener('change',event=>this.onChange(event));
+ root.addEventListener('input',event=>{if(event.target.matches('[data-residency-time]'))updateFineResidencyTime(event.target);});
  root.addEventListener('pointerdown',event=>fineBeginCanvasDrag(this,event));
  root.addEventListener('keydown',event=>{if(fineRankKey(this,event))return;if((event.key==='Enter'||event.key===' ')&&event.target.matches('[data-iso-module],[data-iso-group],[data-fine-layer-detail],[data-plot-candidate]')){event.preventDefault();this.onClick(event);}});
 }connectedCallback(){window.addEventListener('resize',this.onViewportChange);window.addEventListener('scroll',this.onViewportChange,{capture:true,passive:true});J.add(this),this.step=Number(this.getAttribute(`step`)??0),this.draw(),V||Y(!1)}disconnectedCallback(){J.delete(this);this.canvasObserver?.disconnect();window.removeEventListener('resize',this.onViewportChange);window.removeEventListener('scroll',this.onViewportChange,true)}
@@ -2007,6 +2073,7 @@ draw(){
  const canvasScroll=this.shadowRoot.querySelector('.iso-viewport')?.scrollLeft||0;
  const capacityScroll=this.shadowRoot.querySelector('.live-capacity-panel')?.scrollTop||0;
  const candidateScroll=this.shadowRoot.querySelector('.candidate-list-section .table')?.scrollLeft||0;
+ const residencyScroll=this.shadowRoot.querySelector('.candidate-residency-viewport')?.scrollLeft||0;
  let e=X();
  if(e&&this.step===0){
   if(fineCustomOpen&&fineState().policy!=='hybrid')fineOpenCustom();
@@ -2026,6 +2093,8 @@ draw(){
  if(capacity)capacity.scrollTop=capacityScroll;
  const candidateTable=this.shadowRoot.querySelector('.candidate-list-section .table');
  if(candidateTable)candidateTable.scrollLeft=candidateScroll;
+ const residencyViewport=this.shadowRoot.querySelector('.candidate-residency-viewport');
+ if(residencyViewport)residencyViewport.scrollLeft=residencyScroll;
  this.dispatchEvent(new Event('strategy-step-state'));
 }repaint(){for(let e of J)e.draw()}onClick(e){
  if(e.target.closest?.('[data-recommend-help]')){
@@ -2101,6 +2170,12 @@ draw(){
  }
  if(t.dataset.step!==void 0){this.goToStep(Number(t.dataset.step));return;}
 if(this.busy)return;
+ if(t.dataset.residencyJump){
+  const rank=Z(X()),time=t.dataset.residencyJump==='peak'?rank?.peak_time_ms:rank?.first_violation?.time_ms;
+  const input=this.shadowRoot.querySelector('[data-residency-time]');
+  if(input&&Number.isFinite(time)){input.value=time;updateFineResidencyTime(input,time);}
+  return;
+ }
  if(t.dataset.policyRange){
   fineSwitchHybridRange(t.dataset.policyRange);this.error=null;this.draw();
   this.shadowRoot.querySelector('[data-policy-range][aria-pressed=true]')?.focus({preventScroll:true});

@@ -1,7 +1,8 @@
 (() => {
   const root = document.documentElement;
   const storageKey = 'msmodeling.theme';
-  const normalizeTheme = value => value === 'chase' ? 'chase' : 'calc';
+  const defaultTheme = root.dataset.msTheme === 'chase' ? 'chase' : 'calc';
+  const normalizeTheme = value => value === 'calc' || value === 'chase' ? value : defaultTheme;
   let choices = [];
 
   function applyTheme(value) {
