@@ -1,5 +1,6 @@
 (() => {
-  const memoryColors = ['#4978bb', '#62a6c9', '#9b8ac6', '#85a18c', '#e4e9f0'];
+  const memoryColors = ['--brand-blue', '--modeling-peer-edge', '--modeling-purple-ink', '--modeling-success-ink', '--divider-strong']
+    .map(token => `var(${token})`);
 
   function memoryBar(parts, capacity) {
     const used = parts.reduce((sum, [, value]) => sum + value, 0);

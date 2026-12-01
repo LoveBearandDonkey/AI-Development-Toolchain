@@ -34,6 +34,9 @@
 .workflow-quickstart{margin-top:18px;padding:12px 16px;border:1px solid var(--line);border-radius:10px}
 .workflow-quickstart summary{cursor:pointer;font-weight:650}
 .workflow-quickstart p{margin-top:10px}
+.workflow-faq{margin-top:24px}
+.workflow-faq h2{margin:0;font-size:20px;line-height:1.35}
+.workflow-faq .workflow-quickstart{margin-top:10px}
 .workflow-quickstart pre,.workflow-source pre{max-width:100%;overflow:auto;margin:8px 0 0;padding:11px 13px;border-radius:6px;background:#f2f5f9;font:12px/1.65 var(--mono)}
 .workflow-refs,.workflow-source{margin-top:14px;font-size:13px}
 .workflow-source summary{cursor:pointer;color:#38516b}
@@ -162,6 +165,20 @@
 python -m cli.inference.throughput_optimizer Qwen/Qwen3-32B --device TEST_DEVICE --num-devices 8 --input-length 3500 --output-length 1500 --quantize-linear-action W8A8_DYNAMIC --quantize-attention-action disabled --tpot-limit 50</code></pre>
     <p>也可以运行 <code>python web_ui/main.py</code>，在 <code>http://127.0.0.1:5173</code> 打开仓库自带的 Web UI，配置并查看上述仿真结果。</p>
   </details>
+
+  <section class="workflow-faq" aria-labelledby="workflow-faq-title">
+    <h2 id="workflow-faq-title">常见问题</h2>
+    <details class="workflow-quickstart" id="faq-experiment-plan" open>
+      <summary>第 3 步导出实验计划后要做什么？一定要继续吗？</summary>
+      <p><strong>只做仿真选型，第 3 步就可以结束。</strong> 本仓的 Throughput Optimizer 输出推荐的并行策略及吞吐、TTFT、TPOT 等指标后，仿真评估就已完成。<a href="../../msmodeling/docs/zh/quick_start/tensorcast_throughput_optimizer_quick_start.md">仿真快速入门</a></p>
+      <p>「导出实验计划」会下载一份待执行的 JSON，记录候选方案的模型、硬件、并行配置、负载、验收目标和仿真结果。页面会停在第 3 步，可保留计划供后续上机使用。</p>
+      <ul>
+        <li><strong>确认候选方案实机能否达标。</strong> 按候选方案部署，用同一负载压测并核对吞吐、时延和显存。可跳过第 4 步，直接在第 5 步记录结果，也可在页面外留档。</li>
+        <li><strong>继续搜索更好的服务参数。</strong> 进入第 4 步，用 OptiX 在真实服务上寻优，再按需复测。<a href="../../msmodeling/docs/zh/user_guide/msmodeling_optix_user_guide.md">OptiX 实测寻优指南</a></li>
+      </ul>
+      <p>仿真结果可用于筛选候选。要确认生产环境能否达到目标，需要真实服务的压测结果。</p>
+    </details>
+  </section>
 
   <div class="workflow-refs">
     仓库文档 ·

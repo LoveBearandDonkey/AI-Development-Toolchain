@@ -7,7 +7,6 @@ body[data-page="cross-layer"] .lab-page {
 }
 
 body[data-page="cross-layer"] .evidence-toolbar-band { background: rgb(245 245 245 / 95%); }
-body[data-page="cross-layer"] .page-context button[aria-selected=true] { background: #141414; }
 body[data-page="cross-layer"] .toolbar-actions { filter: grayscale(1); }
 
 .cross-layer {

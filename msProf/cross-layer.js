@@ -96,7 +96,7 @@
 
   const lastDepth = { torch: 2, cli: 1 };
   let captureSource = source.querySelector('input:checked').value;
-  let selected = calls[0];
+  let selected = null;
   const svg = (tag, attrs = {}, content = '') => {
     const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
     Object.entries(attrs).forEach(([key, value]) => node.setAttribute(key, value));

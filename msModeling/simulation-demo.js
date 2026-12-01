@@ -1,10 +1,10 @@
 (() => {
   const scenes = {text: '文本生成', video: '视频生成', throughput: '吞吐优化'};
   const deployments = {
-    mixed: ['聚合', '同一组设备完成 Prefill 和 Decode，展示端到端候选。'],
-    pd: ['PD 分离', '分别查看 Prefill 和 Decode 的示例配置与阶段吞吐。'],
-    prefill: ['仅 Prefill', '关注首 token 时延和内存。'],
-    decode: ['仅 Decode', '关注逐 token 时延和内存。']
+    mixed: ['PD 混部', 'Prefill 和 Decode 在同一实例中执行，可按时延约束搜索吞吐。'],
+    pd: ['PD 配比', '为 Prefill 和 Decode 分别指定单实例设备数，再比较实例配比。'],
+    prefill: ['Prefill', '评估 Prefill 阶段，使用 TTFT 约束。'],
+    decode: ['Decode', '评估 Decode 阶段，使用 TPOT 约束。']
   };
   const metrics = {
     qps: ['QPS', 'req/s'], ttft: ['TTFT', 'ms'], tpot: ['TPOT', 'ms/token'],
@@ -14,23 +14,109 @@
   const precision = {
     BF16: [1, 1, 1], W8A8: [1.13, .88, .8], W8A8C8: [1.22, .79, .65], W4A8: [1.17, .83, .56]
   };
-  const colors = {A: '#326fbd', B: '#0c927b', C: '#a16ac2'};
+  const colors = {A: 'var(--modeling-env-a)', B: 'var(--modeling-env-b)', C: 'var(--modeling-env-c)'};
   const layers = {qwen32: 64, qwen8: 36, distill32: 64};
+  const modelIcons = {wan: '../pic/WAN%202.2.png', deepseek: '../pic/deepseek-32.svg', hunyuan: '../pic/hunyuan-video.png'};
+  const videoModels = {
+    'Wan2.2-T2V': {name: 'Wan2.2-T2V-A14B', id: 'Wan-AI/Wan2.2-T2V-A14B-Diffusers', icon: 'wan'},
+    HunyuanVideo: {name: 'HunyuanVideo', id: 'tencent/HunyuanVideo', icon: 'hunyuan'}
+  };
+  const dtypeLabels = {float16: 'FP16', bfloat16: 'BF16', float32: 'FP32'};
   let comparisonOpen = false;
   let focusId = '';
   let referenceId = '';
+  let numberSliders = [];
 
   function defaultSimulation() {
-    const common = () => ({mode: 'mixed', precision: 'BF16', prefix: 0,
+    const common = () => ({mode: 'mixed', linear: 'DISABLED', attention: 'DISABLED', prefix: 0,
       tp: [1, 2, 4, 8, 16], pp: [1], partitions: {}});
-    return {text: common(), throughput: common(), video: {
-      ...common(), videoModel: 'Wan2.2-T2V', resolution: '720p', frames: 81, steps: 30
+    return {text: {...common(), mode: 'prefill', numQueries: 32, queryLength: 2048, contextLength: 0, tp: [1]},
+      throughput: {...common(), prefillDevices: 2, decodeDevices: 4}, video: {
+      ...common(), videoModel: 'Wan2.2-T2V', height: 720, width: 1280, frames: 81, steps: 30,
+      batchSize: 1, seqLen: 128, dtype: 'float16', useCfg: false, cfgParallel: false
     }};
   }
 
+  function restoreSimulations(saved, savedModel) {
+    const defaults = defaultSimulation();
+    for (const [scene, cfg] of Object.entries(defaults)) {
+      const old = saved?.[scene];
+      if (!old) continue;
+      Object.assign(cfg, old);
+      if (old.linear === undefined && old.precision?.startsWith('W8A8')) cfg.linear = 'W8A8_DYNAMIC';
+      if (old.linear === undefined && old.precision === 'W4A8') cfg.linear = 'W4A8_DYNAMIC';
+      if (old.attention === undefined && old.precision === 'W8A8C8') cfg.attention = 'INT8';
+      if (old.modelLayers && old.modelLayersSource === undefined) {
+        cfg.modelLayersSource = old.modelId || (scene === 'video' ? videoModels[cfg.videoModel]?.id : MODELS[savedModel]?.id || MODELS.qwen32.id);
+      }
+      if (scene === 'text') {
+        if (!['prefill', 'decode'].includes(cfg.mode)) cfg.mode = 'prefill';
+        cfg.tp = cfg.tp.slice(0, 1);
+        cfg.pp = cfg.pp.slice(0, 1);
+      }
+      if (scene === 'video' && old.resolution === '480p' && old.height === undefined) {
+        cfg.height = 480;
+        cfg.width = 832;
+      }
+    }
+    return defaults;
+  }
+
   function current() { return state.simulations[state.scenario]; }
+  function isText() { return state.scenario === 'text'; }
   function isVideo() { return state.scenario === 'video'; }
+  function isOptimizer() { return state.scenario === 'throughput'; }
+  function modelSourceMode() { return current().modelSourceMode ?? (current().modelId ? 'custom' : 'builtin'); }
+  function builtinModelId() { return isVideo() ? videoModels[current().videoModel]?.id || current().videoModel : MODELS[state.model].id; }
+  function modelId() { return modelSourceMode() === 'custom' ? current().modelId || '' : builtinModelId(); }
+
+  function modelMappings() {
+    return [['text', MODELS], ['video', videoModels]].flatMap(([kind, presets]) =>
+      Object.entries(presets).map(([key, {name, id, icon}]) => ({
+        kind, key, name, id, icon, aliases: [...new Set([key, name, id.split('/').at(-1)])]
+      })));
+  }
+
+  function findModel(source) {
+    if (typeof source !== 'string') return undefined;
+    const name = source.trim().replace(/[\\/]+$/, '').split(/[\\/]/).at(-1).toLowerCase();
+    if (!name) return undefined;
+    return modelMappings().find(preset => preset.aliases.some(alias => alias.toLowerCase() === name));
+  }
+
+  function useModelPreset(preset) {
+    if (isVideo() && preset?.kind === 'video') current().videoModel = preset.key;
+    if (!isVideo() && preset?.kind === 'text') state.model = preset.key;
+  }
+
+  function renderModelSource() {
+    const custom = modelSourceMode() === 'custom';
+    const builtin = $('builtin-model-source');
+    builtin.hidden = custom;
+    $('custom-model-source').hidden = !custom;
+    const source = $('model-source');
+    source.required = custom;
+    source.setAttribute('aria-invalid', String(custom && !current().modelId));
+    const selectedId = builtinModelId(), kind = isVideo() ? 'video' : 'text';
+    builtin.innerHTML = modelMappings().filter(preset => preset.kind === kind).map(preset =>
+      `<button type="button" data-model-preset="${esc(preset.key)}" aria-pressed="${preset.id === selectedId}">
+       <img class="model-card-icon" src="${esc(modelIcons[preset.icon])}" alt="" width="32" height="32">
+       <span class="model-card-copy"><span>${esc(preset.name)}</span><code>${esc(preset.id)}</code><small>可识别名称 ${esc(preset.aliases.join('、'))}</small></span>
+      </button>`).join('');
+  }
+  function precisionLabel() {
+    const {linear, attention, dtype} = current();
+    return [isVideo() ? dtypeLabels[dtype] : modelSourceMode() === 'builtin' && linear === 'DISABLED' ? 'BF16' : '',
+      linear !== 'DISABLED' ? linear : '', attention !== 'DISABLED' ? 'Attention ' + attention : ''
+    ].filter(Boolean).join(' · ') || '模型默认精度';
+  }
+  function quantEffects() {
+    const {linear, attention} = current();
+    const key = linear.startsWith('W4A8') ? 'W4A8' : linear.startsWith('W8A8') || linear === 'FP8' ? 'W8A8' : 'BF16';
+    return attention === 'DISABLED' ? precision[key] : precision.W8A8C8;
+  }
   function phaseOnly() { return !isVideo() && ['prefill', 'decode'].includes(current().mode); }
+  function targetFor(key) { return isOptimizer() ? state.targets[key] ?? null : null; }
   function activeMetrics() {
     return current().mode === 'prefill' ? ['ttft', 'memory']
       : current().mode === 'decode' ? ['tpot', 'memory'] : Object.keys(metrics);
@@ -42,86 +128,155 @@
     const key = rankingMetric();
     return comparisonLabels[key] + (key === 'qps' ? '最高' : '最短');
   }
-  function layerCount() { return isVideo() ? (current().videoModel.startsWith('Wan') ? 40 : 48) : layers[state.model]; }
-  function candidateLabel(row) { return 'TP' + row.tp + ' × PP' + row.pp + ' × DP' + row.dp; }
+  function layerCount() {
+    const source = modelId();
+    const {modelLayers, modelLayersSource} = current();
+    return (modelLayersSource === source ? modelLayers : undefined) ?? layers[findModel(source)?.key];
+  }
+  function candidateLabel(row) {
+    if (isVideo()) return 'Ulysses ' + row.ulysses + (current().cfgParallel ? ' × CFG 2' : '');
+    const parallel = 'TP' + row.tp + ' × PP' + row.pp;
+    return row.prefillDp ? parallel + ' · P DP' + row.prefillDp + ' / D DP' + row.dp : parallel + ' × DP' + row.dp;
+  }
   function scenarioLabel() { return scenes[state.scenario]; }
   function workload() {
+    const cfg = current();
     if (isVideo()) {
-      const {resolution, frames, steps} = current();
-      return {name: resolution + ' · ' + frames + ' 帧 · ' + steps + ' 步', resolution, frames, steps};
+      const {width, height, frames, steps, batchSize, seqLen} = cfg;
+      return {name: width + ' × ' + height + ' · ' + frames + ' 帧 · ' + steps + ' 步', width, height, frames, steps, batchSize, seqLen};
     }
-    return state.load === 'custom' ? state.customLoad : LOADS[state.load];
+    if (isText()) {
+      const {numQueries, queryLength, contextLength} = cfg;
+      return {name: deployments[cfg.mode][0], concurrency: numQueries, queryLength, contextLength,
+        input: queryLength + contextLength, output: cfg.mode === 'decode' ? queryLength : 0};
+    }
+    const base = state.load === 'custom' ? state.customLoad : LOADS[state.load];
+    return {name: base.name, input: cfg.inputLength === undefined ? base.input : cfg.inputLength,
+      output: cfg.outputLength === undefined ? base.output : cfg.outputLength,
+      concurrency: cfg.maxConcurrency === undefined ? base.concurrency : cfg.maxConcurrency};
+  }
+
+  function workloadLabel() {
+    const load = workload();
+    if (isVideo()) return load.name + ' · Batch ' + load.batchSize + ' · 提示词 ' + load.seqLen + ' tokens';
+    if (isText()) return '请求数 ' + load.concurrency + ' · 新增 ' + load.queryLength + ' / 已有 ' + load.contextLength + ' tokens';
+    return '输入 ' + load.input + ' / 输出 ' + load.output + ' tokens · 单实例并发上限 ' + (load.concurrency ?? '不限');
   }
 
   function partitionText(pp) {
-    const total = layerCount(), each = Math.floor(total / pp);
+    const total = layerCount();
+    if (!total) return '';
+    const each = Math.floor(total / pp);
     return Array.from({length: pp}, (_, i) => each + Number(i < total % pp)).join(', ');
   }
 
   function combinations(n) {
-    return current().pp.flatMap(pp => current().tp.filter(tp => n % (tp * pp) === 0)
-      .map(tp => ({tp, pp, dp: n / (tp * pp), partition: (current().partitions[pp] || partitionText(pp))
-        .split(',').map(Number)})));
+    const cfg = current();
+    if (isVideo()) {
+      const ulysses = n / (cfg.cfgParallel ? 2 : 1);
+      return Number.isInteger(ulysses) && ulysses > 0 ? [{tp: 1, pp: 1, ulysses}] : [];
+    }
+    const ratio = cfg.mode === 'pd';
+    if (ratio && cfg.prefillDevices + cfg.decodeDevices > n) return [];
+    const sizes = ratio ? [cfg.prefillDevices, cfg.decodeDevices] : [n];
+    return cfg.pp.flatMap(pp => cfg.tp.filter(tp => sizes.every(size => size % (tp * pp) === 0))
+      .map(tp => {
+        const partition = cfg.partitions[pp] || partitionText(pp);
+        const [first, last = first] = sizes;
+        return {tp, pp, dp: last / (tp * pp), ...(ratio && {prefillDp: first / (tp * pp)}),
+          partition: partition ? partition.split(',').map(Number) : []};
+      }));
   }
 
   function inputIssues() {
     const cfg = current();
-    if (!cfg.tp.length || !cfg.pp.length) return ['请至少选择一个 TP 和一个 PP 搜索尺寸。'];
+    if (modelSourceMode() === 'custom' && !modelId()) return ['请填写模型 ID 或本地模型目录。'];
+    const positive = value => Number.isInteger(value) && value > 0;
+    if (isVideo()) {
+      if (![cfg.batchSize, cfg.seqLen, cfg.height, cfg.width, cfg.frames, cfg.steps].every(positive))
+        return ['请为视频尺寸、帧数、步数、Batch 和提示词长度填写正整数。'];
+      return cfg.cfgParallel && activeSlots().some(slot => count(slot) % 2 !== 0)
+        ? ['CFG 并行下，每套环境的设备数必须为偶数。'] : [];
+    }
+    if (isText() && (![cfg.numQueries, cfg.queryLength].every(positive) || !Number.isInteger(cfg.contextLength) || cfg.contextLength < 0))
+      return ['请填写正整数请求数和新增 token 数，以及大于或等于 0 的已有上下文长度。'];
+    if (isOptimizer()) {
+      const {input, output, concurrency} = workload();
+      if (![input, output].every(positive) || (concurrency !== null && !positive(concurrency)))
+        return ['请输入正整数输入长度和输出长度。实例并发上限可留空或填写正整数。'];
+      if (cfg.mode === 'prefill' && targetFor('ttft') === null) return ['请填写 Prefill 的 TTFT 上限。'];
+      if (cfg.mode === 'decode' && targetFor('tpot') === null) return ['请填写 Decode 的 TPOT 上限。'];
+      if (cfg.mode === 'pd' && ![cfg.prefillDevices, cfg.decodeDevices].every(positive))
+        return ['请为 Prefill 和 Decode 单实例分别填写正整数设备数。'];
+    }
+    if (!cfg.tp.length || !cfg.pp.length) return ['请至少选择一个 TP 和一个 PP 尺寸。'];
+    const total = layerCount();
     for (const pp of cfg.pp) {
       const text = cfg.partitions[pp];
       if (!text) continue;
       const values = text.split(',').map(Number);
       if (values.length !== pp || values.some(value => !Number.isInteger(value) || value < 1) ||
-          values.reduce((a, b) => a + b, 0) !== layerCount()) {
-        return ['PP ' + pp + ' 请填写 ' + pp + ' 个正整数，用逗号分隔，层数合计 ' + layerCount() + '。'];
+          (total && values.reduce((a, b) => a + b, 0) !== total)) {
+        return ['PP ' + pp + ' 请填写 ' + pp + ' 个正整数，用逗号分隔' + (total ? '，层数合计 ' + total : '') + '。'];
       }
     }
-    if (activeSlots().length && activeSlots().every(slot => !combinations(count(slot)).length)) {
-      return ['当前环境没有能容纳所选 TP × PP 的设备组合。'];
+    const incompatible = activeSlots().filter(slot => !combinations(count(slot)).length);
+    if (incompatible.length) {
+      return ['环境 ' + incompatible.join('、') + ' 的设备数量与当前并行配置不兼容。'];
     }
     return [];
   }
 
   function parallelFields() {
     const cfg = current();
+    if (isVideo()) return;
+    const selectionType = isText() ? 'radio' : 'checkbox';
+    $('parallel-title').textContent = isText() ? '并行配置' : '并行搜索范围';
     $('parallel-choices').innerHTML = [['tp', [1, 2, 4, 8, 16]], ['pp', [1, 2, 4]]].map(([kind, choices]) =>
-      '<div class="demo-choices"><span>' + kind.toUpperCase() + ' 搜索尺寸</span>' +
-      choices.map(n => '<label><input type="checkbox" data-search="' + kind + '" value="' + n + '"' +
+      '<div class="demo-choices"><span>' + kind.toUpperCase() + (isText() ? ' 尺寸' : ' 搜索尺寸') + '</span>' +
+      choices.map(n => '<label><input type="' + selectionType + '" name="parallel-' + kind + '" data-search="' + kind + '" value="' + n + '"' +
         (cfg[kind].includes(n) ? ' checked' : '') + '><span>' + n + '</span></label>').join('') + '</div>'
     ).join('');
     partitionFields();
   }
 
   function partitionFields() {
+    $('pp-partitions').hidden = !isOptimizer();
+    if (!isOptimizer()) return;
     $('pp-partitions').innerHTML = current().pp.filter(pp => pp > 1).map(pp =>
-      '<div class="field demo-partition"><label for="pp-layers-' + pp + '">PP ' + pp + ' 层分配 <small>共 ' + layerCount() +
-      ' 层，留空自动均分</small></label><input type="text" id="pp-layers-' + pp + '" data-partition="' + pp +
+      '<div class="field demo-partition"><label for="pp-layers-' + pp + '">PP ' + pp + ' 层分配 <small>' +
+      (layerCount() ? '共 ' + layerCount() + ' 层，' : '') + '留空自动均分</small></label><input type="text" id="pp-layers-' + pp + '" data-partition="' + pp +
       '" placeholder="' + partitionText(pp) + '" value="' + esc(current().partitions[pp] || '') + '"></div>'
     ).join('');
   }
 
   function renderForm() {
-    const cfg = current(), video = isVideo();
+    const cfg = current(), video = isVideo(), optimizer = isOptimizer(), phase = phaseOnly();
     document.querySelectorAll('[data-scenario]').forEach(button =>
       button.setAttribute('aria-pressed', String(button.dataset.scenario === state.scenario)));
-    $('deploy-field').hidden = $('prefix-field').hidden = video;
-    $('text-workload').hidden = $('business-targets').hidden = video;
-    $('video-workload').hidden = !video;
-    $('deploy-mode').value = cfg.mode;
+    $('deploy-field').hidden = $('throughput-workload').hidden = $('business-targets').hidden = !optimizer;
+    $('disagg-phase').hidden = !optimizer || !phase;
+    $('pd-instance-settings').hidden = !optimizer || cfg.mode !== 'pd';
+    $('text-workload').hidden = !isText();
+    $('text-parallel').hidden = $('prefix-field').hidden = video;
+    $('video-workload').hidden = $('video-dtype-field').hidden = !video;
     $('deploy-hint').textContent = deployments[cfg.mode][1];
-    $('sim-precision').value = cfg.precision;
+    const choices = {'model-source-mode': modelSourceMode(), 'deploy-mode': phase ? 'disagg' : cfg.mode, 'disagg-phase': cfg.mode, 'text-phase': cfg.mode};
+    for (const field of document.querySelectorAll('.demo-simulation input[type="radio"]')) {
+      if (Object.hasOwn(choices, field.name)) field.checked = field.value === choices[field.name];
+    }
+    renderModelSource();
+    const load = workload();
+    const values = {...cfg, inputLength: load.input, outputLength: load.output, maxConcurrency: load.concurrency};
+    for (const field of document.querySelectorAll('.demo-simulation [data-setting]')) {
+      const value = values[field.dataset.setting];
+      if (field.type === 'checkbox') field.checked = Boolean(value);
+      else if (field.type === 'radio') field.checked = field.value === value;
+      else field.value = value ?? '';
+    }
+    document.querySelector('[data-setting="cfgParallel"]').disabled = !cfg.useCfg;
     $('prefix-hit').value = cfg.prefix;
     $('prefix-hit').disabled = cfg.mode === 'decode';
-    $('custom-workload').hidden = state.load !== 'custom';
-    if (state.load === 'custom') {
-      const load = workload();
-      if (!video) $('custom-workload').textContent = '来自硬件画像 · 输入 ' + load.input +
-        ' / 输出 ' + load.output + ' tokens · 并发 ' + load.concurrency;
-    }
-    document.querySelectorAll('[data-video-setting]').forEach(field => {
-      if (video) field.value = cfg[field.dataset.videoSetting];
-    });
-    $('compare').textContent = video ? '运行视频生成示例' : state.scenario === 'text' ? '运行文本生成示例' : '搜索吞吐候选';
     document.querySelectorAll('#target-fields > .field').forEach(field => {
       field.hidden = !activeMetrics().includes(field.querySelector('input[type="number"]').id);
     });
@@ -129,27 +284,117 @@
     syncFormStatus();
   }
 
+  function bindNumberSliders(root) {
+    numberSliders = numberSliders.filter(({field}) => field.isConnected);
+    for (const field of root.querySelectorAll('input[data-slider-max], input[data-slider-budget]')) {
+      const control = document.createElement('div');
+      control.className = 'numeric task-slider';
+      const track = document.createElement('div');
+      const slider = document.createElement('input');
+      slider.id = field.id + '-slider';
+      slider.type = 'range';
+      slider.min = field.dataset.sliderMin || field.min;
+      slider.max = field.dataset.sliderMax || slider.min;
+      slider.step = field.dataset.sliderStep || field.step;
+      slider.setAttribute('aria-label', field.labels[0].textContent.trim() + '滑动调节');
+      const limits = document.createElement('div');
+      limits.className = 'task-slider-limits';
+      limits.setAttribute('aria-hidden', 'true');
+      const minLabel = document.createElement('span'), maxLabel = document.createElement('span');
+      minLabel.textContent = fmt(slider.min);
+      limits.append(minLabel, maxLabel);
+      track.append(slider, limits);
+      field.before(control);
+      control.append(track, field);
+      slider.addEventListener('input', () => {
+        field.value = slider.value;
+        field.dispatchEvent(new Event('input', {bubbles: true}));
+      });
+      numberSliders.push({field, slider, maxLabel});
+    }
+  }
+
+  function syncNumberSliders() {
+    const counts = activeSlots().map(count);
+    const budget = counts.length && counts.every(value => Number.isInteger(value) && value > 0)
+      ? Math.min(...counts) : 0;
+    for (const {field, slider, maxLabel} of numberSliders) {
+      const min = Number(slider.min);
+      if (field.dataset.sliderBudget) {
+        const other = current()[field.dataset.sliderBudget];
+        const available = budget - (Number.isInteger(other) && other > 0 ? other : 1);
+        slider.max = String(Math.max(min, available));
+        slider.disabled = available < min;
+      }
+      maxLabel.textContent = slider.disabled ? '设备不足' : fmt(slider.max);
+      slider.value = field.value || slider.min;
+      if (field.value === '') slider.setAttribute('aria-valuetext', '未设置');
+      else if (Number(field.value) < min || Number(field.value) > Number(slider.max))
+        slider.setAttribute('aria-valuetext', field.value + '，超出滑条范围');
+      else slider.removeAttribute('aria-valuetext');
+    }
+  }
+
   function syncFormStatus() {
-    $('parallel-status').textContent = inputIssues()[0] || 'DP 按每套环境的设备数和 TP × PP 推导。';
+    const cfg = current();
+    $('parallel-status').textContent = cfg.mode === 'pd' ? 'Prefill 和 Decode 分别按单实例设备数除以 TP × PP 推导 DP。'
+      : 'DP 按每套环境的设备数除以 TP × PP 推导。';
+    $('video-parallel-hint').textContent = cfg.cfgParallel ? '每套环境的设备数 = 2 × Ulysses。'
+      : '每套环境的设备数 = Ulysses。';
+    const edited = [cfg.inputLength, cfg.outputLength, cfg.maxConcurrency].some(value => value !== undefined);
+    for (const button of document.querySelectorAll('[data-load]')) {
+      button.setAttribute('aria-pressed', String(!edited && button.dataset.load === state.load));
+    }
     $('prefix-value').value = current().mode === 'decode' ? '仅 Prefill 生效' : current().prefix + '%';
+    syncNumberSliders();
+  }
+
+  function applyLoadPreset(key) {
+    state.load = key;
+    delete current().inputLength;
+    delete current().outputLength;
+    delete current().maxConcurrency;
+    renderForm();
+    markChanged();
   }
 
   function bind() {
-    document.querySelector('.demo-simulation').addEventListener('click', event => {
+    const importField = $('model-config-file'), importStatus = $('model-import-status');
+    const form = document.querySelector('.demo-simulation');
+    bindNumberSliders(form);
+    form.addEventListener('click', event => {
+      const option = event.target.closest('[data-model-preset]');
+      if (option) {
+        if (option.getAttribute('aria-pressed') === 'true') return;
+        useModelPreset(findModel(option.dataset.modelPreset));
+        importStatus.hidden = true;
+        renderForm();
+        markChanged();
+        $('builtin-model-source').querySelector('[aria-pressed="true"]')?.focus();
+        return;
+      }
       const button = event.target.closest('[data-scenario]');
       if (!button || button.dataset.scenario === state.scenario) return;
       state.scenario = button.dataset.scenario;
+      importStatus.hidden = true;
       renderForm();
       markChanged();
     });
-    document.querySelector('.demo-simulation').addEventListener('input', event => {
+    form.addEventListener('input', event => {
       const field = event.target, cfg = current();
       if (field.id === 'prefix-hit') cfg.prefix = Number(field.value);
-      else if (field.id === 'sim-precision') cfg.precision = field.value;
-      else if (field.id === 'deploy-mode') {
-        cfg.mode = field.value;
-        renderForm();
-      } else if (field.dataset.search) {
+      else if (field.dataset.setting && (field.type === 'number' || field.type === 'text')) {
+        const key = field.dataset.setting;
+        if (key === 'modelId') {
+          const source = field.value.trim();
+          cfg.modelId = source;
+          useModelPreset(findModel(source));
+          field.setAttribute('aria-invalid', String(!source));
+          partitionFields();
+          importStatus.hidden = true;
+        } else cfg[key] = field.value === '' ? null : Number(field.value);
+      }
+      else if (field.dataset.search) {
         const key = field.dataset.search;
         cfg[key] = Array.from(document.querySelectorAll('[data-search="' + key + '"]:checked'), el => Number(el.value));
         if (key === 'pp') partitionFields();
@@ -157,13 +402,57 @@
       else return;
       markChanged();
     });
-    $('model-select').addEventListener('change', partitionFields);
-    $('video-workload').addEventListener('change', event => {
-      const field = event.target, key = field.dataset.videoSetting;
-      if (!key) return;
-      current()[key] = ['frames', 'steps'].includes(key) ? Number(field.value) : field.value;
-      if (key === 'videoModel') partitionFields();
+    form.addEventListener('change', event => {
+      const field = event.target, key = field.dataset.setting, cfg = current();
+      if (field.matches('input[data-setting]:is([type="checkbox"], [type="radio"])')) {
+        cfg[key] = field.type === 'checkbox' ? field.checked : field.value;
+        if (key === 'useCfg' && !field.checked) cfg.cfgParallel = false;
+      } else if (field.name === 'model-source-mode') {
+        cfg.modelSourceMode = field.value;
+        importStatus.hidden = true;
+      } else if (field.name === 'deploy-mode') cfg.mode = field.value === 'disagg' ? 'prefill' : field.value;
+      else if (field.name === 'disagg-phase') cfg.mode = field.value;
+      else if (field.name === 'text-phase') {
+        cfg.mode = field.value;
+        cfg.queryLength = cfg.mode === 'decode' ? 1 : 2048;
+        cfg.contextLength = cfg.mode === 'decode' ? 4096 : 0;
+      }
+      else return;
+      renderForm();
       markChanged();
+    });
+    $('import-model').addEventListener('click', () => importField.click());
+    importField.addEventListener('change', async () => {
+      const file = importField.files[0];
+      if (!file) return;
+      importField.value = '';
+      importStatus.hidden = false;
+      try {
+        const config = JSON.parse(await file.text());
+        const source = [config?.model_id, config?._name_or_path, config?.model_name, config?.model]
+          .find(value => typeof value === 'string' && value.trim())?.trim();
+        if (!source) throw new Error('配置中缺少模型 ID 或目录。');
+        const preset = findModel(source);
+        if (preset?.kind === 'video') state.scenario = 'video';
+        else if (preset?.kind === 'text' && isVideo()) state.scenario = 'text';
+        const usePresetId = preset && (source.toLowerCase() === preset.id.toLowerCase() || !/[\\/]/.test(source));
+        const layers = Number.isInteger(config.num_hidden_layers) && config.num_hidden_layers > 0 ? config.num_hidden_layers : undefined;
+        const cfg = current();
+        cfg.modelSourceMode = usePresetId ? 'builtin' : 'custom';
+        if (!usePresetId) cfg.modelId = source;
+        useModelPreset(preset);
+        cfg.modelLayers = layers;
+        cfg.modelLayersSource = layers ? modelId() : undefined;
+        renderForm();
+        markChanged();
+        importStatus.dataset.kind = 'success';
+        const sourceStatus = usePresetId ? '已选中内置模型 ' + preset.name + '，模型 ID 为 ' : '已填入自定义模型来源 ';
+        importStatus.textContent = sourceStatus + modelId() + '。' +
+          (layers && !isVideo() ? '已读取 ' + layers + ' 层供吞吐优化的 PP 层分配使用。' : '');
+      } catch (error) {
+        importStatus.dataset.kind = 'error';
+        importStatus.textContent = error instanceof SyntaxError ? '文件不是有效的 JSON 配置。' : error.message;
+      }
     });
     $('simulation-conclusion').addEventListener('click', event => {
       if (event.target.closest('#open-comparison')) showComparison(true);
@@ -202,8 +491,8 @@
   function adjustBaseline(values, row) {
     const cfg = current(), load = workload();
     const [qps, ttft, tpot, memory] = values;
-    const [speed, latency, footprint] = precision[cfg.precision];
-    const layerShare = Math.max(...row.partition) / layerCount();
+    const [speed, latency, footprint] = quantEffects();
+    const layerShare = row.partition.length && layerCount() ? Math.max(...row.partition) / layerCount() : 1 / row.pp;
     const hit = cfg.mode === 'decode' ? 0 : cfg.prefix / 100;
     const modeScale = cfg.mode === 'pd' ? [1.16, .81, .89] : [1, 1, 1];
     return {
@@ -217,41 +506,112 @@
 
   function summaryLabels() {
     const cfg = current();
+    const mode = phaseOnly() && isOptimizer() ? 'PD 分离 · ' + deployments[cfg.mode][0] : deployments[cfg.mode][0];
     return [
-      scenarioLabel(), modelName() + ' · ' + cfg.precision,
-      ...(isVideo() ? [] : [deployments[cfg.mode][0], 'Prefix Cache ' + (cfg.mode === 'decode' ? '—' : cfg.prefix + '%')]),
-      'TP ' + cfg.tp.join('/') + ' · PP ' + cfg.pp.join('/')
+      scenarioLabel(), modelName() + ' · ' + precisionLabel(),
+      ...(isVideo()
+        ? [cfg.cfgParallel ? 'Ulysses + CFG 并行' : 'Ulysses 并行']
+        : [mode, ...(cfg.mode === 'decode' ? [] : ['Prefix Cache ' + cfg.prefix + '%']),
+          'TP ' + cfg.tp.join('/') + ' · PP ' + cfg.pp.join('/')])
     ];
   }
 
+  function parameterLabels() {
+    const cfg = current(), load = workload();
+    const labels = [['model-id', modelId()], ['quantize-linear-action', cfg.linear], ['quantize-attention-action', cfg.attention]];
+    if (isVideo()) {
+      labels.push(['batch-size', cfg.batchSize], ['seq-len', cfg.seqLen], ['height', cfg.height], ['width', cfg.width],
+        ['frame-num', cfg.frames], ['sample-step', cfg.steps], ['dtype', cfg.dtype]);
+      if (cfg.useCfg) labels.push(['use-cfg', true]);
+      if (cfg.cfgParallel) labels.push(['cfg-parallel', true]);
+    } else if (isText()) {
+      labels.push(['num-queries', cfg.numQueries], ['query-length', cfg.queryLength], ['context-length', cfg.contextLength],
+        [cfg.mode, true], ['tp-size', cfg.tp[0]], ['pp-size', cfg.pp[0]]);
+      if (cfg.mode !== 'decode') labels.push(['prefix-cache-hit-rate', cfg.prefix / 100]);
+    } else {
+      labels.push(['input-length', load.input], ['output-length', load.output], ['max-concurrency', load.concurrency],
+        ['tp-sizes', cfg.tp.join(' ')], ['pp-sizes', cfg.pp.join(' ')],
+        ...(activeMetrics().filter(key => key === 'ttft' || key === 'tpot').map(key => [key + '-limit', targetFor(key)])));
+      const partitions = cfg.pp.filter(pp => cfg.partitions[pp])
+        .map(pp => cfg.partitions[pp].split(',').map(Number));
+      if (partitions.length) labels.push(['pp-layer-partitions', JSON.stringify(partitions)]);
+      if (phaseOnly()) labels.push(['disagg', true]);
+      if (cfg.mode === 'pd') labels.push(['enable-optimize-prefill-decode-ratio', true],
+        ['prefill-devices-per-instance', cfg.prefillDevices], ['decode-devices-per-instance', cfg.decodeDevices]);
+      if (cfg.mode !== 'decode') labels.push(['prefix-cache-hit-rate', cfg.prefix / 100]);
+    }
+    return labels.filter(([, value]) => value !== null && value !== undefined);
+  }
+
+  function deviceParams(slot) {
+    const value = [['device', envProfile(slot).name], ['num-devices', count(slot)]];
+    const [config] = combinations(count(slot));
+    if (isVideo() && config) value.push(['ulysses-size', config.ulysses]);
+    if (isText() && config) value.push(['dp-size', config.dp]);
+    return value;
+  }
+
+  function conclusionMetric(row, key) {
+    const value = row.values[key], limit = row.limits[key];
+    const digits = key === 'qps' ? 2 : 1;
+    const unit = metrics[key][1];
+    const label = {qps: '请求吞吐', ttft: '平均 TTFT', tpot: '平均 TPOT', memory: '单元显存'}[key];
+    const hasLimit = limit != null;
+    const state = !hasLimit ? 'no-target' : row.failed[key] ? 'misses-target' : 'meets-target';
+    const scale = Math.max(value, limit ?? 0) * 1.12;
+    const businessTarget = targetFor(key);
+    const targetLabel = key === 'memory' && (businessTarget === null || limit < businessTarget) ? '设备上限' : '目标';
+    return `<article class="demo-conclusion-metric ${state}" data-conclusion-metric="${key}">
+      <div class="demo-conclusion-metric-head"><h3>${label}</h3></div>
+      <div class="demo-conclusion-metric-value">
+        <span><strong>${fmt(value, digits)}</strong> ${unit}</span>
+        ${hasLimit ? `<span class="demo-conclusion-target" title="${targetLabel}">${key === 'qps' ? '≥' : '≤'} ${fmt(limit, digits)} ${unit}</span>`
+          : '<span class="demo-conclusion-target">未设目标</span>'}
+      </div>
+      ${hasLimit ? `<div class="demo-conclusion-track" aria-hidden="true"
+        style="--actual:${value / scale * 100}%;--limit:${limit / scale * 100}%"><i></i><b></b></div>` : ''}
+    </article>`;
+  }
+
   function renderConclusion(list) {
-    const passed = list.filter(row => row.feasible);
-    const best = passed[0];
+    const best = list.find(row => row.feasible);
+    const focus = best || list[0];
     const config = current();
-    const detail = best ? activeMetrics().map(key =>
-      `${comparisonLabels[key]} ${fmt(best.values[key], key === 'qps' ? 2 : 1)} ${key === 'qps' ? '请求/秒' : metrics[key][1]}`
-    ).join(' · ') : '';
-    const deployment = best && [environmentName(best.slot),
-      `${count(best.slot)} ${grain(best.slot) === 'card' ? '张卡' : grain(best.slot) === 'die' ? 'die' : '个设备单元'}`,
-      candidateLabel(best), deployments[config.mode][0], config.precision].join(' · ');
+    const mode = deployments[config.mode][0];
+    const deploymentMode = phaseOnly() && isOptimizer() ? 'PD 分离 · ' + mode : mode;
+    const unit = {card: '张卡', die: 'die'}[grain(focus.slot)] || '个设备单元';
+    const deployment = [
+      ['硬件环境', `${environmentName(focus.slot)} · ${count(focus.slot)} ${unit}`],
+      ['仿真设置', `${deploymentMode} · ${precisionLabel()}`],
+      ['并行配置', candidateLabel(focus), best && isOptimizer() ? RECOMMENDATION_BADGE : ''],
+    ];
+    const keys = activeMetrics();
     $('simulation-conclusion').innerHTML = `<div class="demo-comparison-banner${best ? '' : ' no-pass'}">
-      <div><h2>${best ? `推荐 ${best.id} 优先验证` : '暂无满足全部目标的方案'}</h2>
-      ${best ? `<p class="demo-conclusion-config">${esc(deployment)}</p><p>${detail}</p>` : ''}
-      <p class="demo-conclusion-note">${passed.length} / ${list.length} 个候选达标。${best
-        ? `达标候选中${rankingReason()}。`
-        : '可在候选表查看各方案未达标的指标。'}</p></div>
-      ${list.length > 1 ? '<button type="button" id="open-comparison" class="secondary">进入同负载对比</button>' : ''}</div>`;
+      <div class="demo-conclusion-copy">
+        <h2>${best ? `最佳方案：${best.id}` : '暂无满足全部目标的方案'}</h2>
+        ${best ? '' : `<p class="demo-conclusion-note">当前展示候选 ${focus.id}</p>`}
+        <dl class="demo-conclusion-config">${deployment.map(([label, value, badge = '']) =>
+          `<div><dt>${label}</dt><dd>${esc(value)}${badge}</dd></div>`).join('')}</dl>
+        <div class="demo-conclusion-actions">
+          <button type="button" class="primary" data-export-plan="${focus.id}" aria-label="导出候选 ${focus.id} 的实验计划">导出实验计划</button>
+          ${list.length > 1 ? '<button type="button" id="open-comparison" class="secondary">对比</button>' : ''}
+        </div>
+      </div>
+      <div class="demo-conclusion-metrics${keys.length === 2 ? ' phase' : ''}" aria-label="考核指标与目标">
+        ${keys.map(key => conclusionMetric(focus, key)).join('')}
+      </div>
+      </div>`;
   }
 
   function throughputComparison(focus, reference) {
-    const target = state.targets.qps;
+    const target = targetFor('qps');
     const plans = [reference, focus];
     const scale = Math.max(target, ...plans.map(row => row.values.qps)) * 1.16;
     const bars = plans.map(row => `<div class="demo-summary-bar" style="--series:${colors[row.slot]};--bar:${row.values.qps / scale * 100}%">
       <div class="demo-summary-bar-label"><span>${row.id} · ${candidateLabel(row)}</span><strong>${fmt(row.values.qps, 2)} 请求/秒</strong></div>
       <div class="demo-summary-bar-track" aria-hidden="true"><i></i></div></div>`).join('');
-    return `<section class="demo-summary-card" aria-labelledby="demo-throughput-title" style="--target:${target / scale * 100}%">
-      <h3 id="demo-throughput-title">同负载请求吞吐</h3><p>最低目标 ${fmt(target, 2)} 请求/秒 · 虚线标记</p>${bars}
+    return `<section class="demo-summary-card" aria-labelledby="demo-throughput-title"${target === null ? '' : ` data-has-target style="--target:${target / scale * 100}%"`}>
+      <h3 id="demo-throughput-title">同负载请求吞吐</h3>${target === null ? '' : `<p>最低目标 ${fmt(target, 2)} 请求/秒 · 虚线标记</p>`}${bars}
       <div class="demo-summary-axis" aria-hidden="true"><span>0</span><span>${fmt(scale, 2)}</span></div></section>`;
   }
 
@@ -272,18 +632,19 @@
     const cell = (row, key, className = '') => {
       const failed = row.failed[key];
       return `<td${className}><strong>${fmt(row.values[key], key === 'qps' ? 2 : 1)}</strong>
-        <small class="${failed ? 'metric-failed' : 'metric-passed'}">${failed ? '未达标' : '达标'}</small></td>`;
+        ${row.limits[key] == null ? '' : `<small class="${failed ? 'metric-failed' : 'metric-passed'}">${failed ? '未达标' : '达标'}</small>`}</td>`;
     };
     const focusColumn = ' class="demo-focus-column"';
     const body = activeMetrics().map(key => {
       const unit = key === 'qps' ? '请求/秒' : metrics[key][1];
       const digits = key === 'qps' ? 2 : 1;
-      const threshold = `${key === 'qps' ? '≥' : '≤'} ${fmt(state.targets[key], digits)} ${unit}`;
+      const target = targetFor(key);
+      const threshold = target !== null ? `${key === 'qps' ? '≥' : '≤'} ${fmt(target, digits)} ${unit}` : key === 'memory' ? '按设备容量检查' : '';
       const difference = metricDifference(focus, reference, key);
       const modifier = key === 'qps' ? difference.value : -difference.value;
       const direction = modifier > 0 ? 'metric-passed' : modifier < 0 ? 'metric-failed' : '';
       const delta = difference.value === 0 ? '<td>持平</td>' : `<td><strong class="${direction}">${difference.text}</strong><small>${unit}</small></td>`;
-      return `<tr><th scope="row">${comparisonLabels[key]}<small>${threshold}${key === 'memory' ? ' · 受设备容量限制' : ''}</small></th>
+      return `<tr><th scope="row">${comparisonLabels[key]}<small>${threshold || unit}</small></th>
         ${cell(reference, key)}${cell(focus, key, focusColumn)}${delta}</tr>`;
     }).join('');
     return `<section class="demo-summary-card" aria-labelledby="demo-metric-title">
@@ -324,12 +685,13 @@
   function renderScatterPlot(list, xKey, yKey) {
     const phase = yKey === 'memory';
     const [xLabel, xUnit] = metrics[xKey], [yLabel, yUnit] = metrics[yKey];
-    const xMax = Math.max(state.targets[xKey], ...list.map(row => row.values[xKey])) * 1.12;
-    const yMax = Math.max(state.targets[yKey], ...list.map(row => row.values[yKey])) * 1.18;
+    const xLimit = targetFor(xKey), yLimit = targetFor(yKey);
+    const xMax = Math.max(xLimit ?? 0, ...list.map(row => row.values[xKey])) * 1.12;
+    const yMax = Math.max(yLimit ?? 0, ...list.map(row => row.values[yKey])) * 1.18;
     const left = 52, right = 455, top = 28, bottom = 179;
     const x = value => left + value / xMax * (right - left);
     const y = value => bottom - value / yMax * (bottom - top);
-    const xTarget = x(state.targets[xKey]), yTarget = y(state.targets[yKey]);
+    const xTarget = x(xLimit ?? xMax), yTarget = y(yLimit ?? (phase ? yMax : 0));
     const grid = [0, .25, .5, .75, 1].map(tick =>
       `<path d="M${left} ${y(yMax * tick)}H${right}" class="demo-gridline"/>` +
       `<text x="${left - 8}" y="${y(yMax * tick) + 4}" text-anchor="end">${fmt(yMax * tick, 1)}</text>` +
@@ -362,18 +724,18 @@
           ` · ${fmt(row.values[yKey], 2)} ${yUnit} · ${fmt(row.values.memory)} GiB · ${row.source}` +
           ` · ${row.feasible ? '达标' : row.reasons.join('、')}`;
         return `<g data-dot="${row.id}" data-rank="${rank}" role="button" tabindex="0" aria-pressed="${selected}"
-          aria-label="${esc(label)}" transform="translate(${x} ${y})" style="color:${row.feasible ? '#fff' : color}">
+          aria-label="${esc(label)}" transform="translate(${x} ${y})" style="color:${row.feasible ? 'var(--modeling-chart-on-fill)' : color}">
           <title>${esc(label)}</title><circle r="13" fill="transparent"/>
           ${selected ? `<circle class="demo-dot-selection" r="11.5" fill="${color}" opacity=".22"/>` : ''}
           <circle class="demo-dot-focus" r="12.5" aria-hidden="true"/>
-          <circle r="8.5" fill="${row.feasible ? color : '#fff'}" stroke="${color}" stroke-width="1.5"/>
+          <circle r="8.5" fill="${row.feasible ? color : 'var(--surface-1)'}" stroke="${color}" stroke-width="1.5"/>
           <text class="demo-dot-rank" aria-hidden="true">${rank}</text>
-          ${rank === 1 ? '<path class="demo-dot-star" aria-hidden="true" transform="translate(11 -11)" d="M0-7 2.1-2.2 7.2-1.7 3.4 1.7 4.5 6.8 0 4.1-4.5 6.8-3.4 1.7-7.2-1.7-2.1-2.2Z"/>' : ''}</g>`;
+          ${rank === 1 ? '<use class="demo-dot-recommendation" href="#simulation-recommendation-icon" x="0.5" y="-16.5" width="16" height="16" aria-hidden="true"/>' : ''}</g>`;
       }).join('');
     const markup = `<figure class="demo-scatter-figure"><figcaption>${comparisonLabels[yKey]}与${comparisonLabels[xKey]}</figcaption>
       <svg viewBox="0 0 480 222" class="demo-scatter" data-scatter-metric="${xKey}" aria-label="${yLabel} 与 ${xLabel} 的候选分布">
-      <rect x="${left}" y="${phase ? yTarget : top}" width="${xTarget - left}" height="${phase ? bottom - yTarget : yTarget - top}" fill="#eef8f2"/>
-      ${grid}<path d="M${xTarget} ${top}V${bottom}M${left} ${yTarget}H${right}" class="demo-threshold"/>
+      ${xLimit !== null || yLimit !== null ? `<rect x="${left}" y="${phase ? yTarget : top}" width="${xTarget - left}" height="${phase ? bottom - yTarget : yTarget - top}" fill="var(--modeling-success-fill)"/>` : ''}
+      ${grid}<path d="${xLimit === null ? '' : `M${xTarget} ${top}V${bottom}`}${yLimit === null ? '' : `M${left} ${yTarget}H${right}`}" class="demo-threshold"/>
       <text x="${left}" y="16">${yLabel} / ${yUnit}</text><text x="${right}" y="215" text-anchor="end">${xLabel} / ${xUnit}</text>
       ${leaders}${dots}</svg></figure>`;
     return {markup, hasLeaders: Boolean(leaders)};
@@ -387,7 +749,9 @@
       charts.map(chart => chart.markup).join('') +
       '</div><div class="demo-legend">' +
       activeSlots().map(slot => '<span><i style="--swatch:' + colors[slot] + '"></i>环境 ' + slot + '</span>').join('') +
-      '<span><b class="demo-star-legend">★</b> 第 1 名</span><span>空心点 · 有约束未达标</span><span>虚线 · 业务门槛</span>' +
+      '<span><svg class="demo-legend-recommendation" viewBox="0 0 20 20" aria-hidden="true"><use href="#simulation-recommendation-icon"/></svg> 第 1 名</span><span>空心点 · 有约束未达标</span>' +
+      (activeMetrics().some(key => key !== 'memory' && targetFor(key) !== null) || (phase && targetFor('memory') !== null)
+        ? '<span>虚线 · 业务门槛</span>' : '') +
       (charts.some(chart => chart.hasLeaders) ? '<span>细线指向实际坐标</span>' : '') + '</div>';
   }
 
@@ -395,24 +759,24 @@
     const panel = $('pd-results');
     panel.hidden = current().mode !== 'pd';
     if (panel.hidden || !row) return;
-    const qps = row.baseline.qps, prefill = qps * 1.18;
-    panel.innerHTML = '<h2>PD 分离 · ' + row.id + '</h2><div class="demo-kpis">' +
-      [['Prefill', fmt(prefill, 2) + ' req/s', fmt(row.baseline.ttft) + ' ms TTFT'],
-       ['Decode', fmt(qps, 2) + ' req/s', fmt(row.baseline.tpot) + ' ms/token TPOT'],
-       ['示例 P:D 配比', '1 : 2', fmt(qps, 2) + ' req/s · 平衡吞吐']].map(([name, value, note]) =>
+    const cfg = current();
+    panel.innerHTML = '<h2>PD 配比 · ' + row.id + '</h2><div class="demo-kpis">' +
+      [['Prefill 单实例', cfg.prefillDevices + ' 个设备单元', fmt(row.values.ttft) + ' ms TTFT'],
+       ['Decode 单实例', cfg.decodeDevices + ' 个设备单元', fmt(row.values.tpot) + ' ms/token TPOT'],
+       ['请求吞吐', fmt(row.values.qps, 2) + ' req/s', '设备预算 ' + count(row.slot) + ' 个单元']].map(([name, value, note]) =>
       '<div><span>' + name + '</span><strong>' + value + '</strong><small>' + note + '</small></div>').join('') + '</div>';
   }
 
   function videoStats(row) {
-    const {steps, frames, resolution, videoModel} = current();
-    const [speed,, footprint] = precision[current().precision];
-    const load = frames / 81 * (resolution === '720p' ? 1 : .54);
+    const {steps, frames, height, width, videoModel, batchSize, seqLen} = current();
+    const [speed,, footprint] = quantEffects();
+    const load = frames / 81 * height * width / (720 * 1280) * batchSize;
     const hardware = {A: 1, B: 1.19, C: 1.48}[row.slot];
     const model = videoModel.startsWith('Wan') ? 1 : 1.19;
-    const denoise = 70 * steps / 30 * load * hardware * model / (speed * Math.sqrt(row.tp * row.pp / 2));
-    const phases = [['提示词编码', 1.8 * hardware], ['DiT 去噪', denoise], ['VAE 解码', 5.8 * load * hardware]];
+    const denoise = 70 * steps / 30 * load * hardware * model / (speed * Math.sqrt(row.ulysses));
+    const phases = [['提示词编码', 1.8 * hardware * seqLen / 128], ['DiT 去噪', denoise], ['VAE 解码', 5.8 * load * hardware]];
     const duration = phases.reduce((sum, [, seconds]) => sum + seconds, 0);
-    const memory = (46 * model * footprint / (row.tp * row.pp) + 11 * load);
+    const memory = (46 * model * footprint / row.ulysses + 11 * load);
     return {phases, duration, memory};
   }
 
@@ -434,9 +798,8 @@
   function renderResult(list) {
     const row = chosen();
     const video = isVideo(), phase = phaseOnly();
-    $('result-task').innerHTML = [...summaryLabels(), workload().name, '构造仿真'].map(value =>
-      '<span>' + esc(value) + '</span>').join('');
-    $('search-loading').querySelector('strong').textContent = '正在准备' + scenarioLabel() + '示例';
+    const scenario = scenarioLabel();
+    $('search-loading').querySelector('strong').textContent = '正在准备' + scenario + '任务';
     if (video || list.length < 2) {
       comparisonOpen = false;
       focusId = referenceId = '';
@@ -461,7 +824,7 @@
     }
   }
 
-  window.simulationDemo = {activeMetrics, adjustBaseline, bind, candidateLabel, combinations, current,
-    defaultSimulation, inputIssues, isVideo, partitionFields, phaseOnly, rankingMetric, rankingReason, renderForm, renderResult,
-    summaryLabels, syncFormStatus, videoStats, workload};
+  window.simulationDemo = {activeMetrics, adjustBaseline, applyLoadPreset, bind, bindNumberSliders, candidateLabel, combinations, current,
+    defaultSimulation, deviceParams, inputIssues, isOptimizer, isText, isVideo, modelId, modelSourceMode, parameterLabels, phaseOnly, precisionLabel,
+    rankingMetric, rankingReason, renderForm, renderResult, restoreSimulations, summaryLabels, syncFormStatus, targetFor, videoStats, workload, workloadLabel};
 })();

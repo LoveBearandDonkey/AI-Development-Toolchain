@@ -40,9 +40,9 @@ function capacityScan(result,load,metric){
   <path d="M54 ${y(target)}H576" class="demo-threshold"/>
   <text x="51" y="${y(target)+4}" text-anchor="end">${f(target,1)}</text>
   ${result.cap ? `<path d="M${x(result.cap)} 26V146" class="demo-threshold demo-cap-limit"/>` : ''}
-  <polyline points="${line}" fill="none" stroke="#467ac3" stroke-width="2"/>
+  <polyline points="${line}" fill="none" stroke="var(--brand-blue)" stroke-width="2"/>
   ${points.map(n=>{const value=result.at(n)[metric],current=n===load.concurrency,desc=f(n)+' 并发 · '+label+' '+f(value,1)+' '+unit;
-  return `<g data-cap-point="${n}" tabindex="0" role="button" aria-label="${desc}" aria-pressed="${current}" transform="translate(${x(n)} ${y(value)})"><title>${desc}</title><circle r="9" fill="transparent"/><circle r="${current?6:3.5}" fill="${n<=result.cap?'#467ac3':'#fff'}" stroke="#467ac3" stroke-width="1.5"/></g>`;}).join('')}
+  return `<g data-cap-point="${n}" tabindex="0" role="button" aria-label="${desc}" aria-pressed="${current}" transform="translate(${x(n)} ${y(value)})"><title>${desc}</title><circle r="9" fill="transparent"/><circle r="${current?6:3.5}" fill="${n<=result.cap?'var(--brand-blue)':'var(--surface-1)'}" stroke="var(--brand-blue)" stroke-width="1.5"/></g>`;}).join('')}
   <text x="54" y="163">1</text><text x="576" y="163" text-anchor="end">${f(max)} 并发</text></svg>
   <div class="demo-card-head"><div class="demo-legend"><span>横虚线 · ${label==='显存'?'设备容量':'时延目标'}</span><span>承载边界 ${f(result.cap)} 并发</span><span>实心点 · 全部约束达标</span></div>
   <button type="button" class="secondary demo-carry" data-cap-handoff>带当前负载去评估</button></div></section>`;

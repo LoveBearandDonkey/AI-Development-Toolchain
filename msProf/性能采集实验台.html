@@ -98,7 +98,10 @@ body[data-page=sandbox] .lab-page{display:flex;flex-direction:column;height:100d
 .command-editor,.body-grid{overscroll-behavior-y:contain}
 .evidence-toolbar-band{flex:none;margin:0 calc(-1 * var(--page-gutter));padding:0 var(--page-gutter);position:sticky;top:0;z-index:2;background:color-mix(in srgb,#F6F7FB 95%,transparent);backdrop-filter:blur(8px)}
 .evidence-toolbar{font-family:"Cascadia Mono","SFMono-Regular","SF Mono",Menlo,Consolas,Monaco,"PingFang SC","Microsoft YaHei",monospace;max-width:1680px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:18px;height:56px;min-height:56px}
-.toolbar-main{display:flex;align-items:center;gap:24px;min-width:0}.evidence-brand{font-size:16px;font-weight:700;min-width:0}.evidence-brand small{font-size:12px;font-weight:400;color:var(--foreground-secondary);margin-left:12px}.toolbar-actions{display:flex;flex:none;align-items:center;gap:8px}
+.evidence-brand{font-size:16px;font-weight:700;white-space:nowrap}.toolbar-end{display:flex;flex:none;align-items:center;gap:8px;margin-left:auto}.toolbar-actions{display:flex;flex:none;align-items:center;gap:8px}
+.toolbar-references{display:flex;gap:5px}
+.toolbar-references button{padding:8px 10px;border:0;border-radius:6px;background:none;color:var(--foreground-secondary);font:500 13px/1.5 Inter,"Segoe UI","Microsoft YaHei",sans-serif;white-space:nowrap}
+.toolbar-references button:hover,.toolbar-references button[aria-current=page]{background:var(--brand-soft);color:var(--brand-accent)}
 .numeric-control{display:flex;align-items:center;gap:10px}.numeric-control .range{flex:1;min-width:40px;margin:0}.step-input{width:100px!important;flex:none}.boolean-field{display:flex;align-items:center;justify-content:space-between;gap:12px}.boolean-field>[data-label-for]{margin:0}.numeric-note{font-size:10px;color:var(--sub);line-height:1.6;margin-top:5px}.window-number{width:76px!important;margin-top:5px}.window-reading-input{display:flex;gap:6px;align-items:center;font-size:10px;color:var(--sub)}
 .dependent-slider{margin-top:-5px}.numeric-unit{font-size:10px;color:var(--sub);flex:none}.dependent-slider .numeric-control{gap:8px}
 .collection-groups{display:grid;gap:18px;margin-top:14px}.collection-group h3{font-size:12px;font-weight:600;margin:0 0 8px;color:var(--ink)}.collection-group .group-description{font-size:10px;line-height:1.7;color:var(--sub);margin:0 0 8px}.group-panel .field{margin:0}.group-panel .control-row{border:0}.group-panel .control-copy>[data-label-for]{margin:0}.group-panel .control-name{color:var(--ink)}.collection-item+.collection-item{border-top:1px solid var(--line)}.group-panel .dependent-slider{padding:0 12px 13px;background:var(--surface-1)}.group-panel .nested{border-bottom:0}.group-panel .config-row{display:block}.group-panel .config-row>[data-label-for]{color:var(--ink);font-weight:550}.group-panel .config-row .control-desc{margin:0 0 9px}.group-panel .config-row .numeric-note{margin-bottom:0}.numeric-control .range{width:0;flex:1 1 0%;min-width:40px}
@@ -112,6 +115,16 @@ body[data-page=sandbox] .lab-page{display:flex;flex-direction:column;height:100d
 .controls{padding-top:0}.controls-header{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:55px;padding:14px 16px;margin:0 -16px 18px;border-bottom:0;border-radius:11px 11px 0 0;background:var(--surface-1)}.controls-title{font-size:16px;font-weight:650;color:var(--foreground)}.toolbar-actions #reset{flex:none}
 .controls-header{gap:8px}.controls-title{flex:none}.toolbar-actions #reset{display:inline-flex;align-items:center;gap:5px}.toolbar-actions #reset svg{width:11px;height:11px;flex:none}.parameter-search{position:relative;flex:1;min-width:100px;max-width:146.667px;margin-left:auto}.parameter-search input{display:block;width:100%;height:29px;border:1px solid var(--border-line);border-radius:6px;background:var(--surface-1);padding:0 7px 0 27px;font-size:11px}.parameter-search-icon{position:absolute;left:8px;top:8px;width:13px;height:13px;color:var(--sub);pointer-events:none}.parameter-search-results{position:absolute;right:0;top:35px;width:min(370px,calc(100vw - 48px));max-height:300px;overflow:auto;padding:5px;background:var(--surface-1);border:1px solid var(--divider-strong);border-radius:8px;box-shadow:0 8px 25px #152b4d22;z-index:10}.parameter-search-result{display:block;width:100%;padding:8px;border:0;border-radius:5px;background:transparent;text-align:left;font-size:11px}.parameter-search-result:hover,.parameter-search-result:focus-visible{background:var(--brand-soft);color:var(--brand-blue)}.parameter-search-result small{display:block;font-size:9px;color:var(--sub);line-height:1.7;margin-top:3px}.parameter-search-empty{font-size:10px;color:var(--sub);padding:10px}.parameter-search-status{font-size:10px;color:var(--sub);margin:5px 8px}.parameter-search-message{font-size:10px;color:var(--brand-blue);margin:0 0 12px;line-height:1.8;padding:9px 10px;border-radius:6px;background:var(--brand-soft)}[data-search-highlight=true]{outline:2px solid var(--brand-blue);outline-offset:3px;box-shadow:0 0 0 4px rgb(0 119 255 / .07)}.rank-setting{margin-top:14px}.rank-setting .field{margin:0;padding:12px}.rank-setting .control-desc{margin:7px 0 0}.volume-breakdown{margin-top:15px;padding-top:12px;border-top:0}.volume-breakdown h3{font-size:11px;margin:0 0 5px;font-weight:600}.volume-breakdown-list{display:grid;gap:10px}.volume-contribution{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 6px;align-items:center;font-size:10px}.volume-contribution-name{min-width:0;overflow-wrap:anywhere;color:var(--sub)}.volume-contribution-value{text-align:right;font-size:10px;font-weight:500;line-height:1.5}.volume-contribution-value small{display:inline;margin-left:5px;font-size:9px;color:var(--sub);font-weight:400}.volume-contribution .track{height:5px}.volume-contribution .track i{background:#06193D}
 .artifact-preview{flex:none;min-width:0;border-top:0;padding-top:16px}.artifact-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.artifact-heading h3{font-size:11px;font-weight:600;margin:0}.artifact-path{display:block;font:10px/1.8 Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--ink)}.artifact-tree{margin:10px 0;padding:10px 8px;background:var(--divider-weak);border-radius:6px;font:9px/1.9 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}.artifact-note{font-size:9px;line-height:1.9;color:var(--sub);margin:8px 0 0}
+
+.capture-view-preview{flex:none;min-width:0;padding-top:16px}
+.capture-view-preview .artifact-heading h3{font-size:12px}
+.capture-view-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}
+.capture-view-card{min-width:0;margin:0;padding:4px;border:1px solid transparent;border-radius:var(--button-radius);background:var(--surface-2)}
+.capture-view-card[data-available=true]{border-color:var(--brand-blue);background:var(--brand-soft)}
+.capture-view-media{aspect-ratio:16/10;overflow:hidden;border-radius:4px;background:var(--surface-1)}
+.capture-view-media img{display:block;width:100%;height:100%;object-fit:contain}
+.capture-view-card[data-available=false] img{filter:grayscale(1);opacity:.55}
+.capture-view-card figcaption{margin-top:4px;color:var(--foreground-secondary);text-align:center;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 
 /* Compact collection preview. */
 .preview{padding-top:0}
@@ -146,11 +159,14 @@ body[data-page=sandbox] .lab-page{display:flex;flex-direction:column;height:100d
  .transient-scrollbar::-webkit-scrollbar-thumb{background:transparent}
  .transient-scrollbar.is-scrolling::-webkit-scrollbar-thumb{background:var(--divider-strong)}
 }
-.page-context{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--divider-strong);border-radius:8px;white-space:nowrap}
-.page-context button{border:0;border-radius:6px;background:var(--surface-1);color:var(--foreground-secondary);padding:6px 13px;font-family:inherit;font-size:12px;line-height:1.5}
+.page-context{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--divider-strong);border-radius:8px;background:var(--surface-1);white-space:nowrap}
+.page-context button{border:0;border-radius:6px;background:transparent;color:var(--foreground-secondary);padding:6px 13px;font-family:inherit;font-size:12px;line-height:1.5}
 .page-context button:hover{background:var(--divider-weak)}
-.page-context button[aria-selected=true]{background:#131a2a;color:white}
-.capture-coverage{width:100%;max-width:1060px;margin:28px auto 0;padding-bottom:36px;display:grid;gap:16px}
+.page-context button[aria-selected=true]{background:var(--brand-accent);color:white}
+.capture-status{width:100%;max-width:1240px;margin:0 auto;padding-bottom:36px}
+.capture-status>.config-view-tabs{position:static;margin:0 0 16px;padding:0;border-bottom:1px solid var(--divider-strong);background:transparent}
+.capture-status>.config-view-tabs button{padding:12px 4px 10px}
+.capture-coverage{display:grid;gap:16px}
 .coverage-result,.coverage-timeline{background:var(--surface-1);border:1px solid var(--divider-strong);border-radius:12px;padding:24px}
 .coverage-result{display:grid;gap:9px;border-top:3px solid var(--warning)}
 .coverage-result header,.coverage-timeline header{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
@@ -173,7 +189,6 @@ body[data-page=sandbox] .lab-page{display:flex;flex-direction:column;height:100d
 .coverage-cell{border:1px solid color-mix(in srgb,var(--brand-green) 34%,var(--surface-1));border-radius:6px;background:color-mix(in srgb,var(--brand-green) 13%,var(--surface-1));color:var(--ink);font-size:12px}
 .coverage-cell.coverage-missing{border:1px dashed color-mix(in srgb,var(--danger) 65%,var(--surface-1));background:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--danger) 10%,transparent) 5px 7px),color-mix(in srgb,var(--danger) 7%,var(--surface-1));font-weight:650}
 .cluster-capture{
- max-width:1240px;
  --cluster-before:color-mix(in srgb,var(--brand-blue) 16%,var(--surface-1));
  --cluster-wait:color-mix(in srgb,var(--warning) 55%,var(--surface-1));
  --cluster-comm:var(--brand-blue);
@@ -249,7 +264,7 @@ body[data-page=sandbox] .lab-page{display:flex;flex-direction:column;height:100d
 .cluster-gap{background:var(--cluster-gap)}
 @media(max-width:880px){.cluster-evidence{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){
- .capture-coverage{margin-top:16px;gap:12px}
+ .capture-coverage{gap:12px}
  .coverage-result,.coverage-timeline{padding:14px}
  .coverage-table .coverage-context{display:none}
  .coverage-table th:first-child[rowspan],.coverage-table tbody th{width:29%}
@@ -297,11 +312,11 @@ body[data-page=docs] .toolbar-actions{display:none}
 .faq-collection-diagram figcaption{margin-top:7px;color:var(--sub);font-size:13px;line-height:1.7}
 .faq-callout{padding:13px 16px;border-left:3px solid #b9c8fa;background:#f7f9ff}
 .faq-section .faq-source{font-size:13px;color:var(--sub);line-height:1.8}
-@media(max-width:760px){.evidence-toolbar{height:auto;min-height:56px;padding:8px 0}.toolbar-main{flex-wrap:wrap;gap:8px 12px}.page-context button{padding:5px 10px}.docs-content{margin-top:18px}.faq-layout{grid-template-columns:1fr;gap:14px}.faq-nav{position:relative;top:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:0 0 12px}.faq-nav a{padding:7px 9px}.faq-section{scroll-margin-top:128px}.faq-section h2{font-size:21px}}
-@media(max-width:760px){.toolbar-main{gap:12px}.evidence-brand{font-size:14px}}
-@media(max-width:760px){.page-context{flex-wrap:wrap;max-width:100%}}
+@media(max-width:880px){.evidence-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;height:auto;padding:8px 0;gap:8px 12px}.evidence-brand{font-size:14px}.toolbar-end{grid-column:2;grid-row:1}.page-context{grid-column:1/-1;grid-row:2;justify-self:start;flex-wrap:wrap;max-width:100%}}
+@media(max-width:760px){.page-context button{padding:5px 10px}.docs-content{margin-top:18px}.faq-layout{grid-template-columns:1fr;gap:14px}.faq-nav{position:relative;top:auto;max-height:none;border-right:0;border-bottom:1px solid var(--line);padding:0 0 12px}.faq-nav a{padding:7px 9px}.faq-section{scroll-margin-top:128px}.faq-section h2{font-size:21px}}
+@media(max-width:420px){.evidence-toolbar{grid-template-columns:minmax(0,1fr)}.toolbar-end{grid-column:1;grid-row:2}.page-context{grid-row:3}.page-context button{padding-inline:7px}.toolbar-references button{padding-inline:6px}}
 
-@media(max-width:760px){.lab-page{--page-gutter:16px}.evidence-toolbar{gap:10px}.lab-panel .command-panel{min-height:500px}}
+@media(max-width:760px){.lab-page{--page-gutter:16px}.lab-panel .command-panel{min-height:500px}}
 
 /* Scenario and detailed configuration are sibling disclosure sections. */
 .scene{border:0;border-radius:0;background:transparent;padding:0;margin:0 0 24px;font-size:14px;line-height:1.6}
@@ -354,7 +369,6 @@ body[data-page=evidence] .lab-page,body[data-page=evidence] .evidence-toolbar-ba
 /* User evidence view: scoped to preserve the existing demo layouts. */
 .user-evidence{--ev-ink:#182232;--ev-muted:#59677b;--ev-line:#e1e7ef;--ev-blue:#2563eb;color:var(--ev-ink);width:100%;max-width:1400px;margin:0 auto;padding:34px 30px 60px;font:14px/1.8 Inter,"Segoe UI","Microsoft YaHei",sans-serif}
 .user-evidence *{box-sizing:border-box}.user-evidence h2{font-size:19px;line-height:1.5;margin:0}.user-evidence h3{font-size:12px;letter-spacing:.04em;color:var(--ev-muted);margin:0 0 6px}.user-evidence p{margin:0 0 12px}.ev-stats{display:flex;gap:40px;padding:20px 0;border-top:1px solid var(--ev-line);border-bottom:1px solid var(--ev-line);margin:0 0 24px}.ev-stats strong{font-size:26px;font-weight:600;margin-right:8px}.ev-stats span{font-size:12px;color:var(--ev-muted)}.ev-layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:36px;align-items:start}.ev-index{position:sticky;top:90px;display:grid;gap:6px}.ev-index a{color:var(--ev-muted);text-decoration:none;padding:9px 10px;border-left:2px solid var(--ev-line);font-size:12px;line-height:1.7}.ev-index a:hover{color:var(--ev-blue);border-color:var(--ev-blue);background:#f0f5ff}.ev-card{background:white;border:1px solid var(--ev-line);border-radius:12px;padding:24px;margin-bottom:22px;scroll-margin-top:90px}.ev-card-head{display:flex;align-items:start;gap:12px;margin-bottom:16px}.ev-number{font-size:12px;color:var(--ev-blue);padding-top:5px}.ev-mapping{display:grid;grid-template-columns:1fr 1fr;gap:24px;border-top:1px solid var(--ev-line);padding-top:18px;margin-top:18px}.ev-mapping p{font-size:13px}.ev-voice{border-left:2px solid #c6d6f2;padding:0 0 0 14px;margin:14px 0 18px}.ev-voice[data-source=interview]{--ev-source:#15803d;--ev-source-bg:#ecfdf3;border-left-color:var(--ev-source)}.ev-voice[data-source=issue]{--ev-source:#db2777;--ev-source-bg:#fdf2f8;border-left-color:var(--ev-source)}.ev-voice[data-source=ux]{--ev-source:#d1a600;--ev-source-bg:#fff7c2;--ev-tag-color:#735b00;border-left-color:var(--ev-source)}.ev-voice blockquote{margin:0 0 9px;font-size:13px;line-height:1.9;overflow-wrap:anywhere}.ev-meta{font-size:11px;line-height:1.8;color:var(--ev-muted);overflow-wrap:anywhere}.ev-meta code{font:11px Consolas,monospace;color:var(--ev-tag-color,var(--ev-source));background:var(--ev-source-bg);padding:2px 5px;border-radius:3px}.ev-jump{margin-top:14px;border:1px solid #cbd8ef;border-radius:7px;background:white;color:var(--ev-blue);font:12px/1.6 inherit;padding:7px 12px;cursor:pointer}.ev-highlight{outline:3px solid #93b6ff!important;outline-offset:4px}
-.page-tabs #page-evidence-toggle{border:0;background:none;color:#637083;padding:8px 12px;border-radius:6px;font-size:13px;white-space:nowrap}.page-tabs #page-evidence-toggle[aria-expanded=true]{background:white;color:#2563eb;font-weight:600;box-shadow:0 1px 4px #1e325414}body[data-evidence-open=true] .page-tabs a[aria-current]{background:none;color:#637083;box-shadow:none;font-weight:400}
 @media(max-width:760px){.user-evidence{padding:24px 16px 40px}.ev-stats{gap:16px;flex-wrap:wrap}.ev-stats strong{font-size:22px}.ev-layout{grid-template-columns:1fr;gap:18px}.ev-index{position:static;display:flex;overflow:auto;padding-bottom:8px}.ev-index a{min-width:155px}.ev-card{padding:18px}.ev-mapping{grid-template-columns:1fr;gap:4px}.brand .page-tabs{flex-wrap:wrap}.topbar,.header{height:auto;min-height:66px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}.brand{flex-wrap:wrap}}
 
 
@@ -396,7 +410,24 @@ body[data-page=evidence] .lab-page,body[data-page=evidence] .evidence-toolbar-ba
 </head>
 <body data-page="sandbox">
 <main class="workspace lab-page" id="workspace">
- <div class="evidence-toolbar-band"><div class="evidence-toolbar"><div class="toolbar-main"><span class="evidence-brand"><strong>MindStudio Profiler Next</strong></span><div class="page-context" role="tablist" aria-label="页面内容"><button id="page-sandbox" data-page-view="sandbox" role="tab" aria-selected="true" aria-controls="lab-panel">沙箱</button><button id="page-coverage" data-page-view="coverage" role="tab" aria-selected="false" aria-controls="capture-coverage" tabindex="-1">采集覆盖</button><button id="page-cross-layer" data-page-view="cross-layer" role="tab" aria-selected="false" aria-controls="cross-layer-content" tabindex="-1">跨层执行</button><button id="page-cluster" data-page-view="cluster" role="tab" aria-selected="false" aria-controls="cluster-capture" tabindex="-1">集群采集</button><button id="page-advanced" data-page-view="advanced" role="tab" aria-selected="false" aria-controls="advanced-content" tabindex="-1">高阶</button><button id="page-docs" data-page-view="docs" role="tab" aria-selected="false" aria-controls="docs-content" tabindex="-1">文档</button><button id="page-evidence" data-page-view="evidence" role="tab" aria-selected="false" aria-controls="user-evidence" tabindex="-1">用户问题</button></div></div><div class="toolbar-actions"><a class="button toolbar-icon" id="gitcode-source" href="MindStudio-Profiler-AtomGit-20261124.html" aria-label="GitCode 源码" title="GitCode 源码"><img src="../pic/gitcode-logo.png" alt="" aria-hidden="true"></a></div></div></div>
+ <header class="evidence-toolbar-band">
+  <div class="evidence-toolbar">
+   <span class="evidence-brand"><strong>MindStudio Profiler Next</strong></span>
+   <div class="page-context" role="tablist" aria-label="页面内容">
+    <button id="page-sandbox" data-page-view="sandbox" role="tab" aria-selected="true" aria-controls="lab-panel">沙箱</button>
+    <button id="page-capture-status" data-page-view="capture-status" role="tab" aria-selected="false" aria-controls="capture-status" tabindex="-1">采集状态</button>
+    <button id="page-cross-layer" data-page-view="cross-layer" role="tab" aria-selected="false" aria-controls="cross-layer-content" tabindex="-1">跨层执行</button>
+    <button id="page-advanced" data-page-view="advanced" role="tab" aria-selected="false" aria-controls="advanced-content" tabindex="-1">动态采集</button>
+   </div>
+   <div class="toolbar-end">
+    <nav class="toolbar-references" aria-label="参考资料">
+     <button type="button" id="page-docs" data-page-view="docs" aria-controls="docs-content">文档</button>
+     <button type="button" id="page-evidence" data-page-view="evidence" aria-controls="user-evidence">用户问题</button>
+    </nav>
+    <div class="toolbar-actions"><a class="button toolbar-icon" id="gitcode-source" href="MindStudio-Profiler-AtomGit-20261124.html" aria-label="GitCode 源码" title="GitCode 源码"><img src="../pic/gitcode-logo.png" alt="" aria-hidden="true"></a></div>
+   </div>
+  </div>
+ </header>
 <section class="lab-panel" id="lab-panel" role="tabpanel" aria-labelledby="page-sandbox">
  <div class="body-grid">
   <div class="controls" aria-label="采集控制器">
@@ -454,6 +485,7 @@ body[data-page=evidence] .lab-page,body[data-page=evidence] .evidence-toolbar-ba
        <button type="button" class="scene-goal" data-scene-goal="overview" aria-pressed="true" title="采集基础下发与执行耗时">先看看慢在哪里</button>
        <button type="button" class="scene-goal" data-scene-goal="waiting" aria-pressed="false" title="关联 Runtime 调用、时间线和主机资源">NPU 为什么在等</button>
        <button type="button" class="scene-goal" data-scene-goal="communication" aria-pressed="false" title="采集 L1 通信数据；实际任务需存在集合通信">多卡为什么跑不快</button>
+       <button type="button" class="scene-goal" data-scene-goal="cluster-communication" aria-pressed="false" title="启用 L1 或更高的通信明细，至少采集 2 个 Rank">集群通信瓶颈</button>
        <button type="button" class="scene-goal" data-scene-goal="memory" aria-pressed="false" title="采集 CANN 算子内存；框架张量与泄漏来源需使用框架 Profiler">内存占用与增长</button>
        <button type="button" class="scene-goal" data-scene-goal="operator" aria-pressed="false" title="采集详细算子信息和所选硬件指标">算子瓶颈在哪里</button>
       </div></fieldset>
@@ -468,6 +500,7 @@ body[data-page=evidence] .lab-page,body[data-page=evidence] .evidence-toolbar-ba
        <div class="scene-env-field" hidden><label for="scene-stack">应用技术栈</label><select id="scene-stack" hidden><option value="unknown">未指定</option><option value="pytorch">PyTorch＋昇腾适配插件</option><option value="mindspore">MindSpore</option><option value="acl">AscendCL</option></select></div>
        <div class="scene-env-field"><label for="scene-deployment">运行范围</label><select id="scene-deployment" hidden><option value="unknown">未指定</option><option value="single">单卡</option><option value="multi">单机多卡</option><option value="cluster">多机多卡</option></select></div>
        <label class="scene-ranks" id="scene-ranks-field" for="scene-ranks" hidden>采集 Rank 数<input id="scene-ranks" class="text-input" type="number" min="1" max="65536" step="1" value="1"></label>
+       <p class="scene-inactive" id="scene-cluster-launch-note" hidden>请使用实际的多 Rank 启动命令运行任务。</p>
       </div></details>
      </div>
      <fieldset class="scene-field" id="scene-view-location"><legend>在哪里查看？</legend><div class="scene-choice-grid scene-workflow-choices" role="radiogroup" aria-label="结果查看位置"><button type="button" class="scene-choice" data-scene-workflow-view="local" role="radio" aria-checked="true">本地 Insight</button><button type="button" class="scene-choice" data-scene-workflow-view="remote" role="radio" aria-checked="false">远端浏览器</button></div><label class="scene-workflow-dependent" id="scene-service-field" for="scene-service" hidden>远端查看地址<input id="scene-service" class="text-input" data-workflow-mirror="workflow-service" value="" placeholder="https://insight.example.com/" autocomplete="off" spellcheck="false"></label><a class="button scene-workflow-link" id="scene-open-service" target="_blank" rel="noopener noreferrer" hidden>打开远端查看</a></fieldset>
@@ -649,11 +682,45 @@ body[data-page=evidence] .lab-page,body[data-page=evidence] .evidence-toolbar-ba
     <section class="volume-breakdown" aria-labelledby="volume-breakdown-title"><h3 id="volume-breakdown-title">采集项与体量占比</h3><div id="volume-breakdown-list" class="volume-breakdown-list"></div></section>
 
    </section>
+   <section class="capture-view-preview" id="capture-view-preview" aria-labelledby="capture-view-title">
+    <div class="artifact-heading"><h3 id="capture-view-title">可采集视图</h3><span id="capture-view-help-slot"></span></div>
+    <ul class="capture-view-grid">
+     <li><figure class="capture-view-card" data-available="true" aria-label="总览，始终可用">
+      <div class="capture-view-media"><img src="../pic/overview.png" alt=""></div>
+      <figcaption>总览</figcaption>
+     </figure></li>
+     <li><figure class="capture-view-card" data-capture-view="timeline" data-available="false">
+      <div class="capture-view-media"><img src="../pic/timeline.png" alt=""></div>
+      <figcaption>Timeline</figcaption>
+     </figure></li>
+     <li><figure class="capture-view-card" data-capture-view="memory" data-available="false">
+      <div class="capture-view-media"><img src="../pic/内存.png" alt=""></div>
+      <figcaption>内存堆栈</figcaption>
+     </figure></li>
+     <li><figure class="capture-view-card" data-capture-view="communication" data-available="false">
+      <div class="capture-view-media"><img src="../pic/通信.png" alt=""></div>
+      <figcaption>通信</figcaption>
+     </figure></li>
+     <li><figure class="capture-view-card" data-capture-view="communication-matrix" data-available="false">
+      <div class="capture-view-media"><img src="../pic/通信热力.png" alt=""></div>
+      <figcaption>通信热力</figcaption>
+     </figure></li>
+     <li><figure class="capture-view-card" data-capture-view="operator" data-available="false">
+      <div class="capture-view-media"><img src="../pic/算子.png" alt=""></div>
+      <figcaption>算子</figcaption>
+     </figure></li>
+    </ul>
+   </section>
    <section class="artifact-preview" id="artifact-preview" aria-labelledby="artifact-title"><div class="artifact-heading"><h3 id="artifact-title">格式与目录预览</h3><span id="artifact-help-slot"></span></div><code class="artifact-path" id="artifact-path"></code><pre class="artifact-tree" id="artifact-tree" aria-label="预期产物目录树"></pre><p class="artifact-note" id="artifact-path-note"></p><p class="artifact-note" id="artifact-delivery-note"></p></section>
   </aside>
  </div>
 </section>
-<section class="capture-coverage" id="capture-coverage" role="tabpanel" aria-labelledby="page-coverage" hidden>
+<section class="capture-status" id="capture-status" role="tabpanel" aria-labelledby="page-capture-status" hidden>
+ <div class="config-view-tabs" id="capture-status-tabs" role="tablist" aria-label="采集范围">
+  <button type="button" id="capture-single-tab" role="tab" aria-selected="true" aria-controls="capture-coverage">单机采集</button>
+  <button type="button" id="capture-cluster-tab" role="tab" aria-selected="false" aria-controls="cluster-capture" tabindex="-1">集群采集</button>
+ </div>
+<section class="capture-coverage" id="capture-coverage" role="tabpanel" aria-labelledby="capture-single-tab">
  <section class="coverage-result" aria-labelledby="coverage-result-title">
   <header><span class="coverage-status">需补采</span><span>8 卡训练 · 通信排查</span></header>
   <h2 id="coverage-result-title">目标窗口已采到，Rank 6 通信数据有缺口</h2>
@@ -692,7 +759,7 @@ body[data-page=evidence] .lab-page,body[data-page=evidence] .evidence-toolbar-ba
   </table>
  </section>
 </section>
-<section class="capture-coverage cluster-capture" id="cluster-capture" role="tabpanel" aria-labelledby="page-cluster" hidden>
+<section class="capture-coverage cluster-capture" id="cluster-capture" role="tabpanel" aria-labelledby="capture-cluster-tab" hidden>
  <section class="coverage-result" id="cluster-result" aria-label="集群采集结论" aria-live="polite">
   <header>
    <div class="cluster-meta"><span class="coverage-status" id="cluster-status"></span><span id="cluster-attached"></span></div>
@@ -746,8 +813,9 @@ body[data-page=evidence] .lab-page,body[data-page=evidence] .evidence-toolbar-ba
  </section>
  </div>
 </section>
+</section>
 <section class="advanced-capture" id="advanced-content" role="tabpanel" aria-labelledby="page-advanced" hidden>
- <div class="advanced-tabs config-view-tabs" role="tablist" aria-label="高阶采集方式">
+ <div class="advanced-tabs config-view-tabs" role="tablist" aria-label="动态采集方式">
   <button type="button" id="advanced-attach-tab" role="tab" aria-selected="true" aria-controls="advanced-attach">Dynamic Attach</button>
   <button type="button" id="advanced-torch-tab" role="tab" aria-selected="false" aria-controls="advanced-torch" tabindex="-1">PyTorch NPU Profiler</button>
  </div>
@@ -895,7 +963,7 @@ body[data-page=evidence] .lab-page,body[data-page=evidence] .evidence-toolbar-ba
   <p class="advanced-reference">如果业务需要在运行期间按配置触发框架采集，可使用 PyTorch 自己的 <code>dynamic_profile</code> 接口。<a href="https://www.hiascend.com/en-sg/document/detail/en/mindstudio/2620/TITools/ascend_pytorch_profiler/docs/en/developer_notes/ascend_pytorch_profiler_user_guide.md" target="_blank" rel="noopener noreferrer">Ascend PyTorch Profiler 指南 ↗</a></p>
  </section>
 </section>
-<section class="user-evidence" id="user-evidence" role="tabpanel" aria-labelledby="page-evidence" hidden><div class="ev-stats"><div><strong>8</strong><span>问题主题</span></div><div><strong>31</strong><span>引用记录（按来源与编号去重）</span></div></div><div class="ev-layout"><nav class="ev-index" aria-label="用户问题主题">
+<section class="user-evidence" id="user-evidence" aria-labelledby="page-evidence" hidden><div class="ev-stats"><div><strong>8</strong><span>问题主题</span></div><div><strong>31</strong><span>引用记录（按来源与编号去重）</span></div></div><div class="ev-layout"><nav class="ev-index" aria-label="用户问题主题">
 <a href="#ev-case-1">01 · 难上手：42项开关认不全，不知如何把想法写成采集命令，不愿耐心读文档</a>
 <a href="#ev-case-2">02 · 解析不透明：交付件清单难核对、落盘后解析方式掌握不足</a>
 <a href="#ev-case-3">03 · 难权衡：深度采集膨胀性能，轻度采集信息不足，事前权衡缺决策依据</a>
@@ -961,7 +1029,7 @@ body[data-page=evidence] .lab-page,body[data-page=evidence] .evidence-toolbar-ba
 <figure class="ev-voice" data-source="ux"><blockquote>“有没有一些监控用的、轻量的，可以整个训练过程中开启的监控功能，对我定位偶现性能问题有帮助。现在会出现某20个step性能从3000掉到6000+（耗时），但是正好没采集，现在临时做法是手动脚本，发现劣化后自动采集后10个step的性能数据”</blockquote><figcaption class="ev-meta">用户 <code>籍工</code> · UX用户测试 · UX2026-01<br>2026insight可用性测试.md · 第 1 条反馈 · 第 1—2 行</figcaption></figure>
 <div class="ev-mapping"><div><h3>Demo 如何解决 · 操作</h3><p>在采集方式中选择动态采集，准备目标进程与 start / stop 交互命令；或在框架代码中设置少量 active Step，按需采集问题附近的片段。</p></div><div><h3>当前可见结果 · 价值</h3><p>可演示动态采集与有限 Step 窗口的配置；全程轻量监控、自动检测劣化并触发后续 Step 采集仍待实现。</p></div></div><button class="ev-jump" data-evidence-target="method-dynamic" data-evidence-tab="">在 Demo 中查看对应入口 →</button></article>
 </div></div></section>
-<section class="docs-content" id="docs-content" role="tabpanel" aria-labelledby="page-docs" hidden>
+<section class="docs-content" id="docs-content" aria-labelledby="page-docs" hidden>
  <div class="faq-layout">
   <nav class="faq-nav" aria-label="文档问题目录">
    <a id="code-reference" class="code-reference" href="https://www.hiascend.com/doc_center/source/en/CANNCommunityEdition/910/devaids/Profiling/atlasprofiling_16_0011.html" target="_blank" rel="noopener" title="查看当前采集方式的官方参数和接入示例">官方用法</a>
@@ -1643,6 +1711,29 @@ function serviceAddress(){
  const raw=$('workflow-service').value.trim();if(!raw)return {error:'请填写已有 Insight 服务地址，填写地址不会创建或验证服务。'};
  try{const url=new URL(raw);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error();return {url:url.href}}catch{return {error:'服务地址需为有效的 HTTP(S) 地址，不能包含用户名或密码。'}}
 }
+function frameworkTaskLevel(s){return s.runtime?'l2':s.level}
+function renderCaptureViews(){
+ const workbench=window.launchScriptWorkbench,imported=workbench?.active;
+ const pending=workflow.mode==='existing'||(imported&&!workbench.script);
+ const system=state.scope==='system',native=codeMethod==='native';
+ const framework=codeMethod==='framework'||(codeMethod==='mstx'&&$('code-mstx-api').value==='pytorch');
+ const cli=!imported&&!native&&!framework;
+ const taskDetails=(imported||state.task)&&(framework?frameworkTaskLevel(state):state.level)!=='l0';
+ const ranks=Number($('volume-ranks').value);
+ const hccl=cli&&state.extra.hccl==='on';
+ const clusterCommunication=!system&&!native&&Number.isInteger(ranks)&&ranks>=2&&ranks<=65536&&taskDetails;
+ const systemTrace=state.core||['sys-hardware-mem','sys-io-profiling','sys-interconnection-profiling'].some(key=>state.extra[key]==='on');
+ const hostTrace=cli&&((state.host&&state.extra['host-sys-usage'].includes('mem'))||state.extra['host-sys'].split(',').some(item=>['mem','disk','network','osrt'].includes(item)));
+ const timeline=system?systemTrace:imported||framework||state.task||state.ascendcl||state.runtime||state.mstx||state.core||hccl||hostTrace||
+  (cli&&(codeMethod==='mstx'||state.extra['model-execution']==='on'||state.extra['ge-api']!=='off'));
+ const available={timeline,communication:clusterCommunication,'communication-matrix':clusterCommunication,operator:!system&&taskDetails};
+ for(const card of $('capture-view-preview').querySelectorAll('[data-capture-view]')){
+  const view=card.dataset.captureView,supported=!pending&&Boolean(available[view]);
+  const status=view==='memory'?'需快照':pending?'待确认':supported?'可采集':'待配置';
+  card.dataset.available=String(supported);
+  card.setAttribute('aria-label',card.querySelector('figcaption').textContent+'，'+status);
+ }
+}
 function renderArtifactPreview(){
  const existing=workflow.mode==='existing',db=state.extra.type==='db',raw=existing?$('workflow-prof-dir').value.trim():$('output').value.trim(),base=raw.replace(/\/+$/,'');
  const selectedProf=existing&&/^PROF_[^/]+$/.test(base.split('/').pop()),multiple=existing&&!selectedProf;
@@ -1746,7 +1837,7 @@ function update(options={}){
  $('command-feedback').hidden=!pending;$('command-feedback').dataset.error=String(pending);$('command-feedback').textContent=pending?editorIssue+' 表单与统计仍对应当前有效配置，未应用这段命令。':'';
  $('restore-command').hidden=!pending;document.querySelector('.preview').dataset.commandPending=String(pending);
  $('manual-copy').value=currentCommand;$('manual-wrap').hidden=true;
-   renderWorkflow();renderCaptureScope();renderArtifactPreview();syncAllRanges();syncChoicePills();renderCommandHighlight();renderScenario();renderCollectionRounds();renderCaptureCode();renderSceneWorkflow();renderAiDemo();syncApplicationClear();
+   renderWorkflow();renderCaptureScope();renderArtifactPreview();syncAllRanges();syncChoicePills();renderCommandHighlight();renderScenario();renderCollectionRounds();renderCaptureCode();renderCaptureViews();renderSceneWorkflow();renderAiDemo();syncApplicationClear();
  renderTaskContext();
  clearTimeout(copyTimer);$('copy-label').textContent=window.launchScriptWorkbench?.active?window.launchScriptWorkbench.copyLabel:captureRoundStates(state).length>1?'复制本轮':'复制';$('copy').dataset.copied='false';
 }
@@ -1930,6 +2021,18 @@ function attachHelp(key,target,glyph='?'){
 }
 helpDefinitions.artifacts={title:'格式与目录的依据',text:'原始采集记录在 host/data 和 device_{id}/data；不是由 type 选项切换成 DB。仓库说明：type=db 仅导出汇总 msprof_*.db；type=text 同时导出 DB 和 JSON/CSV。原始二进制文件的后缀不一定是 .bin，AI CPU 解析器以 rb 读取并解码。新采集的 PROF 名称及实际文件运行后确定；已有目录会在原目录内解析导出。',references:[{"name":"性能文件参考 · 原始数据与 DB/Text 目录","url":"https://gitcode.com/Ascend/msprof/blob/2238b62b101ddcff3e796e83da6f58f936f7ca4d/docs/zh/user_guide/profile_data_file_references.md#L5"},{"name":"解析使用说明 · type 参数与目录结构","url":"https://gitcode.com/Ascend/msprof/blob/2238b62b101ddcff3e796e83da6f58f936f7ca4d/docs/zh/user_guide/msprof_parsing_instruct.md#L127"},{"name":"快速入门 · 结果目录与 Insight 导入","url":"https://gitcode.com/Ascend/msprof/blob/2238b62b101ddcff3e796e83da6f58f936f7ca4d/docs/zh/quick_start/msprof_quick_start.md#L211"},{"name":"解析实现 · 按二进制读取 AI CPU 原始记录","url":"https://gitcode.com/Ascend/msprof/blob/2238b62b101ddcff3e796e83da6f58f936f7ca4d/analysis/msparser/aicpu/aicpu_bin_data_parser.py#L71"}],evidenceNote:'依据本地 msprof 提交 2238b62b101d（2026-11-18 核对）；预览不访问文件系统，不保证某项文件必然生成。'};
 attachHelp('artifacts',$('artifact-help-slot'));
+helpDefinitions['capture-views']={
+ title:'可采集视图的判定依据',
+ text:'总览始终高亮。Timeline 需要时间线事件或采样轨道。算子统计需要 L1/L2 算子明细。通信读取 cluster_communication.json，通信热力读取 cluster_communication_matrix.json。集群分析汇总同一次任务的多 Rank 数据后生成这两个 Text 交付件，也可以生成 Insight 可导入的 cluster_analysis.db。新采集按多 Rank、L1/L2 预判，热力图还取决于设备是否上报链路数据。内存池状态需单独采集 PyTorch 内存快照。',
+ references:[
+  {name:'CANN 采集参数',url:'https://www.hiascend.com/doc_center/source/zh/CANNCommunityEdition/910beta2/devaids/Profiling/atlasprofiling_16_0011.html'},
+  {name:'msprof-analyze 集群分析输入与交付件',url:'https://gitcode.com/Ascend/msprof-analyze/blob/master/docs/zh/user_guide/cluster_analyse_instruct.md'},
+  {name:'MindStudio Insight · 集群分析产物导入',url:'https://www.hiascend.com/document/detail/en/mindstudio/830/GUI_baseddevelopmenttool/MindStudioInsight/Insight_userguide_0032.html'},
+  {name:'MindStudio Insight · PyTorch 内存快照',url:'https://www.hiascend.com/document/detail/en/mindstudio/2610/visualization_tool/MindStudioInsight/docs/en/user_guide/memory_tuning.md'}
+ ],
+ evidenceNote:'蓝色卡片表示当前配置预计能采到视图所需的数据。已有目录的可用视图以实际交付件为准，页面只接收目录路径。'
+};
+attachHelp('capture-views',$('capture-view-help-slot'));
 helpDefinitions['download-estimate']={title:'预计下载量',text:()=>['download-kind','volume-relation','download-description','download-advice'].map(id=>$(id).textContent).filter(Boolean).join('\n'),design:true,evidenceNote:'使用未校准的页面体量模型，仅作配置比较。'};
 attachHelp('download-estimate',$('download-help-slot'));
 attachHelp('estimate',document.querySelector('.estimate-label'),'?');
@@ -2013,7 +2116,7 @@ const outputField=$('output').closest('.field');outputField.classList.add('contr
 const formatField=$('extra-type').closest('.field');$('workflow-format-slot').append(formatField);document.querySelector('label[for=extra-type]').textContent='解析产物格式';
 const downloadField=$('download-content').closest('.field');downloadField.classList.add('control-row','config-row');$('workflow-download-slot').append(downloadField);
 document.querySelector('.download-options>summary').textContent='调整估算范围（Rank）';
-for(const el of document.querySelector('.preview').children)if(el.id!=='artifact-preview')el.dataset.workflowCapturePreview='true';
+for(const el of document.querySelector('.preview').children)if(!['capture-view-preview','artifact-preview'].includes(el.id))el.dataset.workflowCapturePreview='true';
 const preview=document.createElement('section');preview.id='workflow-existing-preview';preview.className='workflow-existing-preview';preview.hidden=true;const title=document.createElement('h3');title.textContent='分析已有数据';const text=document.createElement('p');text.textContent='使用现有 PROF 数据生成解析导出命令，供 Insight 分析。此流程不启动应用采集；解析耗时和已有数据大小需以实际结果为准。';preview.append(title,text);document.querySelector('.preview').append(preview);
 helpDefinitions['workflow-mode']={title:'本次要做什么？',text:'采集新数据时配置采集参数；分析已有数据时指定 PROF 目录并生成 export 命令，对未解析数据先解析再导出，供 Insight 分析。流程选择不是新增 CLI 开关。',source:'processing'};
 helpDefinitions['workflow-prof-dir']={title:'已有数据目录（执行端）',text:'映射离线导出的 --output，可填写 PROF_XXX 或其父目录。需要解析工具能直接访问该文件目录，不接受对象存储 URL 或流式输入。',source:'processing'};
@@ -2155,9 +2258,12 @@ function syncSceneChoices(){for(const {select,buttons} of sceneChoices){const se
 function buildScenePlan(){
  const workload=$('scene-workload').value,strategy=sceneStrategies[Number($('scene-budget').value)],next={...defaults,extra:{...defaults.extra}},errors=[];
  const has=key=>sceneGoals.has(key);
- if(window.launchScriptWorkbench?.active){return {next:{...state,task:true,level:has('waiting')||has('communication')||has('memory')?'l1':strategy.level,host:has('waiting')||$('scene-host').checked||strategy.host,memory:has('memory')||$('scene-memory').checked||strategy.memory},errors}}
+ const clusterCommunication=has('cluster-communication');
+ const detailed=clusterCommunication||has('waiting')||has('communication')||has('memory');
+ const level=clusterCommunication&&state.level==='l2'?'l2':detailed?'l1':strategy.level;
+ if(window.launchScriptWorkbench?.active){return {next:{...state,task:true,level,host:has('waiting')||$('scene-host').checked||strategy.host,memory:has('memory')||$('scene-memory').checked||strategy.memory},errors}}
  next.ascendcl=strategy.ascendcl;next.mstx=$('scene-mstx').checked;next.memory=has('memory')||$('scene-memory').checked||strategy.memory;next.host=has('waiting')||$('scene-host').checked||strategy.host;next.hostFreq=strategy.hostFreq;
- next.level=has('waiting')||has('communication')||has('memory')||has('operator')||next.memory?'l1':strategy.level;
+ next.level=!detailed&&(has('operator')||next.memory)?'l1':level;
  next.runtime=has('waiting')||strategy.runtime;
  next.core=has('operator');next.aicpu=strategy.aicpu;
  next.metrics=[...$('scene-metric').selectedOptions].map(option=>sceneMetricValues[option.value]);if(!next.metrics.length)next.metrics=state.metrics||[state.metric];next.metric=next.metrics[0];
@@ -2179,6 +2285,7 @@ function applySceneChanges(forceStrategy=false){
  // A scene edit changes its own deltas; unrelated manual parameters remain intact.
  const previous=sceneLastPlan||defaults;
  for(const key of sceneManaged)if(forceStrategy&&sceneStrategyManaged.has(key)||JSON.stringify(previous[key])!==JSON.stringify(plan.next[key]))state[key]=plan.next[key];
+ if(sceneGoals.has('cluster-communication')){state.task=true;state.level=plan.next.level}
  if(state.metrics&&!state.metrics.includes(state.metric))state.metric=state.metrics[0];
  sceneLastPlan=plan.next;state.preset='custom';update();
 }
@@ -2197,6 +2304,7 @@ function renderScenario(){
  const ranks=Number($('volume-ranks').value),deployment=$('scene-deployment');
  if(Number.isInteger(ranks)&&ranks>=1&&deployment.value!=='unknown'){if(ranks===1)deployment.value='single';else if(deployment.value==='single')deployment.value='multi'}
  if(!sceneRankError)$('scene-ranks').value=$('volume-ranks').value;$('scene-ranks-field').hidden=!['multi','cluster'].includes(deployment.value);
+ $('scene-cluster-launch-note').hidden=!sceneGoals.has('cluster-communication')||Boolean(window.launchScriptWorkbench?.active);
  $('scene-window-summary').textContent='连续采集 '+state.delay+'–'+(state.delay+state.duration)+' 秒'+(scenePhases.size>1?' · 已合并 '+scenePhases.size+' 个阶段':'');
  if(sceneInputError||sceneRankError){$('copy').disabled=true;$('validation').hidden=false;$('validation').textContent=[sceneInputError,sceneRankError].filter(Boolean).join(' ')}
  syncSceneChoices();syncRangeVisual($('scene-budget'));
@@ -2228,10 +2336,32 @@ for(const control of document.querySelectorAll('.scene select,.scene input'))con
   sceneRankError='';control.setAttribute('aria-invalid','false');$('volume-ranks').value=String(ranks);
   if(ranks===1)$('scene-deployment').value='single';else if($('scene-deployment').value==='single')$('scene-deployment').value='multi';
  }
+ if((control.id==='scene-deployment'||control.id==='scene-ranks')&&$('volume-ranks').value==='1'){
+  if(sceneGoals.delete('cluster-communication')&&!sceneGoals.size)sceneGoals.add('overview');
+ }
  applySceneChanges(control.id==='scene-budget');
 });
 document.querySelectorAll('[data-scene-goal]').forEach(button=>button.addEventListener('click',()=>{
- const key=button.dataset.sceneGoal;if(sceneGoals.has(key))sceneGoals.delete(key);else sceneGoals.add(key);if(!sceneGoals.size)sceneGoals.add('overview');applySceneChanges();
+ const key=button.dataset.sceneGoal;
+ const enabled=!sceneGoals.has(key);
+ if(enabled)sceneGoals.add(key);else sceneGoals.delete(key);
+ if(!sceneGoals.size)sceneGoals.add('overview');
+ const configureCluster=enabled&&key==='cluster-communication';
+ if(configureCluster){
+  const workbench=window.launchScriptWorkbench;
+  if(workbench?.active){
+   if(!workbench.selectCommunicationRanks())notify('请确认训练任务的 Rank 范围，并选择至少两个采集 Rank。','info');
+  }else{
+   const deployment=$('scene-deployment'),ranks=$('volume-ranks');
+   if(!['multi','cluster'].includes(deployment.value))deployment.value='cluster';
+   const count=Number(ranks.value);
+   if(!Number.isInteger(count)||count<2||count>65536)ranks.value='2';
+   sceneRankError='';$('scene-ranks').setAttribute('aria-invalid','false');
+   $('scene-environment').open=true;
+  }
+ }
+ applySceneChanges();
+ if(configureCluster&&codeMethod==='native')setCaptureMethod('launch');
 }));
 document.querySelectorAll('[data-scene-phase]').forEach(button=>button.addEventListener('click',()=>{
  const key=button.dataset.scenePhase;
@@ -2283,7 +2413,7 @@ const codeDocumentation={launch:sources.task.url,dynamic:'https://www.hiascend.c
 function frameworkCode(s,output,index,marked=false){
  const mindspore=!marked&&$('code-framework').value==='mindspore',module=mindspore?'mindspore':'torch_npu',p=module+'.profiler',metricType=mindspore?'AicoreMetrics':'AiCMetrics';
  const skip=Number($('code-skip').value),warmup=Number($('code-warmup').value),active=Number($('code-active').value),bool=value=>value?'True':'False';
- const none=mindspore?'LevelNone':'Level_none',level=s.task?('Level'+(s.runtime||s.level==='l2'?'2':s.level==='l1'?'1':'0')):none;
+ const none=mindspore?'LevelNone':'Level_none',level=s.task?'Level'+frameworkTaskLevel(s).slice(1):none;
  const name='profile_region'+(captureRoundStates(state).length>1?'_'+String(index+1).padStart(2,'0'):''),marker=JSON.stringify($('code-mark').value);
  const host=s.host?s.extra['host-sys-usage'].split(',').map(item=>p+'.HostSystem.'+item.toUpperCase()).join(', '):'';
  const lines=['import '+module,'','', '# 将现有单步函数传入 '+name+'(run_one_step)。','def '+name+'(run_one_step):','    config = '+p+'._ExperimentalConfig(','        profiler_level='+p+'.ProfilerLevel.'+level+',','        aic_metrics='+p+'.'+metricType+'.'+(s.core?s.metric:'AiCoreNone')+',','        mstx='+bool(marked||s.mstx)+',','        host_sys=['+host+'],','        export_type=['+p+'.ExportType.'+(s.extra.type==='db'?'Db':'Text')+'],','    )','    prof = '+p+'.profile(',...(mindspore?['        start_profile=False,']:[]),'        activities=['+p+'.ProfilerActivity.CPU, '+p+'.ProfilerActivity.NPU],','        schedule='+p+'.schedule(','            wait=0, warmup='+warmup+', active='+active+', repeat=1, skip_first='+skip+',','        ),','        on_trace_ready='+p+'.tensorboard_trace_handler('+JSON.stringify(output)+'),','        profile_memory='+bool(s.memory)+',','        with_stack='+bool(s.memory)+',','        experimental_config=config,','    )','    prof.start()','    try:','        for _ in range('+(skip+warmup+active)+'):'];
@@ -2547,8 +2677,9 @@ for(const button of document.querySelectorAll('[data-scene-workflow-view]'))butt
 for(const input of document.querySelectorAll('[data-workflow-mirror]'))input.addEventListener('input',()=>{const actual=$(input.dataset.workflowMirror);actual.value=input.value;actual.dispatchEvent(new Event('input',{bubbles:true}))});
 for(const key of ['host','memory','mstx'])$(key).addEventListener('click',()=>{$('scene-'+key).checked=state[key];renderScenario()});
 for(const group of document.querySelectorAll('.scene-workflow-choices'))group.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const buttons=[...group.querySelectorAll('button')],index=buttons.indexOf(document.activeElement);if(index<0)return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;buttons[next].click();buttons[next].focus()});
-document.querySelector('.config-view-tabs').addEventListener('click',event=>{const button=event.target.closest('[data-config-view]');if(button)setConfigView(button.dataset.configView)});
-document.querySelector('.config-view-tabs').addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const buttons=[...document.querySelectorAll('[data-config-view]')],index=buttons.indexOf(document.activeElement);if(index<0)return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;setConfigView(buttons[next].dataset.configView);buttons[next].focus()});
+const configTabList=document.querySelector('.controls .config-view-tabs');
+configTabList.addEventListener('click',event=>{const button=event.target.closest('[data-config-view]');if(button)setConfigView(button.dataset.configView)});
+configTabList.addEventListener('keydown',event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;const buttons=[...configTabList.querySelectorAll('[data-config-view]')],index=buttons.indexOf(document.activeElement);if(index<0)return;event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;setConfigView(buttons[next].dataset.configView);buttons[next].focus()});
 setConfigView(configView);
 
 const originalFormState=new Map([...document.querySelectorAll('.lab-panel input,.lab-panel select')].map(el=>[el,{value:el.tagName==='SELECT'?(el.querySelector('option[selected]')||el.querySelector('option')).value:el.getAttribute('value')??(['checkbox','radio'].includes(el.type)?'on':''),selected:el.tagName==='SELECT'?[...(el.querySelector('option[selected]')?el.querySelectorAll('option[selected]'):[el.querySelector('option')])].map(option=>option.value):null,checked:el.defaultChecked,min:el.getAttribute('min'),max:el.getAttribute('max'),step:el.getAttribute('step')} ]));
@@ -2566,24 +2697,58 @@ resetScenario();update();
 
 // Page tabs preserve the sandbox inputs, command and each panel's scroll position.
 let pageView='sandbox';
-const pagePanels={sandbox:'lab-panel',coverage:'capture-coverage','cross-layer':'cross-layer-content',cluster:'cluster-capture',advanced:'advanced-content',docs:'docs-content',evidence:'user-evidence'};
+const pagePanels={sandbox:'lab-panel','capture-status':'capture-status','cross-layer':'cross-layer-content',advanced:'advanced-content',docs:'docs-content',evidence:'user-evidence'};
 const pageViews=Object.keys(pagePanels);
-const pageScrollPositions=Object.fromEntries(pageViews.map(view=>[view,0]));
+const pageScrollPositions=new Map();
+const pageTabList=document.querySelector('.page-context');
+const pageTabs=[...pageTabList.querySelectorAll('[data-page-view]')];
+const referenceButtons=document.querySelectorAll('.toolbar-references [data-page-view]');
+const captureTabList=$('capture-status-tabs');
+const captureTabs=[...captureTabList.querySelectorAll('[role=tab]')];
+let captureTab=captureTabs[0];
+function scrollPanelId(view){return view==='capture-status'?captureTab.getAttribute('aria-controls'):pagePanels[view]}
 function setFaqCurrent(id){document.querySelectorAll('[data-faq]').forEach(link=>link.setAttribute('aria-current',String(link.dataset.faq===id)))}
 function setPageView(view){
  if(view===pageView||!pageViews.includes(view))return;
- pageScrollPositions[pageView]=window.scrollY;hideHelp();clearParameterSearch();pageView=view;
+ pageScrollPositions.set(scrollPanelId(pageView),window.scrollY);hideHelp();clearParameterSearch();pageView=view;
  document.body.dataset.page=view;for(const name of pageViews)$(pagePanels[name]).hidden=name!==view;
- document.querySelectorAll('[data-page-view]').forEach(tab=>{const selected=tab.dataset.pageView===view;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1});
- window.scrollTo({top:pageScrollPositions[view],behavior:'instant'});
+ const activeTab=pageTabs.find(tab=>tab.dataset.pageView===view);
+ for(const tab of pageTabs){
+  tab.setAttribute('aria-selected',String(tab===activeTab));
+  if(activeTab)tab.tabIndex=tab===activeTab?0:-1;
+ }
+ for(const button of referenceButtons)button.setAttribute('aria-current',button.dataset.pageView===view?'page':'false');
+ window.scrollTo({top:pageScrollPositions.get(scrollPanelId(view))??0,behavior:'instant'});
  if(view==='sandbox')renderCommandHighlight();
  window.dispatchEvent(new CustomEvent('profiler-page-change',{detail:view}));
 }
-document.querySelector('.page-context').addEventListener('click',event=>{const tab=event.target.closest('[data-page-view]');if(tab)setPageView(tab.dataset.pageView)});
-document.querySelector('.page-context').addEventListener('keydown',event=>{
- if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
- event.preventDefault();const index=pageViews.indexOf(pageView);const view=event.key==='Home'?pageViews[0]:event.key==='End'?pageViews.at(-1):pageViews[(index+(event.key==='ArrowRight'?1:pageViews.length-1))%pageViews.length];setPageView(view);$('page-'+view).focus();
-});
+function setCaptureTab(tab){
+ if(tab===captureTab)return;
+ pageScrollPositions.set(captureTab.getAttribute('aria-controls'),window.scrollY);
+ captureTab=tab;
+ for(const button of captureTabs){
+  const selected=button===tab;
+  button.setAttribute('aria-selected',String(selected));
+  button.tabIndex=selected?0:-1;
+  $(button.getAttribute('aria-controls')).hidden=!selected;
+ }
+ window.scrollTo({top:pageScrollPositions.get(tab.getAttribute('aria-controls'))??0,behavior:'instant'});
+}
+function bindPageTabs(tabList,tabs,activate){
+ for(const tab of tabs)tab.addEventListener('click',()=>activate(tab));
+ tabList.addEventListener('keydown',event=>{
+  const index=tabs.indexOf(event.target);
+  if(index<0||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  event.preventDefault();
+  const offset=event.key==='ArrowRight'?1:-1;
+  const nextTab=event.key==='Home'?tabs[0]:event.key==='End'?tabs.at(-1):tabs[(index+offset+tabs.length)%tabs.length];
+  activate(nextTab);
+  nextTab.focus();
+ });
+}
+bindPageTabs(pageTabList,pageTabs,tab=>setPageView(tab.dataset.pageView));
+bindPageTabs(captureTabList,captureTabs,setCaptureTab);
+for(const button of referenceButtons)button.addEventListener('click',()=>setPageView(button.dataset.pageView));
 document.querySelector('.faq-nav').addEventListener('click',event=>{
  const link=event.target.closest('[data-faq]');if(!link)return;event.preventDefault();setFaqCurrent(link.dataset.faq);const section=$(link.dataset.faq);section.focus({preventScroll:true});section.scrollIntoView({block:'start',behavior:'instant'});
 });
@@ -2609,12 +2774,13 @@ window.launchScriptWorkbench=window.LaunchScriptWorkbench.mount({
  activate:()=>{resetAiDemo();workflow.mode='capture';state.scope='application';codeMethod='launch';editorIssue='';launchDraft=null;setConfigView(configView)}
 });
 update();
-// Select the initial example once, so typing replaces it without an extra click.
+// Focus the initial command with the caret at the end.
 window.addEventListener('load',()=>{
  const input=$('application');
  if(pageView!=='sandbox'||configView!=='scene'||input.readOnly||input.disabled||input.dataset.userProvided||window.launchScriptWorkbench?.active)return;
  if(document.activeElement!==document.body&&document.activeElement!==input)return;
- input.focus({preventScroll:true});input.select();
+ input.focus({preventScroll:true});
+ input.setSelectionRange(input.value.length,input.value.length);
 },{once:true});
 </script>
 <script>

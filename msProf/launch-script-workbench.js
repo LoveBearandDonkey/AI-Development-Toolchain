@@ -156,6 +156,14 @@
         cpu: shared.host, memory: shared.memory, stack: shared.profileStack, shapes: shared.recordShapes };
     }
     function currentWindow(){return {start:stepStart,end:stepEnd,max:Math.min(info?.trainIters||10000000,Math.max(40,Math.ceil(stepEnd/40)*40))}}
+    function selectCommunicationRanks() {
+      if (!result) return false;
+      if (result.ranks.length >= 2) return true;
+      if (!(info.total >= 2)) return false;
+      const [rank] = result.ranks;
+      $('launch-ranks').value = rank + ',' + (rank === 0 ? 1 : 0);
+      return true;
+    }
     function setWindowBoundary(boundary,value){const limit=info.trainIters||10000000;value=Math.round(value);if(!Number.isFinite(value))return;if(boundary==='start')stepStart=Math.max(0,Math.min(stepEnd-1,value));else stepEnd=Math.max(stepStart+1,Math.min(limit,value));host.refresh()}
     function estimation() {
       if(!info)return null;
@@ -274,6 +282,6 @@
         summary:'基于当前 '+info.model+' 脚本，使用 '+choice.level.toUpperCase()+' 时间线'+(choice.host?'和 CPU 活动':'')+'；关闭内存、调用栈和输入 Shape。保留当前采集区间、Rank 与输出目录，改动和右侧预估已同步。',
         limit:'规则示意配置；预估沿用右侧演示依据，尚未执行训练或接入 msModeling 仿真。',state:{level:choice.level,host:choice.host,memory:false,profileStack:false,recordShapes:false,preset:'custom'}};
     }
-    return { render, clear, aiExample, setWindowBoundary, setStartupField(){if(info){setScriptValue('application',info.command.replace(/\\\r?\n/g,' ').trim());$('application').readOnly=true;$('application').title=info.command}}, get window(){return info?currentWindow():null}, onViewChange(){if(info)host.refresh()}, get estimation(){return estimation()}, get active() { return Boolean(info); }, get script() { return result?.script || ''; }, get copyLabel() { return '复制'; } };
+    return { render, clear, aiExample, selectCommunicationRanks, setWindowBoundary, setStartupField(){if(info){setScriptValue('application',info.command.replace(/\\\r?\n/g,' ').trim());$('application').readOnly=true;$('application').title=info.command}}, get window(){return info?currentWindow():null}, onViewChange(){if(info)host.refresh()}, get estimation(){return estimation()}, get active() { return Boolean(info); }, get script() { return result?.script || ''; }, get copyLabel() { return '复制'; } };
   } };
 })();

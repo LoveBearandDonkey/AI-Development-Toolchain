@@ -14,18 +14,19 @@
   let diagnosticScene = '';
   let servingScope = '';
 
-  function chips(target, values) {
-    $(target).innerHTML = values.map(value => '<span>' + esc(value) + '</span>').join('');
-  }
-
   function taskLabels(row) {
-    const load = sim.workload();
-    if (sim.isVideo()) return [...sim.summaryLabels(), load.name];
     return [
       ...sim.summaryLabels(),
-      load.name + ' · ' + load.input + '/' + load.output + ' tokens · 并发 ' + load.concurrency,
-      ...sim.activeMetrics().map(key => metrics[key][0] + (key === 'qps' ? ' ≥ ' : ' ≤ ') + metricValue(key, state.targets[key])),
-      ...(row ? [row.id + ' · ' + environmentName(row.slot) + ' · ' + sim.candidateLabel(row)] : [])
+      ...workloadLabels(),
+      ...(row && !sim.isVideo() ? [row.id + ' · ' + environmentName(row.slot) + ' · ' + sim.candidateLabel(row)] : [])
+    ];
+  }
+
+  function workloadLabels() {
+    return [
+      sim.workloadLabel(),
+      ...sim.activeMetrics().filter(key => sim.targetFor(key) !== null).map(key =>
+        metrics[key][0] + (key === 'qps' ? ' ≥ ' : ' ≤ ') + metricValue(key, sim.targetFor(key)))
     ];
   }
 
@@ -34,11 +35,13 @@
   }
 
   function metricLimit(row, key) {
-    return key === 'memory' ? Math.min(row.capacity, state.targets.memory) : state.targets[key];
+    const target = sim.targetFor(key);
+    return key === 'memory' ? Math.min(row.capacity, target ?? Infinity) : target;
   }
 
   function aboveOrBelow(row, values, key) {
-    return key === 'qps' ? values[key] < metricLimit(row, key) : values[key] > metricLimit(row, key);
+    const limit = metricLimit(row, key);
+    return limit !== null && (key === 'qps' ? values[key] < limit : values[key] > limit);
   }
 
   function currentTuning(row = chosen()) {
@@ -58,9 +61,9 @@
     const values = point?.values || tuning.values;
     const failed = Object.fromEntries(metricKeys.map(key => [key, aboveOrBelow(row, values, key)]));
     const reasons = metricKeys.filter(key => failed[key]).map(key => metrics[key][0] + ' 未达目标');
-    const margins = Object.fromEntries(metricKeys.map(key => {
+    const margins = Object.fromEntries(metricKeys.flatMap(key => {
       const limit = metricLimit(row, key);
-      return [key, (key === 'qps' ? values[key] - limit : limit - values[key]) / limit];
+      return limit === null ? [] : [[key, (key === 'qps' ? values[key] - limit : limit - values[key]) / limit]];
     }));
     return {
       ...row, scope, tuning, point, values, failed, reasons, margins,
@@ -72,12 +75,13 @@
   function showSingle() {
     const row = chosen();
     if (!row || !canExportPlans()) return;
-    const load = sim.workload(), used = row.baseline.memory;
-    const kv = used * Math.min(.54, .20 + Math.log2(Math.max(1, load.input / 2048)) * .09);
+    const used = row.baseline.memory;
+    const logContext = Math.log2(Math.max(1, sim.workload().input / 2048));
+    const kv = used * Math.min(.54, .20 + logContext * .09);
     const memory = window.demoCharts.memoryBar([['权重', used * .85 - kv], ['KV Cache', kv],
       ['激活', used * .09], ['预留', used * .06]], row.capacity);
     const matmul = 39 - Math.min(12, Math.log2(row.tp) * 3);
-    const attention = 21 + Math.min(11, Math.log2(Math.max(1, load.input / 2048)) * 4);
+    const attention = 21 + Math.min(11, logContext * 4);
     const communication = 9 + Math.log2(row.tp) * 5 + (row.pp - 1) * 2;
     const hotspots = [['MatMul', '计算', matmul], ['Attention / KV Cache', '访存', attention],
       ['AllReduce / P2P', '通信', communication], ['其余算子', '混合', 100 - matmul - attention - communication]]
@@ -85,7 +89,7 @@
     const panel = $('single-output');
     panel.hidden = false;
     panel.innerHTML = '<h3>' + row.id + ' · ' + esc(sim.candidateLabel(row)) + '</h3><p class="subtle">' +
-      esc(modelName() + ' · ' + sim.current().precision + ' · ' + load.input + '/' + load.output + ' tokens · 并发 ' + load.concurrency) +
+      esc(modelName() + ' · ' + sim.precisionLabel() + ' · ' + sim.workloadLabel()) +
       ' · 构造仿真</p><div class="demo-diagnosis">' + memory + '<div><h3>算子耗时占比</h3>' +
       hotspots.map(([name, bound, share]) => '<div class="demo-time-row"><span>' + name + '<small>' + bound +
       '</small></span><i style="--bar:' + share + '%"></i><b>' + share + '%</b></div>').join('') + '</div></div>';
@@ -122,7 +126,6 @@
 
   function renderTuning(row) {
     if (!row) return;
-    chips('tuning-task', taskLabels(row));
     const result = currentTuning(row);
     if (result) {
       $('tuning-engine').value = result.parameters.engine;
@@ -184,9 +187,12 @@
     if (!row || state.measurementSource !== 'example') return;
     const values = Object.fromEntries(metricKeys.map(key => {
       const limit = metricLimit(row, key);
-      return [key, limit * (key === 'qps' ? 1.12 : .86)];
+      return [key, limit === null ? row.baseline[key] : limit * (key === 'qps' ? 1.12 : .86)];
     }));
-    if (!passes) values.ttft = state.targets.ttft * 1.25;
+    if (!passes) {
+      const key = metricLimit(row, 'ttft') === null ? 'memory' : 'ttft';
+      values[key] = metricLimit(row, key) * 1.25;
+    }
     loadedExample = {scope:row.scope, values, runId:'EXAMPLE-' + row.id + (passes ? '-PASS' : '-RETRY')};
     $('measurement-run').value = loadedExample.runId;
     for (const key of metricKeys) $('measure-'+key).value = values[key];
@@ -241,8 +247,42 @@
     renderAcceptance(row);
   }
 
+  function checklistEnvironment(slot, open) {
+    const ranks = count(slot), cards = physicalCards(slot);
+    const hasCount = Number.isInteger(ranks) && ranks > 0;
+    const unit = {die: 'die', card: '张卡'}[grain(slot)] || '个设备单元';
+    const topologyRows = envTopologies(slot).map((topology, layer) => {
+      const bandwidth = Number.isFinite(topology.bandwidth_bytes_ps) ? fmt(topology.bandwidth_bytes_ps / 1e9) + ' GB/s' : '—';
+      const latency = Number.isFinite(topology.latency_s) ? fmt(topology.latency_s * 1e6, 2) + ' µs' : '—';
+      return `<div><dt>D${layer} · ${esc(topology.type || '互连')}</dt><dd>${bandwidth} · ${latency}</dd></div>`;
+    }).join('');
+    return `<details class="checklist-environment" data-slot="${slot}"${open ? ' open' : ''}>
+      <summary>环境 ${slot} · ${esc(environmentName(slot))}<small>${hasCount ? fmt(ranks, 0) + ' ' + unit : '数量待填写'}</small></summary>
+      <div class="checklist-env-stats">${environmentStats(slot)}</div>
+      <dl class="checklist-topology">
+        <div><dt>物理卡折算</dt><dd>${hasCount && Number.isFinite(cards) ? fmt(cards) + ' 张' : '—'}</dd></div>
+        <div><dt>通信网格</dt><dd>${esc(envGrid(slot).join(' × '))}</dd></div>
+        ${sim.deviceParams(slot).map(([key, value]) => `<div class="checklist-parameters"><dt><code>--${key}</code></dt><dd>${esc(value)}</dd></div>`).join('')}
+        ${topologyRows}
+      </dl>
+      ${state.environments[slot].source.mode === 'custom' ? '<p class="subtle">自定义画像注册后可通过 --device 选择。</p>' : ''}
+    </details>`;
+  }
+
   function syncTask() {
-    chips('draft-task', taskLabels());
+    const list = $('draft-task');
+    const opened = new Set(Array.from(list.querySelectorAll('details[open]'), entry => entry.dataset.slot));
+    const environments = activeSlots().map(slot => checklistEnvironment(slot, opened.has(slot))).join('');
+    const sections = [
+      ['模型与部署', sim.summaryLabels()],
+      [sim.isOptimizer() ? '负载与目标' : '请求输入', workloadLabels()]
+    ];
+    list.innerHTML = sections.map(([title, values]) => '<section><h3>' + title + '</h3><ul>' +
+      values.map(value => '<li>' + esc(value) + '</li>').join('') + '</ul></section>').join('') +
+      '<section><h3>硬件环境</h3>' + (environments || '<ul><li>尚未选择环境</li></ul>') + '</section>' +
+      '<details class="checklist-environment checklist-parameters" data-slot="parameters"' + (opened.has('parameters') ? ' open' : '') +
+      '><summary>运行参数</summary><ul>' + sim.parameterLabels().map(([key, value]) =>
+        '<li><code>--' + key + (value === true ? '' : ' ' + esc(value)) + '</code></li>').join('') + '</ul></details>';
   }
 
   function sync() {
@@ -260,17 +300,15 @@
       $('preview-single').textContent = singleOpen ? '收起单点诊断' : '展开单点诊断';
       $('preview-single').setAttribute('aria-expanded', String(singleOpen && canExportPlans()));
       if (!$('single-output').hidden) showSingle();
-      if (row) chips('candidate-task', taskLabels(row));
     }
     if (state.step === 4) renderTuning(row);
-    if (state.step === 5 && row) chips('verification-task', taskLabels(row));
   }
 
   function navigate(step) {
     if (step === 2) {
       const slot = chosen()?.slot || activeSlots()[0];
-      if (slot && !inputIssues().length) editEnvironment(slot);
-      else notify('请先补全有效的模型任务和至少一套目标环境。');
+      if (slot) editEnvironment(slot);
+      else createEnvironment();
       return;
     }
     if (step === 5 && canExportPlans() && !sim.isVideo() && !sim.phaseOnly()) {
@@ -291,7 +329,7 @@
     event.preventDefault();
     navigate(Number(link.dataset.flowStep));
   });
-  $('to-hardware').addEventListener('click', () => navigate(2));
+  $('to-hardware').addEventListener('click', createEnvironment);
   $('preview-single').addEventListener('click', () => { singleOpen = !singleOpen; sync(); });
   $('preview-serving').addEventListener('click', showServing);
   $('run-tuning-example').addEventListener('click', runTuning);
