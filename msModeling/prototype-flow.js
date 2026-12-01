@@ -356,9 +356,15 @@
     if (bench.selectedOptions[0].disabled) bench.selectedIndex = 0;
   });
   document.addEventListener('click', event => {
-    const button = event.target.closest('[data-view],[data-review],#accept-plan');
+    const button = event.target.closest('[data-apply-plan],[data-view],[data-review],#accept-plan');
     if (!button) return;
-    if (button.id === 'accept-plan') saveAccepted();
+    if (button.dataset.applyPlan) {
+      if (!canExportPlans()) return;
+      const id = button.dataset.applyPlan;
+      selectCandidate(id);
+      document.querySelector('[data-apply-plan]')?.focus({preventScroll:true});
+      notify('已应用候选 ' + id + ' 的实验计划。');
+    } else if (button.id === 'accept-plan') saveAccepted();
     else if (button.dataset.review) openRetest(button.dataset.review);
     else navigate(Number(button.dataset.view));
   });

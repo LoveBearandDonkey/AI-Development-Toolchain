@@ -26,6 +26,7 @@
   let focusId = '';
   let referenceId = '';
   let numberSliders = [];
+  let scatterRows = [];
 
   function defaultSimulation() {
     const common = () => ({mode: 'mixed', linear: 'DISABLED', attention: 'DISABLED', prefix: 0,
@@ -482,6 +483,7 @@
         event.target.dispatchEvent(new MouseEvent('click', {bubbles: true}));
       }
     });
+    new ResizeObserver(resizeScatter).observe($('scatter'));
     $('video-results').addEventListener('click', event => {
       const button = event.target.closest('[data-video-slot]');
       if (button) selectCandidate(button.dataset.videoSlot);
@@ -591,9 +593,9 @@
         <h2>${best ? `最佳方案：${best.id}` : '暂无满足全部目标的方案'}</h2>
         ${best ? '' : `<p class="demo-conclusion-note">当前展示候选 ${focus.id}</p>`}
         <dl class="demo-conclusion-config">${deployment.map(([label, value, badge = '']) =>
-          `<div><dt>${label}</dt><dd>${esc(value)}${badge}</dd></div>`).join('')}</dl>
+          `<div><dt>${label}${badge}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
         <div class="demo-conclusion-actions">
-          <button type="button" class="primary" data-export-plan="${focus.id}" aria-label="导出候选 ${focus.id} 的实验计划">导出实验计划</button>
+          <button type="button" class="primary" data-apply-plan="${focus.id}" aria-label="应用实验计划，候选 ${focus.id}">应用实验计划</button>
           ${list.length > 1 ? '<button type="button" id="open-comparison" class="secondary">对比</button>' : ''}
         </div>
       </div>
@@ -682,77 +684,116 @@
     window.scrollTo({top: 0, behavior: 'instant'});
   }
 
-  function renderScatterPlot(list, xKey, yKey) {
+  function renderScatterPlot(list, xKey, yKey, width, height) {
     const phase = yKey === 'memory';
     const [xLabel, xUnit] = metrics[xKey], [yLabel, yUnit] = metrics[yKey];
     const xLimit = targetFor(xKey), yLimit = targetFor(yKey);
-    const xMax = Math.max(xLimit ?? 0, ...list.map(row => row.values[xKey])) * 1.12;
-    const yMax = Math.max(yLimit ?? 0, ...list.map(row => row.values[yKey])) * 1.18;
-    const left = 52, right = 455, top = 28, bottom = 179;
-    const x = value => left + value / xMax * (right - left);
+    const xValues = list.map(row => row.values[xKey]);
+    const xLow = Math.min(...xValues), xHigh = Math.max(...xValues);
+    const padding = (xHigh - xLow || xHigh || 1) * .08;
+    const xMin = Math.max(0, xLow - padding), xMax = xHigh + padding;
+    const yMax = (Math.max(yLimit ?? 0, ...list.map(row => row.values[yKey])) || 1) * 1.18;
+    const compact = width < 440;
+    const left = compact ? 44 : 52, right = width - (compact ? 16 : 24);
+    const top = 28, bottom = height - 43;
+    const radius = compact ? 5.5 : 8.5;
+    const x = value => left + (value - xMin) / (xMax - xMin) * (right - left);
     const y = value => bottom - value / yMax * (bottom - top);
-    const xTarget = x(xLimit ?? xMax), yTarget = y(yLimit ?? (phase ? yMax : 0));
+    const xTarget = x(Math.min(xMax, Math.max(xMin, xLimit ?? xMax)));
+    const yTarget = y(yLimit ?? (phase ? yMax : 0));
+    const xLimitVisible = xLimit !== null && xLimit >= xMin && xLimit <= xMax;
     const grid = [0, .25, .5, .75, 1].map(tick =>
       `<path d="M${left} ${y(yMax * tick)}H${right}" class="demo-gridline"/>` +
-      `<text x="${left - 8}" y="${y(yMax * tick) + 4}" text-anchor="end">${fmt(yMax * tick, 1)}</text>` +
-      `<text x="${x(xMax * tick)}" y="${bottom + 16}" text-anchor="middle">${fmt(xMax * tick, 0)}</text>`
+      `<text x="${left - 8}" y="${y(yMax * tick) + 4}" text-anchor="end">${fmt(yMax * tick, 1)}</text>`
     ).join('');
+    const rawStep = (xMax - xMin) / Math.max(2, Math.min(8, Math.floor((right - left) / 64)));
+    const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+    const tickStep = ([1, 2, 2.5, 5].find(step => step >= rawStep / magnitude) ?? 10) * magnitude;
+    const digits = Math.max(0, 1 - Math.floor(Math.log10(tickStep)));
+    let xTicks = '';
+    for (let tick = Math.ceil(xMin / tickStep); tick <= Math.floor(xMax / tickStep); tick++) {
+      const value = tick * tickStep;
+      xTicks += `<text x="${x(value)}" y="${bottom + 16}" text-anchor="middle">${fmt(value, digits)}</text>`;
+    }
     const points = [];
     const directions = [[0,-1], [1,0], [-1,0], [0,1], [1,-1], [-1,-1], [1,1], [-1,1]];
     const offsets = [20, 32, 46, 60].flatMap(distance => directions.map(([dx, dy]) => [dx * distance, dy * distance]));
     for (const [index, row] of list.entries()) {
       const x0 = x(row.values[xKey]), y0 = y(row.values[yKey]);
+      const inTargetZone = (xLimit === null || row.values[xKey] <= xLimit) &&
+        (yLimit === null || (phase ? row.values[yKey] <= yLimit : row.values[yKey] >= yLimit));
+      const color = inTargetZone ? colors[row.slot] : 'var(--msds-ink-tertiary, #777)';
       const available = (cx, cy) => points.every(point =>
-        Math.hypot(cx - point.x, cy - point.y) >= 20 &&
-        (point.rank !== 1 || Math.hypot(cx - point.x - 11, cy - point.y + 11) >= 15));
+        Math.hypot(cx - point.x, cy - point.y) >= (compact ? 12.5 : 20) &&
+        (point.rank !== 1 || Math.hypot(cx - point.x - 11, cy - point.y + 11) >= (compact ? 12 : 15)));
       const withinPlot = ([dx, dy]) => x0 + dx >= left + 9 && x0 + dx <= right - 9 &&
         y0 + dy >= top + 9 && y0 + dy <= bottom - 9 && available(x0 + dx, y0 + dy);
       const sameSideOfTargets = ([dx, dy]) => (x0 <= xTarget) === (x0 + dx <= xTarget) &&
         (y0 <= yTarget) === (y0 + dy <= yTarget);
       const offset = !available(x0, y0) && (offsets.find(move => sameSideOfTargets(move) && withinPlot(move)) || offsets.find(withinPlot));
       const [dx, dy] = offset || [0, 0];
-      points.push({row, rank: index + 1, x0, y0, x: x0 + dx, y: y0 + dy});
+      points.push({row, rank: index + 1, color, x0, y0, x: x0 + dx, y: y0 + dy});
     }
     const leaders = points.filter(point => point.x !== point.x0 || point.y !== point.y0).map(point =>
       `<line class="demo-dot-leader" x1="${point.x0}" y1="${point.y0}" x2="${point.x}" y2="${point.y}"/>
-       <circle cx="${point.x0}" cy="${point.y0}" r="2" fill="${colors[point.row.slot]}"/>`).join('');
+       <circle cx="${point.x0}" cy="${point.y0}" r="2" fill="${point.color}"/>`).join('');
     const dots = [...points].sort((a,b) => Number(a.row.id === state.selected) - Number(b.row.id === state.selected))
-      .map(({row, rank, x, y}) => {
+      .map(({row, rank, color, x, y}) => {
         const selected = row.id === state.selected;
-        const color = colors[row.slot];
         const label = `第 ${rank} 名 · ${row.id} · ${candidateLabel(row)} · ${fmt(row.values[xKey])} ${xUnit}` +
           ` · ${fmt(row.values[yKey], 2)} ${yUnit} · ${fmt(row.values.memory)} GiB · ${row.source}` +
           ` · ${row.feasible ? '达标' : row.reasons.join('、')}`;
         return `<g data-dot="${row.id}" data-rank="${rank}" role="button" tabindex="0" aria-pressed="${selected}"
           aria-label="${esc(label)}" transform="translate(${x} ${y})" style="color:${row.feasible ? 'var(--modeling-chart-on-fill)' : color}">
-          <title>${esc(label)}</title><circle r="13" fill="transparent"/>
-          ${selected ? `<circle class="demo-dot-selection" r="11.5" fill="${color}" opacity=".22"/>` : ''}
-          <circle class="demo-dot-focus" r="12.5" aria-hidden="true"/>
-          <circle r="8.5" fill="${row.feasible ? color : 'var(--surface-1)'}" stroke="${color}" stroke-width="1.5"/>
+          <title>${esc(label)}</title><circle r="${radius + 4.5}" fill="transparent"/>
+          ${selected ? `<circle class="demo-dot-selection" r="${radius + 3}" fill="${color}" opacity=".22"/>` : ''}
+          <circle class="demo-dot-focus" r="${radius + 4}" aria-hidden="true"/>
+          <circle r="${radius}" fill="${row.feasible ? color : 'var(--surface-1)'}" stroke="${color}" stroke-width="1.5"/>
           <text class="demo-dot-rank" aria-hidden="true">${rank}</text>
           ${rank === 1 ? '<use class="demo-dot-recommendation" href="#simulation-recommendation-icon" x="0.5" y="-16.5" width="16" height="16" aria-hidden="true"/>' : ''}</g>`;
       }).join('');
-    const markup = `<figure class="demo-scatter-figure"><figcaption>${comparisonLabels[yKey]}与${comparisonLabels[xKey]}</figcaption>
-      <svg viewBox="0 0 480 222" class="demo-scatter" data-scatter-metric="${xKey}" aria-label="${yLabel} 与 ${xLabel} 的候选分布">
+    return `
       ${xLimit !== null || yLimit !== null ? `<rect x="${left}" y="${phase ? yTarget : top}" width="${xTarget - left}" height="${phase ? bottom - yTarget : yTarget - top}" fill="var(--modeling-success-fill)"/>` : ''}
-      ${grid}<path d="${xLimit === null ? '' : `M${xTarget} ${top}V${bottom}`}${yLimit === null ? '' : `M${left} ${yTarget}H${right}`}" class="demo-threshold"/>
-      <text x="${left}" y="16">${yLabel} / ${yUnit}</text><text x="${right}" y="215" text-anchor="end">${xLabel} / ${xUnit}</text>
-      ${leaders}${dots}</svg></figure>`;
-    return {markup, hasLeaders: Boolean(leaders)};
+      ${grid}${xTicks}<path d="${xLimitVisible ? `M${xTarget} ${top}V${bottom}` : ''}${yLimit === null ? '' : `M${left} ${yTarget}H${right}`}" class="demo-threshold"/>
+      <text x="${left}" y="16">${yLabel} / ${yUnit}</text><text x="${right}" y="${height - 7}" text-anchor="end">${xLabel} / ${xUnit}</text>
+      ${leaders}${dots}`;
+  }
+
+  function resizeScatter() {
+    const scatter = $('scatter');
+    const plots = Array.from(scatter.querySelectorAll('[data-scatter-metric]'), plot => [plot, plot.clientWidth]);
+    for (const [plot, width] of plots) {
+      if (width <= 76 || plot.viewBox.baseVal.width === width) continue;
+      const focused = plot.contains(document.activeElement) ? document.activeElement.dataset.dot : null;
+      const height = plot.height.baseVal.value;
+      const xKey = plot.dataset.scatterMetric;
+      const yKey = phaseOnly() ? 'memory' : 'qps';
+      plot.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      plot.innerHTML = renderScatterPlot(scatterRows, xKey, yKey, width, height);
+      if (focused) plot.querySelector(`[data-dot="${focused}"]`)?.focus({preventScroll: true});
+    }
+    const leaderNote = scatter.querySelector('[data-scatter-leader-note]');
+    if (leaderNote) leaderNote.hidden = !scatter.querySelector('.demo-dot-leader');
   }
 
   function renderScatter(list) {
     const phase = phaseOnly();
     const horizontal = phase ? [current().mode === 'prefill' ? 'ttft' : 'tpot'] : ['ttft', 'tpot'];
-    const charts = horizontal.map(key => renderScatterPlot(list, key, phase ? 'memory' : 'qps'));
+    const yKey = phase ? 'memory' : 'qps';
+    scatterRows = list;
+    const charts = horizontal.map(xKey => `<figure class="demo-scatter-figure">
+      <figcaption>${comparisonLabels[yKey]}与${comparisonLabels[xKey]}</figcaption>
+      <svg class="demo-scatter" height="260" data-scatter-metric="${xKey}" aria-label="${metrics[yKey][0]} 与 ${metrics[xKey][0]} 的候选分布"></svg>
+      </figure>`);
     $('scatter').innerHTML = '<h2 id="scatter-title">候选分布</h2><div class="demo-scatter-grid' + (phase ? ' single' : '') + '">' +
-      charts.map(chart => chart.markup).join('') +
+      charts.join('') +
       '</div><div class="demo-legend">' +
       activeSlots().map(slot => '<span><i style="--swatch:' + colors[slot] + '"></i>环境 ' + slot + '</span>').join('') +
-      '<span><svg class="demo-legend-recommendation" viewBox="0 0 20 20" aria-hidden="true"><use href="#simulation-recommendation-icon"/></svg> 第 1 名</span><span>空心点 · 有约束未达标</span>' +
+      '<span><svg class="demo-legend-recommendation" viewBox="0 0 20 20" aria-hidden="true"><use href="#simulation-recommendation-icon"/></svg> 第 1 名</span><span>灰色空心点 · 合适区外</span><span>彩色空心点 · 其他约束未达标</span>' +
       (activeMetrics().some(key => key !== 'memory' && targetFor(key) !== null) || (phase && targetFor('memory') !== null)
         ? '<span>虚线 · 业务门槛</span>' : '') +
-      (charts.some(chart => chart.hasLeaders) ? '<span>细线指向实际坐标</span>' : '') + '</div>';
+      '<span data-scatter-leader-note hidden>细线指向实际坐标</span></div>';
+    resizeScatter();
   }
 
   function renderPD(row) {

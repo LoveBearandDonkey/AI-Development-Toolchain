@@ -643,9 +643,8 @@ var I=e=>String(e??``).replace(/[&<>"']/g,e=>({"&":`&amp;`,"<":`&lt;`,">":`&gt;`
 .strategy-model-column{grid-area:model;min-width:0}
 .fine-recommendations{margin:0 0 18px;container-type:inline-size}
 .fine-recommendations header{display:flex;align-items:center;gap:7px}
-.fine-recommendations h3{display:flex;align-items:center;gap:6px;margin:0;font-size:var(--font-size-label-sm);font-weight:400;color:var(--muted)}
-.fine-recommendations h3 img{display:block;flex:none;object-fit:contain}
-.fine-recommendations .recommendation-help-toggle{display:grid;place-items:center;width:20px;height:20px;padding:0;border-radius:50%;font-size:12px;color:var(--muted)}
+.fine-recommendations h3{margin:0;font-size:var(--font-size-label-sm);font-weight:400;color:var(--muted)}
+.fine-recommendations .recommendation-help-toggle{display:grid;place-items:center;flex:none;width:20px;height:20px;padding:0;border-radius:50%;color:var(--muted)}
 .recommendation-cards{position:relative;margin-top:8px}
 .recommendation-card-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .recommendation-card-row[inert]{visibility:hidden}
@@ -1150,21 +1149,22 @@ function fineFlowDrawing(width){
  const left=84,right=8,stepMin=72,pitch=25,rowStart=97,boxHeight=24,mid=31,branchOffset=15;
  const layerLabelWidth=31,layerLabelRight=layerLabelWidth-4;
  width=Math.max(width,left+right+columns.length*stepMin);
- const step=(width-left-right)/columns.length,boxWidth=step-10,center=index=>left+(index+.5)*step;
+ const step=(width-left-right)/columns.length,boxWidth=(step-10)*0.75,center=index=>left+(index+.5)*step;
  const height=rowStart+layerModules.size*pitch;
  const edges=columns.slice(1).map((column,index)=>{
   const previous=columns[index],start=center(index)+boxWidth/2,end=center(index+1)-boxWidth/2;
+  const arrow=path=>`<path class="fine-flow-edge" d="${path}H${end-1}" marker-end="url(#fine-flow-arrow)"/>`;
   if(column.branches||previous.branches){
    const fork=(start+end)/2,top=mid-branchOffset,bottom=mid+branchOffset;
-   const path=column.branches?`M${start} ${mid}H${fork}V${top}H${end} M${fork} ${mid}V${bottom}H${end}`:`M${start} ${top}H${fork}V${mid}H${end} M${start} ${bottom}H${fork}V${mid}`;
-   return `<path class="fine-flow-edge" d="${path}"/>`;
+   if(column.branches)return arrow(`M${start} ${mid}H${fork}V${top}`)+arrow(`M${fork} ${mid}V${bottom}`);
+   return arrow(`M${start} ${top}H${fork}V${mid}`)+`<path class="fine-flow-edge" d="M${start} ${bottom}H${fork}V${mid}"/>`;
   }
-  return `<path class="fine-flow-edge" d="M${start} ${mid}H${end-1}" marker-end="url(#fine-flow-arrow)"/>`;
+  return arrow(`M${start} ${mid}`);
  }).join('');
  const header=columns.map((column,index)=>(column.branches||[column.label]).map((label,branch)=>{
   const x=center(index),y=column.branches?mid+(branch*2-1)*branchOffset:mid;
   const detail=column.detail||(column.branches&&branch===0?'稠密前馈分支，本案例包含 Dense 和 MLP 两种层类型。':label);
-  return `<g><title>${I(detail)}</title><rect class="fine-flow-node${column.slot?' is-saved-object':''}" x="${x-boxWidth/2}" y="${y-boxHeight/2}" width="${boxWidth}" height="${boxHeight}" rx="4"/><text class="fine-flow-node-label" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central">${I(label)}</text></g>`;
+  return `<g><title>${I(detail)}</title><rect class="fine-flow-node${column.slot?' is-saved-object':''}" x="${x-boxWidth/2}" y="${y-boxHeight/2}" width="${boxWidth}" height="${boxHeight}" rx="4"/><text class="fine-flow-node-label" x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" lengthAdjust="spacingAndGlyphs">${I(label)}</text></g>`;
  }).join('')).join('');
  const guides=columns.map((column,index)=>column.types?`<path class="fine-lane-guide" d="M${center(index)} ${rowStart-29}V${height-8}"/>`:'').join('');
  const laneEnd=width-right,segmentHalf=boxWidth/2-5;
@@ -1206,6 +1206,15 @@ function fineFlowDrawing(width){
 function fineSizeCanvas(lab){
  lab.canvasObserver?.disconnect();
  const viewport=lab.shadowRoot.querySelector('.iso-viewport');if(!viewport)return;
+ const fitLabels=()=>{
+  const labels=[...viewport.querySelectorAll('.fine-flow-node-label')];
+  for(const label of labels)label.removeAttribute('textLength');
+  const widths=labels.map(label=>label.getComputedTextLength());
+  for(const [index,label] of labels.entries()){
+   const available=Number(label.previousElementSibling.getAttribute('width'))-8;
+   if(widths[index]>available)label.setAttribute('textLength',available);
+  }
+ };
  const resize=()=>{
   const width=Math.max(285,Math.floor(viewport.getBoundingClientRect().width)||760);
   const parts=[...viewport.querySelectorAll(':scope > .iso-model')];
@@ -1220,8 +1229,10 @@ function fineSizeCanvas(lab){
    svg.style.height=view.height+'px';
    svg.innerHTML=view.content;
   }
+  fitLabels();
  };
  resize();if(typeof ResizeObserver!=='undefined'){lab.canvasObserver=new ResizeObserver(resize);lab.canvasObserver.observe(viewport);}
+ document.fonts.ready.then(()=>{if(viewport.isConnected)fitLabels();});
 }
 function renderFineCanvasLegend(d,preview,policyMode){
  const assignments=preview?.assignments??(fineCustomOpen?fineAssignments(d):new Map());
@@ -1481,7 +1492,7 @@ function renderFineRecommendations(context){
   </button>`;
  }).join('');
  return `<section class="fine-recommendations" aria-labelledby="fine-recommendation-title">
-  <header><h3 id="fine-recommendation-title"><img src="../pic/msinsightbotAvatar.png" alt="" width="12" height="12">策略推荐（基于短跑）</h3><button type="button" class="recommendation-help-toggle" data-recommend-help popovertarget="fine-recommendation-help" aria-label="查看推荐依据">？</button></header>
+  <header><h3 id="fine-recommendation-title">策略推荐（基于短跑）</h3><button type="button" class="recommendation-help-toggle" data-recommend-help popovertarget="fine-recommendation-help" aria-label="查看推荐依据"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.75 4.25a2.25 2.25 0 0 1 4.5 0C8.25 6 6 6 6 7.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="6" cy="10" r=".75" fill="currentColor"/></svg></button></header>
   <div class="recommendation-cards" role="group" aria-label="策略方案">
    <div class="recommendation-card-row"${fineCustomOpen?' inert':''}>${cards}<button type="button" class="recommendation-card" data-recommend-custom aria-labelledby="fine-recommendation-custom" aria-describedby="fine-recommendation-custom-subtitle"><strong id="fine-recommendation-custom">自定义</strong><span id="fine-recommendation-custom-subtitle" class="recommendation-card-subtitle">手动调整策略范围</span></button></div>
    ${fineCustomOpen?`
@@ -1704,7 +1715,8 @@ function renderFineStepChange(context){
 const fineCapacityApply='<button type="button" class="primary live-capacity-apply">应用方案</button>';
 function renderLiveCapacity(context=fineCapacityPreview()){
  if(context.error)return `<section class="panel live-capacity-panel" aria-label="容量与生命周期"><div class="live-capacity-heading"><h3>容量与生命周期</h3><span>预估</span></div><p class="live-capacity-empty" role="status">${I(context.error)}</p>${fineCapacityApply}</section>`;
- return fe(context.current,context);
+ const source=fineCustomOpen?context.source?.replace(/^预估 · 合成数据(?: · |$)/,''):context.source;
+ return fe(context.current,{...context,source});
 }
 function fineRefreshCapacity(lab){
  const panel=lab.shadowRoot.querySelector('.live-capacity-panel');if(!panel)return;

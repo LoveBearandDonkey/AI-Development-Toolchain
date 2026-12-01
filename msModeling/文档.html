@@ -169,9 +169,9 @@ python -m cli.inference.throughput_optimizer Qwen/Qwen3-32B --device TEST_DEVICE
   <section class="workflow-faq" aria-labelledby="workflow-faq-title">
     <h2 id="workflow-faq-title">常见问题</h2>
     <details class="workflow-quickstart" id="faq-experiment-plan" open>
-      <summary>第 3 步导出实验计划后要做什么？一定要继续吗？</summary>
+      <summary>第 3 步应用实验计划后要做什么？一定要继续吗？</summary>
       <p><strong>只做仿真选型，第 3 步就可以结束。</strong> 本仓的 Throughput Optimizer 输出推荐的并行策略及吞吐、TTFT、TPOT 等指标后，仿真评估就已完成。<a href="../../msmodeling/docs/zh/quick_start/tensorcast_throughput_optimizer_quick_start.md">仿真快速入门</a></p>
-      <p>「导出实验计划」会下载一份待执行的 JSON，记录候选方案的模型、硬件、并行配置、负载、验收目标和仿真结果。页面会停在第 3 步，可保留计划供后续上机使用。</p>
+      <p>「应用实验计划」会将结论区展示的候选设为当前方案，供后续寻优或复测使用。页面底部的「导出所选实验计划」可将候选配置、验收目标和仿真结果下载为 JSON。</p>
       <ul>
         <li><strong>确认候选方案实机能否达标。</strong> 按候选方案部署，用同一负载压测并核对吞吐、时延和显存。可跳过第 4 步，直接在第 5 步记录结果，也可在页面外留档。</li>
         <li><strong>继续搜索更好的服务参数。</strong> 进入第 4 步，用 OptiX 在真实服务上寻优，再按需复测。<a href="../../msmodeling/docs/zh/user_guide/msmodeling_optix_user_guide.md">OptiX 实测寻优指南</a></li>
