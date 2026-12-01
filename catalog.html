@@ -190,7 +190,8 @@ const launchItems = [
     "group": "底层与运行生态",
     "status": "doc",
     "desc": "重计算与Swap的细粒度控制对内存和性能影响",
-    "href": "https://lovebearanddonkey.github.io/AI-Development-Toolchain/FSDP%20Turbo/%E9%87%8D%E8%AE%A1%E7%AE%97%E4%B8%8ESwap-%E6%BF%80%E6%B4%BB%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F.html",
+    "href": "FSDP%20Turbo/01-策略地图.html",
+    "openInNewTab": true,
     "preview": "assets/fsdp.png",
     "tags": [
       "FSDP Turbo"
@@ -220,9 +221,9 @@ const activeTitle = document.getElementById("activeTitle");
 
 const globalSearch = document.getElementById("globalSearch");
 
-function itemTargetAttrs(href) {
+function itemTargetAttrs({ href, openInNewTab }) {
   const isExternal = /^https?:\/\//.test(href);
-  return isExternal ? ' target="_blank" rel="noreferrer"' : "";
+  return (isExternal || openInNewTab) ? ' target="_blank" rel="noreferrer"' : "";
 }
 
 function normalize(value) {
@@ -316,7 +317,7 @@ function renderPreview(item) {
 function renderCard(item) {
   const hasLink = Boolean(item.href);
   const cardTag = hasLink ? "a" : "article";
-  const cardAttrs = hasLink ? ` href="${item.href}"${itemTargetAttrs(item.href)} aria-label="${item.title}"` : "";
+  const cardAttrs = hasLink ? ` href="${item.href}"${itemTargetAttrs(item)} aria-label="${item.title}"` : "";
   const hasPreview = !item.blankPreview && Boolean(item.preview || item.previewFrame);
 
   const tagHtml = (item.tags || []).slice(0, 3).map((tag) => `<span class="tag-chip">${tag}</span>`).join("");

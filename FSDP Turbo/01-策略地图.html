@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-ms-theme="calc">
+<html lang="zh-CN" data-ms-theme="chase">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -372,8 +372,8 @@ main{padding:16px var(--page-gutter) 24px}
       <fieldset class="msds-choice-block">
         <legend class="visually-hidden">页面主题</legend>
         <div class="msds-choice-block__options">
-          <label class="msds-choice-block__option"><input type="radio" name="strategy-theme" value="calc" checked>计算</label>
-          <label class="msds-choice-block__option"><input type="radio" name="strategy-theme" value="chase">追光</label>
+          <label class="msds-choice-block__option"><input type="radio" name="strategy-theme" value="calc">计算</label>
+          <label class="msds-choice-block__option"><input type="radio" name="strategy-theme" value="chase" checked>追光</label>
         </div>
       </fieldset>
       <button type="button" id="strategy-compare" class="guide-toggle" aria-controls="strategy-content" aria-pressed="false" disabled>对比</button>
@@ -632,8 +632,7 @@ var I=e=>String(e??``).replace(/[&<>"']/g,e=>({"&":`&amp;`,"<":`&lt;`,">":`&gt;`
 .fine-layer-switch::before{content:'';width:12px;height:12px;border-radius:50%;background:white}
 .fine-layer-action[aria-checked=true] .fine-layer-switch{justify-content:flex-end;background:var(--policy-swap)}
 .fine-layer-action[data-checkpoint-action=whole][aria-checked=true] .fine-layer-switch{background:var(--policy-recompute)}
-.fine-layer-detail small{display:block;font-size:var(--font-size-label-sm);color:var(--muted);margin-top:var(--space-1)}
-.fine-layer-detail details{margin:0;padding-block-start:var(--space-2);border-block-start:1px solid var(--divider-weak)}
+.fine-layer-detail-row small{margin-inline-start:var(--space-1);font-size:var(--font-size-label-sm);color:var(--muted)}
 .iso-scope-panel{background:transparent;border:0;border-radius:0;padding:0;box-shadow:none}.iso-scope-panel .iso-viewport{background:transparent;border-radius:0;margin:0}.iso-scope-panel .iso-model{background:transparent}
 .fine-range-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fine-range-choice{display:flex;align-items:center;gap:7px;text-align:left;padding:10px 8px;font-size:12px;line-height:1.5;min-width:0}.fine-range-choice>span:nth-child(2){flex:1}.fine-range-choice small{font-size:12px;font-variant-numeric:tabular-nums}.fine-policy-swatch{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none;background:var(--range-ink)}.fine-policy-swatch,.fine-range-choice{--range-ink:var(--hybrid-recompute)}.fine-policy-swatch[data-policy=swap],.fine-range-choice[data-policy-range=swap]{--range-ink:var(--hybrid-swap)}.fine-range-choice[aria-pressed=true]{border-color:var(--range-ink);background:color-mix(in srgb,var(--range-ink) var(--brand-tint),transparent);color:var(--ink)}
 .iso-policy-legend{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:8px;font-size:12px;color:var(--muted);white-space:nowrap}.iso-policy-legend>span{display:flex;align-items:center;gap:6px}.iso-policy-legend .fine-policy-swatch{width:9px;height:9px}
@@ -1074,7 +1073,7 @@ const fineCloseIcon='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" 
 function renderFineLayerRow(action,name,note,checked,{slot,disabled=false}={}){
  return `<div class="fine-layer-detail-row">
   <button type="button" class="fine-layer-action" role="switch" aria-checked="${checked}" aria-label="${I(name)}" data-checkpoint-action="${action}"${slot?` data-cache-slot="${slot}"`:''}${disabled?' disabled':''}><span class="fine-layer-switch" aria-hidden="true"></span></button>
-  <div><span>${I(name)}</span><small>${I(note)}</small></div>
+  <div><span>${I(name)}</span> <small>${I(note)}</small></div>
  </div>`;
 }
 function renderFineLayerDetail(d){
@@ -1095,7 +1094,6 @@ function renderFineLayerDetail(d){
  ${renderFineLayerRow('whole','整层重算',checkpointNote,whole)}
  ${renderFineLayerRow('input','边界输入 · 计划级 Swap',inputNote,plan.swapInputs,{disabled:!boundaries.length})}
  ${outputs}
- ${plan.memory?`<details><summary>查看 FSDPTurbo 配置草稿</summary><pre>${I(JSON.stringify({memory:plan.memory},null,2))}</pre></details>`:''}
  </section>`;
 }
 function finePruneCheckpoint(d=fineState()){
@@ -2007,7 +2005,6 @@ goToStep(next){
 }
 draw(){
  const canvasScroll=this.shadowRoot.querySelector('.iso-viewport')?.scrollLeft||0;
- const expandedLayerConfig=this.shadowRoot.querySelector('.fine-layer-detail details[open]')?.closest('.fine-layer-detail').dataset.detailLayer;
  const capacityScroll=this.shadowRoot.querySelector('.live-capacity-panel')?.scrollTop||0;
  const candidateScroll=this.shadowRoot.querySelector('.candidate-list-section .table')?.scrollLeft||0;
  let e=X();
@@ -2023,10 +2020,6 @@ draw(){
 
       ${this.error?`<div class="error">`+I(this.error)+`</div>`:``}<div aria-busy="${this.busy}" class="${this.busy&&this.step!==2?`pending`:``}">${this.busy&&this.step===2?fineCandidateLoading():this.error&&this.step===2?`<p role="status">候选评估未完成，请返回策略范围核对后重试。</p>`:e?`${this.step===2?pe(e):renderStrategyScope()}`:`<p>正在读取并计算案例…</p>`}</div>
       <input type="file" data-file accept="application/json,.json" hidden>`;
- if(expandedLayerConfig===String(fineDetailLayer)){
-  const config=this.shadowRoot.querySelector('.fine-layer-detail details');
-  if(config)config.open=true;
- }
  fineSizeCanvas(this);
  const canvas=this.shadowRoot.querySelector('.iso-viewport'),capacity=this.shadowRoot.querySelector('.live-capacity-panel');
  if(canvas)canvas.scrollLeft=canvasScroll;
