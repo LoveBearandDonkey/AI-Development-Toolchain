@@ -2,19 +2,19 @@
 .capture-environment[hidden]{display:none}
 .environment-row p{margin:0;color:var(--sub)}
 .environment-check-bar{display:flex;align-items:center;gap:12px;margin:0 0 18px}
-.environment-check{background:var(--brand-blue);border-color:var(--brand-blue);color:#fff;font-size:12px;padding:7px 12px}
-.environment-check:hover,.environment-check:focus-visible{color:#fff}
+.environment-check{background:var(--brand-blue);border-color:var(--brand-blue);color:var(--msds-brand-on-fill);font-size:12px;padding:7px 12px}
+.environment-check:hover,.environment-check:focus-visible{color:var(--msds-brand-on-fill)}
 .environment-summary{color:var(--sub);font-size:11px}
 .environment-count-pass{color:var(--brand-green);font-weight:700}
-.environment-count-attention{color:#996120;font-weight:700}
+.environment-count-attention{color:var(--lab-warning-ink);font-weight:700}
 .environment-results{display:grid;gap:8px}
 .environment-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:6px 16px;padding:11px 12px;border:1px solid var(--divider-strong);border-radius:8px}
-.environment-row[data-status=missing],.environment-row[data-status=incompatible]{border-color:#996120}
+.environment-row[data-status=missing],.environment-row[data-status=incompatible]{border-color:var(--lab-warning-ink)}
 .environment-row-name{font-weight:600;margin-bottom:2px}.environment-row p{font-size:11px;overflow-wrap:anywhere}
 .environment-status{font-size:10px;white-space:nowrap;color:var(--foreground-placeholder)}
 .environment-status[data-status=pass]{display:flex;width:24px;height:24px;color:var(--brand-green)}
 .environment-status[data-status=pass] svg{display:block;flex:none}
-.environment-status[data-status=missing],.environment-status[data-status=incompatible]{font-size:14px;font-weight:700;color:#996120}
+.environment-status[data-status=missing],.environment-status[data-status=incompatible]{font-size:14px;font-weight:700;color:var(--lab-warning-ink)}
 .environment-remedy{grid-column:1/-1;background:var(--divider-weak);border-radius:6px;padding:10px;margin-top:4px}
 .environment-remedy a{display:inline-block;font-size:11px;margin:8px 14px 0 0;text-underline-offset:3px}
 .environment-fix-command{display:flex;align-items:center;gap:8px;margin-top:8px;padding:9px 10px;border:1px solid var(--border-line);border-radius:6px;background:var(--surface-1)}

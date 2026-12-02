@@ -1,0 +1,145 @@
+/* Application colors for the MS Tools Design System v0.1.2 themes. */
+:root[data-ms-theme] {
+  --lab-link: #005ecb;
+  --lab-success-ink: #187545;
+  --lab-warning-ink: #805008;
+  --lab-danger-ink: #b4232d;
+  --lab-purple-ink: #6741aa;
+  --lab-rose-ink: #a92166;
+  --lab-success-bg: color-mix(in srgb, var(--brand-green) var(--brand-tint-strong), var(--surface-1));
+  --lab-warning-bg: color-mix(in srgb, var(--warning) var(--brand-tint-strong), var(--surface-1));
+  --lab-danger-bg: color-mix(in srgb, var(--danger) var(--brand-tint), var(--surface-1));
+  --lab-rose-bg: color-mix(in srgb, var(--lab-rose-ink) var(--brand-tint), var(--surface-1));
+  --lab-hover: color-mix(in srgb, var(--foreground) 6%, transparent);
+  --lab-track: color-mix(in srgb, var(--foreground) 28%, var(--surface-2));
+  --lab-shadow: rgb(21 43 77 / 16%);
+  --lab-switch-thumb: var(--msds-brand-on-fill);
+
+  --lab-code-comment: var(--msds-ink-tertiary);
+  --lab-code-keyword: var(--lab-link);
+  --lab-code-function: var(--lab-purple-ink);
+  --lab-code-string: var(--lab-success-ink);
+  --lab-code-number: #995000;
+  --lab-code-punctuation: var(--foreground-secondary);
+  --lab-code-variable: #007281;
+
+  --lab-diagram-line: var(--msds-ink-tertiary);
+  --lab-diagram-stage-bg: var(--surface-2);
+  --lab-diagram-stage-edge: var(--border-line);
+  --lab-diagram-stage-ink: var(--foreground);
+  --lab-diagram-framework-bg: var(--question-bg);
+  --lab-diagram-framework-edge: var(--brand-blue);
+  --lab-diagram-framework-ink: var(--lab-link);
+  --lab-diagram-system-bg: var(--lab-success-bg);
+  --lab-diagram-system-edge: var(--lab-success-ink);
+  --lab-diagram-system-ink: var(--lab-success-ink);
+  --lab-diagram-sdk-bg: color-mix(in srgb, var(--brand-purple) var(--brand-tint-strong), var(--surface-1));
+  --lab-diagram-sdk-edge: var(--lab-purple-ink);
+  --lab-diagram-sdk-ink: var(--lab-purple-ink);
+
+  --lab-heat-low: #86b9ea;
+  --lab-heat-neutral: #dce8f5;
+  --lab-heat-warm: #f5d4a0;
+  --lab-heat-hot: #c9574a;
+  --lab-heat-missing: #ef8f9d;
+  --lab-heat-good: #9bdcca;
+  --lab-heat-purple-mid: #cfb9ed;
+  --lab-heat-purple-high: #a27bd8;
+
+  --lab-trace-matmul: #137283;
+  --lab-trace-attention: #896000;
+  --lab-trace-allreduce: #ad3972;
+  --lab-trace-memcpy: #327436;
+
+  --lab-bellows-warm: #ffe3a4;
+  --lab-bellows-neutral: #edf1f7;
+  --lab-bellows-cool: #8cc7ff;
+  --lab-bellows-lid: #fff0cf;
+  --lab-bellows-base: #b3d9ff;
+  --lab-bellows-rim: #c5ceda;
+  --lab-bellows-shadow: #26364b;
+}
+
+:root[data-ms-theme="chase"] {
+  --lab-link: #86b2ff;
+  --lab-success-ink: #94ce8a;
+  --lab-warning-ink: #fac277;
+  --lab-danger-ink: #ff9587;
+  --lab-purple-ink: #c3a5ff;
+  --lab-rose-ink: #f09ac5;
+  --lab-shadow: rgb(0 0 0 / 50%);
+  --lab-code-number: #ffc08a;
+  --lab-code-variable: #77d0db;
+  --lab-diagram-stage-edge: var(--lab-track);
+  --lab-diagram-sdk-bg: color-mix(in srgb, var(--brand-purple) 32%, var(--surface-1));
+
+  --lab-heat-low: #336b9b;
+  --lab-heat-neutral: #434b58;
+  --lab-heat-warm: #80501f;
+  --lab-heat-hot: #9f4438;
+  --lab-heat-missing: #aa4559;
+  --lab-heat-good: #2a6a5a;
+  --lab-heat-purple-mid: #514064;
+  --lab-heat-purple-high: #6b4e96;
+
+  --lab-trace-matmul: #67dffa;
+  --lab-trace-attention: #f9d76d;
+  --lab-trace-allreduce: #fa86bc;
+  --lab-trace-memcpy: #a0efa3;
+
+  --lab-bellows-warm: #9d6c35;
+  --lab-bellows-neutral: #555b69;
+  --lab-bellows-cool: #315f96;
+  --lab-bellows-lid: #bb8a4f;
+  --lab-bellows-base: #4978a9;
+  --lab-bellows-rim: #9098aa;
+  --lab-bellows-shadow: #0c0d10;
+}
+
+.lab-theme-picker {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--divider-strong);
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-family: var(--font-sans);
+}
+
+.lab-theme-picker label {
+  position: relative;
+  cursor: pointer;
+}
+
+.lab-theme-picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.lab-theme-picker span {
+  display: block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: var(--foreground-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.lab-theme-picker label:hover span { background: var(--lab-hover); }
+.lab-theme-picker input:checked + span { background: var(--brand-fill); color: var(--lab-link); font-weight: 600; }
+.lab-theme-picker input:checked:hover + span { background: var(--brand-fill-strong); }
+.lab-theme-picker input:focus-visible + span { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+
+.task-framework-icon[src$="/CLI.png"] { filter: var(--icon-outline-filter); }
+
+@media (forced-colors: active) {
+  .lab-theme-picker input:checked + span { outline: 1px solid Highlight; outline-offset: -1px; }
+  .lab-theme-picker input:focus-visible + span { outline: 2px solid Highlight; outline-offset: 2px; }
+}

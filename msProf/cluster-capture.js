@@ -30,24 +30,24 @@
   const latest = arrivals.at(-1);
   const metrics = {
     coverage: {
-      caption: '覆盖率', range: [0, 50, 100], low: '#ef8f9d', middle: '#f5d4a0', high: '#9bdcca',
+      caption: '覆盖率', range: [0, 50, 100], low: 'var(--lab-heat-missing)', middle: 'var(--lab-heat-warm)', high: 'var(--lab-heat-good)',
       value: rank => step === defaultStep ? 100 : 100 - (gaps.get(rank.rank) ?? 0),
       format: value => value + '%', unit: '', lowerIsWorse: true,
       description: '有效记录时长占目标 Step 的比例',
     },
     arrival: {
-      caption: '到达偏移', range: [-8, 0, 30], low: '#86b9ea', middle: '#dce8f5', high: '#c9574a',
+      caption: '到达偏移', range: [-8, 0, 30], low: 'var(--lab-heat-low)', middle: 'var(--lab-heat-neutral)', high: 'var(--lab-heat-hot)',
       value: rank => rank.arrival - median,
       format: value => (value > 0 ? '+' : '') + Number(value.toFixed(1)), unit: ' ms',
       description: '同轮 AllReduce · 相对全组到达中位数',
     },
     host: {
-      caption: 'Host 下发', range: [0, 4, 8], low: '#dce8f5', middle: '#bda9e9', high: '#7254b6',
+      caption: 'Host 下发', range: [0, 4, 8], low: 'var(--lab-heat-neutral)', middle: 'var(--lab-heat-purple-mid)', high: 'var(--lab-heat-purple-high)',
       value: rank => rank.host, format: value => value.toFixed(1), unit: ' ms',
       description: '当前 Step 的 Host 下发耗时',
     },
     transfer: {
-      caption: '通信传输', range: [0, 10, 20], low: '#dce8f5', middle: '#f5d4a0', high: '#c9574a',
+      caption: '通信传输', range: [0, 10, 20], low: 'var(--lab-heat-neutral)', middle: 'var(--lab-heat-warm)', high: 'var(--lab-heat-hot)',
       value: rank => rank.transfer, format: value => value.toFixed(1), unit: ' ms',
       description: '同轮 AllReduce · 各 Rank 的传输耗时',
     },

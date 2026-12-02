@@ -54,7 +54,7 @@
   // Explicit associations for a single illustrative trace. Times are relative microseconds.
   const calls = [
     {
-      id: 'matmul', name: 'MatMul', color: '#67dffa', association: '1042', taskId: '601',
+      id: 'matmul', name: 'MatMul', color: 'var(--lab-trace-matmul)', association: '1042', taskId: '601',
       events: {
         framework: makeEvent('aten::matmul', 140, 42, 0.43, 'Host 线程 2416'),
         acl: makeEvent('aclnnMatmul', 148, 31, 0.37),
@@ -65,7 +65,7 @@
       attr: 'transposeX1=false · transposeX2=true',
     },
     {
-      id: 'attention', name: 'FlashAttention', color: '#f9d76d', association: '1053', taskId: '615',
+      id: 'attention', name: 'FlashAttention', color: 'var(--lab-trace-attention)', association: '1053', taskId: '615',
       events: {
         framework: makeEvent('npu::fusion_attention', 430, 74, 0.59, 'Host 线程 2416'),
         acl: makeEvent('aclnnFlashAttentionScore', 443, 56, 0.48),
@@ -75,7 +75,7 @@
       },
     },
     {
-      id: 'allreduce', name: 'AllReduce', color: '#fa86bc', association: '1068',
+      id: 'allreduce', name: 'AllReduce', color: 'var(--lab-trace-allreduce)', association: '1068',
       events: {
         framework: makeEvent('c10d::allreduce_', 754, 63, 0.37, 'Host 线程 2416'),
         acl: makeEvent('HcclAllReduce', 763, 43, 0.4),
@@ -84,7 +84,7 @@
       },
     },
     {
-      id: 'memcpy', name: 'Memcpy', color: '#a0efa3', association: '1080',
+      id: 'memcpy', name: 'Memcpy', color: 'var(--lab-trace-memcpy)', association: '1080',
       events: {
         framework: makeEvent('aten::copy_', 1020, 32, 0.53, 'Host 线程 2416'),
         acl: makeEvent('aclrtMemcpyAsync', 1025, 18, 0.56),

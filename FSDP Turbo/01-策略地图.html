@@ -1885,7 +1885,7 @@ function renderFineStepChange(context){
 }
 const fineCapacityApply='<button type="button" class="primary live-capacity-apply">应用方案</button>';
 function renderLiveCapacity(context=fineCapacityPreview()){
- if(context.error)return `<section class="panel live-capacity-panel" aria-label="容量与生命周期"><div class="live-capacity-heading"><h3>容量与生命周期</h3><span>预估</span></div><p class="live-capacity-empty" role="status">${I(context.error)}</p>${fineCapacityApply}</section>`;
+ if(context.error)return `<section class="panel live-capacity-panel" aria-label="收益预览"><div class="live-capacity-heading"><h3>收益预览</h3><span>预估</span></div><p class="live-capacity-empty" role="status">${I(context.error)}</p>${fineCapacityApply}</section>`;
  const source=fineCustomOpen?context.source?.replace(/^预估 · 合成数据(?: · |$)/,''):context.source;
  return fe(context.current,{...context,source});
 }
@@ -1913,7 +1913,7 @@ function fineRankKey(lab,event){
  options[next]?.focus();return true;
 }
 const fineMetricGiB='<span class="metric-unit">GiB</span>';
-function fe(e,context=null){let t=Z(e);if(!t)return``;const hostId=B.ranks.find(rank=>rank.id===t.rank)?.host_id,host=e.memory.hosts?.find(host=>host.host_id===hostId);return`<section class="panel${context?.live?` live-capacity-panel`:``}" aria-label="容量与生命周期">${context?.live?`<div class="live-capacity-heading"><h3>容量与生命周期</h3>${context.source?`<span title="${I(context.source)}">${I(context.source)}</span>`:''}</div>`:``}${fineRankPicker(e,t)}
+function fe(e,context=null){let t=Z(e);if(!t)return``;const hostId=B.ranks.find(rank=>rank.id===t.rank)?.host_id,host=e.memory.hosts?.find(host=>host.host_id===hostId);return`<section class="panel${context?.live?` live-capacity-panel`:``}" aria-label="收益预览">${context?.live?`<div class="live-capacity-heading"><h3>收益预览</h3>${context.source?`<span title="${I(context.source)}">${I(context.source)}</span>`:''}</div>`:``}${fineRankPicker(e,t)}
     ${context?.live?fineCapacityBenefit(context):""}
     ${fineCapacityChart(e,context)}
     <div class="metrics">
