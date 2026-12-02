@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="zh-CN" data-ms-theme="chase">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FSDP Turbo · 策略地图文档</title>
+<script>
+const strategyThemeKey = "fsdp-strategy-map/theme";
+try {
+  const theme = localStorage.getItem(strategyThemeKey);
+  if (theme === "calc" || theme === "chase") document.documentElement.dataset.msTheme = theme;
+} catch {}
+</script>
+<style id="msds-theme">
+/* MS Tools Design System v0.1.2 (82abdd9), inlined for offline use. */
+/* themes/tokens.css */
+@font-face {
+  font-family: "HarmonyOS Sans";
+  src: local("HarmonyOS Sans SC Regular"), local("HarmonyOS Sans SC"), local("HarmonyOS_Sans_SC");
+  font-style: normal;
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "HarmonyOS Sans";
+  src: local("HarmonyOS Sans SC Medium"), local("HarmonyOS_Sans_SC_Medium");
+  font-style: normal;
+  font-weight: 500;
+}
+
+:where([data-ms-theme]) {
+  color-scheme: light;
+  font-family: var(--font-sans);
+  font-synthesis-weight: none;
+  --brand-blue: #0a59f7;
+  --brand-blue-hover: color-mix(in srgb, var(--brand-blue) 84%, black);
+  --brand-blue-disabled: color-mix(in srgb, var(--brand-blue) 32%, var(--surface-1));
+  --brand-green: #09aa71;
+  --brand-accent: var(--brand-blue);
+  --brand-purple: #8a21bc;
+  --brand-tint: 8%;
+  --brand-tint-border: 20%;
+  --brand-tint-strong: 12%;
+  --foreground: #191919;
+  --foreground-secondary: #777;
+  --foreground-muted: var(--foreground-secondary);
+  --foreground-placeholder: #aeaeae;
+  --foreground-disabled: var(--foreground-placeholder);
+  --text-primary: var(--foreground);
+  --text-secondary: var(--foreground-secondary);
+  --text-label: var(--foreground-secondary);
+  --surface-1: #fff;
+  --surface-2: #f2f2f2;
+  --modal-backdrop: rgb(0 0 0 / 30%);
+  --divider-weak: #f3f3f3;
+  --divider-strong: #dfdfdf;
+  --border-line: #c9c9c9;
+  --card-neutral-bg: rgb(0 0 0 / 3%);
+  --card-neutral-border: rgb(0 0 0 / 4%);
+  --card-neutral-press: rgb(0 0 0 / 5%);
+  --primary: var(--brand-blue);
+  --success: #04d793;
+  --accent: #7c8db8;
+  --warning: #ffaa3b;
+  --danger: #e02128;
+  --font-sans: "HarmonyOS Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-mono: "Cascadia Mono", "SFMono-Regular", "SF Mono", Menlo,
+    Consolas, Monaco, "PingFang SC", "Microsoft YaHei", monospace;
+  --font-serif: "Times New Roman", serif;
+  --font-weight-medium: 500;
+  --font-size-control-sm: 12px;
+
+  --ide-frame-icon-stroke: var(--foreground);
+  --icon-outline-filter: none;
+  --brand-fill: color-mix(in srgb, var(--brand-blue) var(--brand-tint), transparent);
+  --brand-fill-strong: color-mix(in srgb, var(--brand-blue) var(--brand-tint-strong), transparent);
+  --brand-outline: color-mix(in srgb, var(--brand-blue) var(--brand-tint-border), transparent);
+  --guide-hover-bg: linear-gradient(100deg,
+    color-mix(in srgb, var(--brand-purple) var(--brand-tint-strong), transparent),
+    var(--brand-fill-strong));
+  --question-base: var(--surface-1);
+  --question-bg: color-mix(in srgb, var(--brand-blue) var(--brand-tint), var(--question-base));
+  --composer-border-width: 1.5px;
+  --composer-gradient-stop: 100%;
+  --composer-gradient: linear-gradient(90deg,
+    color-mix(in srgb, var(--brand-blue) var(--composer-gradient-stop), var(--surface-1)),
+    color-mix(in srgb, var(--brand-purple) var(--composer-gradient-stop), var(--surface-1)));
+  --composer-focus-shadow: 0 0 0 3px color-mix(in srgb, var(--brand-blue) 8%, transparent);
+  --button-radius: 8px;
+  --button-disabled-opacity: .42;
+  --button-secondary-bg: color-mix(in srgb, var(--surface-1) 92%, var(--surface-2));
+  --button-secondary-bg-press: var(--button-secondary-bg);
+  --button-secondary-border: var(--divider-strong);
+  --button-secondary-fg: var(--foreground);
+  --button-secondary-shadow: none;
+  --capability-gradient: linear-gradient(115deg, #ff9275, #c477e9 28%, #6268f3 52%, #35bce9 76%, #64dbd3);
+  --ide-shell-opacity: 92%;
+  --ide-bg-start: #f6f7fb;
+  --ide-bg-mid: #f6f7fb;
+  --ide-bg-end: #eceff6;
+  --ide-mid-stop: 42%;
+  --ide-glow-left: 155 96 170 / .07;
+  --ide-glow-right: 24 99 220 / .08;
+  --ide-glow-center: 20 184 166 / .04;
+  --ide-glow-lower: 24 99 220 / .08;
+  --ide-gradient-bg:
+    radial-gradient(circle at top left, rgb(var(--ide-glow-left)), transparent 28%),
+    radial-gradient(circle at top right, rgb(var(--ide-glow-right)), transparent 30%),
+    radial-gradient(circle at 48% 6%, rgb(var(--ide-glow-center)), transparent 34%),
+    radial-gradient(circle at 18% 86%, rgb(var(--ide-glow-lower)), transparent 34%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--ide-bg-start) var(--ide-shell-opacity), transparent),
+      color-mix(in srgb, var(--ide-bg-mid) var(--ide-shell-opacity), transparent) var(--ide-mid-stop),
+      color-mix(in srgb, var(--ide-bg-end) var(--ide-shell-opacity), transparent));
+  --ide-frame-bg: var(--ide-gradient-bg);
+  --ide-frame-backdrop-filter: blur(8px);
+  --document-paper: linear-gradient(150deg, #fff, #f8fafc);
+  --document-paper-border: #e1e6ec;
+  --document-code-ink: #536076;
+  --document-line-number: #8a97ae;
+  --msds-ink-secondary: #666;
+  --msds-ink-tertiary: #6d6d6d;
+  --msds-accent-ink: var(--brand-blue);
+  --msds-brand-on-fill: #fff;
+  --msds-danger-ink: var(--danger);
+  --msds-danger-on-fill: #fff;
+}
+
+/* themes/calculate.css */
+:where([data-ms-theme="calc"]) {
+  --brand-blue: #0077ff;
+  --brand-green: #2db47c;
+  --brand-purple: #6d47f5;
+  --foreground: #000;
+  --foreground-secondary: #4e5865;
+  --foreground-placeholder: #8d98aa;
+  --divider-weak: #ebeff6;
+  --divider-strong: #dfe5ef;
+  --border-line: #b3bfd3;
+  --success: var(--brand-green);
+  --danger: #e32020;
+  --msds-ink-secondary: var(--foreground-secondary);
+  --msds-ink-tertiary: #626d7c;
+}
+
+/* themes/chase.css */
+:where([data-ms-theme="chase"]) {
+  color-scheme: dark;
+  --brand-blue: #317af7;
+  --brand-green: #5ba854;
+  --brand-purple: #6a29ab;
+  --brand-tint: 20%;
+  --brand-tint-border: 40%;
+  --brand-tint-strong: 26%;
+  --foreground: #e6e6e6;
+  --foreground-secondary: #b3b3b3;
+  --foreground-placeholder: #808080;
+  --surface-1: #161616;
+  --surface-2: #1c1c1c;
+  --modal-backdrop: rgb(0 0 0 / 60%);
+  --divider-weak: rgb(255 255 255 / 10%);
+  --divider-strong: rgb(255 255 255 / 10%);
+  --border-line: rgb(255 255 255 / 10%);
+  --card-neutral-bg: rgb(255 255 255 / 3%);
+  --card-neutral-border: rgb(255 255 255 / 5%);
+  --card-neutral-press: rgb(255 255 255 / 5%);
+  --danger: #d94838;
+  --icon-outline-filter: invert(1);
+  --question-base: var(--surface-2);
+  --composer-gradient-stop: 60%;
+  --button-secondary-bg: color-mix(in srgb, var(--surface-2) 92%, white 3%);
+  --ide-bg-start: #17181d;
+  --ide-bg-mid: #101114;
+  --ide-bg-end: #0c0d10;
+  --ide-mid-stop: 44%;
+  --ide-glow-left: 155 96 170 / .06;
+  --ide-glow-right: 67 105 239 / .08;
+  --ide-glow-center: 20 184 166 / .03;
+  --ide-glow-lower: 67 105 239 / .05;
+  --document-paper: linear-gradient(150deg, #292b35, #1f2028);
+  --document-paper-border: #424658;
+  --document-code-ink: #c1cee5;
+  --document-line-number: #8892a8;
+  --msds-ink-secondary: var(--foreground-secondary);
+  --msds-ink-tertiary: #969696;
+}
+
+/* components/choice-block/styles.css */
+.msds-choice-block {
+  box-sizing: border-box;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--foreground);
+  font: 400 var(--font-size-control-sm) / 16px var(--font-sans);
+}
+
+.msds-choice-block--full-width { inline-size: 100%; }
+.msds-choice-block > legend { padding: 0; margin-block-end: 4px; }
+
+.msds-choice-block__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: light-dark(var(--divider-weak), var(--card-neutral-border));
+}
+
+.msds-choice-block__option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  min-block-size: 28px;
+  box-sizing: border-box;
+  padding: 4px 12px;
+  border-radius: 8px;
+  color: var(--foreground);
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.msds-choice-block--full-width .msds-choice-block__option { flex: 1 1 0; }
+
+.msds-choice-block__option > input[type="radio"] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  clip-path: inset(50%);
+}
+
+.msds-choice-block__option:has(> input:checked) {
+  background-color: var(--surface-1);
+  color: var(--brand-blue);
+  font-weight: var(--font-weight-medium);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 12%);
+}
+
+.msds-choice-block__option:hover:has(> input:enabled) {
+  background-color: var(--divider-strong);
+}
+
+.msds-choice-block__option:has(> input:focus-visible) {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 1px;
+}
+
+.msds-choice-block__option:has(> input:disabled) {
+  opacity: var(--button-disabled-opacity);
+  cursor: default;
+}
+
+@media (forced-colors: active) {
+  .msds-choice-block__option:has(> input:checked) { outline: 1px solid Highlight; outline-offset: -1px; }
+  .msds-choice-block__option:has(> input:focus-visible) { outline: 2px solid Highlight; outline-offset: 1px; }
+}
+
+</style>
+<style>
+:root {
+  --page-gutter: 36px;
+  --ink: var(--foreground);
+  --sub: var(--foreground-secondary);
+  --line: var(--divider-strong);
+  --lab-link: light-dark(color-mix(in srgb,var(--brand-blue) 78%,black),color-mix(in srgb,var(--brand-blue) 70%,white));
+  --lab-hover: var(--surface-2);
+  --brand-soft: var(--brand-fill);
+  --brand-outline: var(--brand-blue);
+  background: var(--ide-bg-start);
+  color: var(--ink);
+  font: 14px/1.6 var(--font-sans);
+}
+*{box-sizing:border-box}
+body{margin:0}
+.strategy-toolbar-band{position:sticky;top:0;z-index:24;background:color-mix(in srgb,var(--ide-bg-start) 95%,transparent);backdrop-filter:blur(8px)}
+.strategy-toolbar{max-width:1920px;min-height:56px;margin:0 auto;padding:8px var(--page-gutter);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px}
+.strategy-title{margin:0;font:700 16px/1.4 var(--font-mono)}
+.page-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.guide-toggle{display:inline-flex;align-items:center;min-height:32px;padding:4px 12px;border:1px solid var(--button-secondary-border);border-radius:var(--button-radius);background:var(--button-secondary-bg);color:var(--button-secondary-fg);font-size:12px;white-space:nowrap;text-decoration:none}
+.guide-toggle:hover,.guide-toggle[aria-current=page]{border-color:var(--brand-blue);color:var(--lab-link)}
+.guide-toggle:focus-visible,.faq-nav a:focus-visible,.faq-table-wrap:focus-visible{outline:2px solid var(--lab-link);outline-offset:2px}
+.docs-content{max-width:1240px;margin:28px auto 0;padding-bottom:24px}
+.faq-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:44px;align-items:start}
+.faq-nav{position:sticky;top:84px;max-height:calc(100dvh - 108px);overflow:auto;padding:8px 15px 8px 0;border-right:1px solid var(--line)}
+.faq-nav a{display:block;text-decoration:none;color:var(--sub);font-size:14px;line-height:1.7;padding:10px 12px;border-radius:7px;margin-bottom:4px}
+.faq-nav a:hover{background:var(--lab-hover);color:var(--ink)}
+.faq-nav a[aria-current=true]{background:var(--brand-soft);color:var(--lab-link);font-weight:600}
+.faq-body{max-width:880px;min-width:0}
+.faq-section{padding:24px 0 30px;border-bottom:1px solid var(--line);scroll-margin-top:84px}
+.faq-section:first-child{padding-top:10px}
+.faq-section h2{font-size:23px;line-height:1.5;margin:0 0 17px;letter-spacing:-.3px}
+.faq-section h3{font-size:17px;margin:22px 0 9px}
+.faq-section p,.faq-section li{font-size:16px;line-height:1.9;color:var(--foreground-secondary)}
+.faq-section p{margin:12px 0}.faq-section strong{color:var(--ink);font-weight:600}
+.faq-section ul,.faq-section ol{padding-left:24px}.faq-section li{margin:9px 0}
+.faq-section code{font:13px/1.6 Consolas,monospace;background:var(--surface-2);padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
+.faq-table-wrap{overflow:auto;margin:16px 0}
+.faq-section table{width:100%;border-collapse:collapse;min-width:580px;font-size:14px;line-height:1.8;color:var(--foreground-secondary)}
+.faq-section td,.faq-section th{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.faq-section th{font-weight:600;background:var(--surface-2);color:var(--ink)}
+.faq-callout{padding:13px 16px;border-left:3px solid var(--brand-outline);background:var(--surface-2)}
+.faq-section .faq-source{font-size:13px;color:var(--sub);line-height:1.8}
+.docs-content{padding-inline:var(--page-gutter)}
+.faq-section a{color:var(--lab-link);text-underline-offset:2px}
+.faq-section pre{padding:12px 16px;background:var(--surface-2);border:1px solid var(--line);border-radius:7px;overflow:auto}
+.faq-section pre code{padding:0;background:none}
+.workflow-table th:first-child{width:20%}
+@media(max-width:900px){
+  :root{--page-gutter:24px}
+  .faq-layout{grid-template-columns:218px minmax(0,1fr);gap:26px}
+}
+@media(max-width:700px){
+  :root{--page-gutter:16px}
+  .docs-content{margin-top:16px}
+  .faq-layout{grid-template-columns:minmax(0,1fr);gap:16px}
+  .faq-nav{position:static;max-height:none;padding:0 0 8px;border-right:0;border-bottom:1px solid var(--line)}
+  .faq-nav a{padding:6px 8px}
+  .faq-section h2{font-size:21px}
+}
+@media(max-width:375px){.faq-section{scroll-margin-top:110px}}
+</style>
+</head>
+<body>
+<header class="strategy-toolbar-band">
+  <div class="strategy-toolbar">
+    <h1 class="strategy-title">FSDP Turbo策略地图</h1>
+    <nav class="page-tools" aria-label="页面导航">
+      <a class="guide-toggle" href="01-策略地图.html">返回策略地图</a>
+      <a class="guide-toggle" href="策略地图文档.html" aria-current="page">文档</a>
+    </nav>
+  </div>
+</header>
+<main class="docs-content" id="docs-content" aria-label="策略地图文档">
+  <div class="faq-layout">
+    <nav class="faq-nav" aria-label="文档问题目录">
+      <a href="#training-workflow" aria-current="true">训练端到端怎么跑？</a>
+      <a href="#training-strategies">仓库提供哪些重计算和Swap策略？</a>
+      <a href="#activation-lifecycle">重计算和Swap怎么组合？</a>
+      <a href="#strategy-map">策略地图输入什么、交付什么？</a>
+      <a href="#pick-strategy">怎么选层、选模块，以及决定用Swap还是重计算？</a>
+      <a href="#swap-eligibility">FSDPTurbo里，给一个模块勾选Swap会搬哪些张量？</a>
+      <a href="#validation">一定要短跑训练吗？msmodeling能提供哪些证据？</a>
+      <a href="#activation-heatmap">用真实短跑数据给每个格子着色，可行吗？</a>
+      <a href="#candidate-preview">推荐候选应该怎么预览和采纳？</a>
+    </nav>
+    <div class="faq-body">
+      <article class="faq-section" id="training-workflow" tabindex="-1">
+        <h2>训练端到端怎么跑？</h2>
+        <p><strong>输入是模型与Tokenizer、训练数据、训练YAML和集群启动参数。</strong>以Qwen3.5-27B为例，用户在训练机用<code>torchrun</code>启动示例，框架按配置执行训练。输出是训练日志、按间隔保存的检查点，以及按需开启的性能采集和显存快照。</p>
+        <div class="faq-table-wrap" role="region" aria-label="FSDPTurbo训练流程与输入输出" tabindex="0">
+          <table class="workflow-table">
+            <thead><tr><th scope="col">步骤与入口</th><th scope="col">用户输入</th><th scope="col">工具交付</th><th scope="col">用户下一步</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">准备训练环境<br>训练机终端</th><td>确认节点、每节点卡数和配套软件版本。按安装指南准备驱动、CANN、PyTorch、TorchNPU等依赖，在仓库根目录执行<code>pip3 install -e .</code>。</td><td>可导入的FSDPTurbo和可用的NPU运行环境。</td><td>选用<code>examples/qwen3_5/</code>训练示例。</td></tr>
+              <tr><th scope="row">准备模型与数据<br>本地目录或HuggingFace Hub</th><td>准备HuggingFace格式模型权重、模型配置和Tokenizer，或填写模型ID。默认示例走多模态路径，读取本地JSON或JSONL中的<code>messages</code>和<code>images</code>。纯文本可用本地JSON、JSONL或Parquet，也可提供Hub数据集ID。</td><td>启动时加载权重和数据，并对样本做Tokenize。</td><td>将路径、列名和切分写入YAML。纯文本配置<code>data.is_multimodal: false</code>和<code>data.text_column</code>，文本微调可提供已拼接为单列的指令与回复。</td></tr>
+              <tr><th scope="row">填写训练配置<br><code>examples/qwen3_5/config.yaml</code></th><td><code>model</code>填模型与Tokenizer路径，<code>data</code>填数据、batch和序列长度，<code>optimizer</code>填学习率等参数，<code>run</code>填步数或轮数和梯度累积，<code>distributed</code>填并行度，<code>memory</code>填显存策略，<code>checkpoint</code>填保存路径与间隔。</td><td>启动时解析并校验YAML。<code>FSDPTurbo(config, model)</code>应用配置中的并行和显存策略。</td><td>核对卡数与并行度、模块路径和输出目录，再启动训练。</td></tr>
+              <tr><th scope="row">启动并观察训练<br><code>run.sh</code>→<code>torchrun</code>→<code>train.py</code></th><td>提交YAML和集群参数。多机时各节点使用相同的<code>MASTER_ADDR</code>和<code>MASTER_PORT</code>，各自填写<code>NODE_RANK</code>。</td><td>终端输出Loss、Grad Norm、步时和显存统计。达到保存间隔时，在<code>checkpoint.output_dir</code>下写入训练检查点。可选产物写入<code>run.profile.output_dir</code>和<code>run.memory_snapshot.save_path</code>指定的位置。</td><td>确认训练进入迭代。短跑期间若要得到检查点，把<code>checkpoint.save_steps</code>设在实际可运行的步数以内。</td></tr>
+              <tr><th scope="row">复验并继续训练<br>沿用同一示例入口</th><td>如需比较策略，使用相同模型、数据、batch、序列长度和并行配置，只改待比较项。续训时通过<code>checkpoint.resume_from_checkpoint</code>传入已保存的检查点目录。</td><td>两次短跑的实测日志与可选采集产物。续训入口可从检查点恢复模型及已保存的训练状态。</td><td>对比峰值显存、步时和Loss，确认可用后固化训练YAML和检查点。框架的保存入口产出训练检查点，HuggingFace模型导出需另行处理。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>示例启动命令</h3>
+        <p>在训练机的仓库根目录运行。先把模型和数据路径替换为训练机可访问的路径。示例YAML和启动脚本默认使用单机16卡，卡数变化时同步调整并行配置。</p>
+        <pre><code>cd examples/qwen3_5
+NNODES=1 GPUS_PER_NODE=16 CONFIG_FILE=config.yaml bash run.sh</code></pre>
+        <p>例如纯文本短跑可在原YAML中调整以下字段，其余并行和优化器配置沿用原示例。<code>run.sh</code>会切换到示例目录，相对数据和输出路径从该目录解析。</p>
+        <pre><code>data:
+  dataset_path: /path/to/train.jsonl
+  is_multimodal: false
+  text_column: text
+run:
+  max_steps: 20
+checkpoint:
+  output_dir: ./output/smoke
+  save_steps: 20</code></pre>
+        <p>已有PyTorch训练脚本也可按模型使用导读，通过<code>FSDPTurbo(config, model)</code>接入并行和显存策略，沿用项目自己的训练循环。仓库示例使用<code>BaseTrainer</code>处理数据、日志和检查点。</p>
+        <p class="faq-source"><a href="../../FSDPTurbo/docs/zh/training/install_guide.md">软件安装</a> · <a href="../../FSDPTurbo/docs/zh/training/quick_start_fsdpturbo.md">Qwen3.5快速入门</a> · <a href="../../FSDPTurbo/docs/zh/training/user_guide.md">模型使用导读</a> · <a href="../../FSDPTurbo/examples/qwen3_5/config.yaml">示例YAML</a> · <a href="../../FSDPTurbo/examples/qwen3_5/run.sh">启动脚本</a> · <a href="../../FSDPTurbo/examples/qwen3_5/train.py">训练入口</a> · <a href="../../FSDPTurbo/fsdp_turbo/training/dataloader.py">数据加载</a> · <a href="../../FSDPTurbo/fsdp_turbo/training/checkpoint.py">检查点实现</a></p>
+      </article>
+      <article class="faq-section" id="training-strategies" tabindex="-1">
+        <h2>仓库提供哪些重计算和Swap策略？</h2>
+        <p class="faq-callout"><strong>FSDPTurbo提供重计算和Swap的配置与执行能力。</strong>用户指定模块、保存对象和卸载约束，框架在训练中按配置执行。自动搜索最优层或模块、估算多Rank峰值并排序候选属于策略评估工作，训练入口只消费现成配置。</p>
+        <div class="faq-table-wrap" role="region" aria-label="重计算和Swap配置入口" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">能力</th><th scope="col">配置入口</th><th scope="col">生效对象</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">激活重计算</th><td><code>memory.recompute</code>和<code>memory.recompute_plan</code></td><td>匹配模块或方法，反向时重新执行所需计算。Decoder层、Attention、MLP／MoE和视觉Block等路径以模型实际结构和重放条件为准。</td></tr>
+              <tr><th scope="row">普通激活Swap</th><td><code>memory.swap_activation</code>、<code>memory.swap_activation_plan.apply_modules</code>和<code>memory.swap_backend</code></td><td>换出符合筛选条件的保存张量。默认使用本地锁页CPU内存，也可配置远端DRAM池。</td></tr>
+              <tr><th scope="row">Checkpoint边界输入交换</th><td><code>memory.recompute_plan.swap_inputs</code>和<code>memory.swap_plan</code></td><td>保存补算所需的输入，根据共享缓存预算卸载到主机，补算前取回。</td></tr>
+              <tr><th scope="row">算子输出重放</th><td><code>memory.op_replay_scopes</code>中的<code>cache_ops</code>，以及<code>memory.swap_plan</code></td><td>保存指定算子的前向输出，按缓存预算换出，重算时取回并复用。输入交换与算子重放共用设备侧容量和预取配置。</td></tr>
+              <tr><th scope="row">优化器状态Swap</th><td><code>optimizer.optimizer_type: AdamWSwap</code>，可用<code>optimizer.state_keys</code>选状态</td><td>交换优化器状态，例如<code>exp_avg</code>和<code>exp_avg_sq</code>。默认使用本地CPU内存，也可配置远端DRAM池。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="faq-source"><a href="../../FSDPTurbo/docs/zh/features/recompute.md">激活重计算</a> · <a href="../../FSDPTurbo/docs/zh/features/swap_activation.md">激活值交换</a> · <a href="../../FSDPTurbo/docs/zh/features/swap_optimizer.md">优化器状态交换</a> · <a href="../../FSDPTurbo/fsdp_turbo/fsdp_turbo.py">模型包装入口</a></p>
+      </article>
+      <article class="faq-section" id="activation-lifecycle" tabindex="-1">
+        <h2>重计算和Swap怎么组合？</h2>
+        <p>可以在一次训练里组合。比如丢弃Checkpoint内部的部分激活，反向时重新计算，同时把需要保留的输入换到主机，补算前取回。也可以把昂贵算子的前向输出放进共享缓存，重放到该算子时直接复用输出。</p>
+        <h3>边界输入为什么能Swap？</h3>
+        <div class="faq-callout">边界输入<code>x</code>→ Attention → 中间激活<code>a</code>→ MLP → 中间激活<code>m</code></div>
+        <p>在这段Checkpoint里，<code>x</code>是补算起点。内部激活<code>a</code>、<code>m</code>可从<code>x</code>重建。Swap把<code>x</code>的数值保留在主机，取回后即可补算。如果把产生<code>x</code>的上游计算也纳入Checkpoint，<code>x</code>便成为新范围的内部激活。</p>
+        <h3>组合时按保存对象核对</h3>
+        <ul>
+          <li>同层不同模块可以分别配置，例如重算Attention，交换MoE符合条件的保存张量。模块内也可组合重算与交换，需明确每项策略处理的对象。</li>
+          <li>对同一份激活的同一使用区间，在丢弃重算和保留换出之间选一种，显存收益只计算一次。</li>
+          <li>换出过程中设备源仍占显存，预取会让张量提前回到设备。检查补算前输入是否已取回，以及峰值是否移到其他阶段或Rank。</li>
+          <li>开启边界输入交换时，配置要避开父子Checkpoint嵌套。当前输入交换句柄适用于每张计算图执行一次反向。模块路径、共享存储和跨层状态需要按模型核对。</li>
+        </ul>
+        <p>FSDPTurbo与Megatron是不同的训练后端。先确定本次作业的后端，再查对应的模块粒度与配置入口。这里的YAML用于FSDPTurbo。</p>
+        <h3>配置示例</h3>
+        <p>将Qwen3.5示例的<code>memory</code>段调整为以下内容，语言模型各层执行重计算，并交换合格的Checkpoint边界输入。<code>capacity_mb: 0</code>表示张量每次写入共享缓存时换出。</p>
+        <pre><code>memory:
+  recompute: true
+  recompute_plan:
+    apply_modules:
+      - model.language_model.layers.{*}
+    swap_inputs: true
+    flatten_inputs: true
+  swap_plan:
+    capacity_mb: 0</code></pre>
+        <p class="faq-source"><a href="重计算与swap过程动画.html">重计算与Swap过程动画</a> · <a href="../../FSDPTurbo/docs/zh/features/recompute.md">边界输入、算子重放和组合约束</a></p>
+      </article>
+      <article class="faq-section" id="strategy-map" tabindex="-1">
+        <h2>策略地图输入什么、交付什么？</h2>
+        <p>策略地图用于训练前比较候选和安排复验。可直接使用内置合成案例，也可导入符合契约的结构化案例JSON。对比页可另导入和候选版本匹配的运行证据JSON。</p>
+        <div class="faq-table-wrap" role="region" aria-label="策略地图输入输出" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">入口</th><th scope="col">用户输入</th><th scope="col">页面交付</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">策略范围</th><td>内置案例或结构化案例JSON，包含后端、Rank预算、模块、驻留与任务及候选信息。也可以在画布自定义层、模块和策略范围。</td><td>候选范围、各Rank设备峰值与预算余量、主机峰值及首个超限点。</td></tr>
+              <tr><th scope="row">对比</th><td>候选方案及可选的匹配运行证据JSON。</td><td>预算可行性、预测步时、候选排序，以及有证据时的预测偏差。</td></tr>
+              <tr><th scope="row">导出</th><td>选中候选。</td><td>策略差异与验证计划、证据模板或完整分析。用户核对真实模型路径和框架版本后，再把选定策略写入训练YAML并按上面的流程复验。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="faq-callout">内置案例的数值来自合成事件。页面在本地回放结构化事件和比较候选。直接提交训练YAML或启动脚本生成事件、联动MCP和下发训练属于后续接入范围。</p>
+        <p class="faq-source"><a href="01-策略地图.html">策略地图</a> · <a href="1113-细粒度容量评估接入规划.md">细粒度容量评估接入规划</a></p>
+      </article>
+      <article class="faq-section" id="pick-strategy" tabindex="-1">
+        <h2>怎么选层、选模块，以及决定用Swap还是重计算？</h2>
+        <p>先找到显存余量最小的Rank和峰值时刻，追到当时仍驻留的激活、层号、模块和微批。优先处理能降低整步峰值的范围。算子实现、张量形状和调度相近的层可以成组评估。每换一次策略，都要重新检查峰值是否移到了反向或其他Rank。</p>
+        <ul>
+          <li><strong>重计算</strong>适合反向保存量大、补算便宜的区域。估算时计入仍须保存的Checkpoint输入、补算临时显存，以及额外通信和同步。</li>
+          <li><strong>Swap</strong>适合驻留久、补算贵、搬运能和计算重叠的张量。看换出能否在峰值前释放设备内存、取回能否在首次使用前完成，并核对主机内存和各Rank的带宽争用。</li>
+          <li><strong>保留</strong>适用于很快会用到、对关键峰值贡献小或处理代价高的激活。先筛掉超预算的方案，再按同等训练负载下的整步耗时或吞吐排序。</li>
+        </ul>
+        <p>Attention或MLP等模块名可以帮助定位候选。实际保存量和执行成本取决于融合算子、并行切分和调度。 <a href="https://arxiv.org/abs/2205.05198" target="_blank" rel="noopener noreferrer">选择性重计算研究</a> · <a href="https://www.usenix.org/conference/atc24/presentation/yuan" target="_blank" rel="noopener noreferrer">流水调度与激活卸载研究</a></p>
+      </article>
+      <article class="faq-section" id="swap-eligibility" tabindex="-1">
+        <h2>FSDPTurbo里，给一个模块勾选Swap会搬哪些张量？</h2>
+        <ul>
+          <li><code>swap_activation_plan.apply_modules</code>默认处理autograd保存、且数据指针与该模块<code>hidden_states</code>输入相同的合格张量。</li>
+          <li><code>recompute_plan.swap_inputs</code>交换Checkpoint边界输入。<code>op_replay_scopes.cache_ops</code>缓存指定算子的前向输出，共享缓存可将其换到主机，重算时取回并复用。</li>
+        </ul>
+        <p>比较策略前，还要确认执行路径支持正确重放。DeepSeek-V4.1的一个示例只对FFN开启重计算。其Attention有跨层共享状态，覆盖该区域需要确认前向状态的捕获和恢复。 <a href="../../FSDPTurbo/fsdp_turbo/memory/swap_activation/swap_activation.py">Swap实现</a> · <a href="../../FSDPTurbo/docs/zh/features/recompute.md">重计算与算子缓存</a> · <a href="../../FSDPTurbo/examples/deepseek_v41/config_A3.yaml">DeepSeek-V4.1示例</a></p>
+      </article>
+      <article class="faq-section" id="validation" tabindex="-1">
+        <h2>一定要短跑训练吗？msmodeling能提供哪些证据？</h2>
+        <p>可以先离线筛选。配置和源码能提供张量形状、分片和理论字节数。匹配的历史训练记录可以校准峰值和耗时。缺少匹配证据时，通常用一次具有代表性的训练短跑采集基线和时间线，多个候选共享这份校准，再挑胜出或接近预算边界的方案复验。</p>
+        <p>当前msmodeling的TensorCast面向推理。训练与推理的算子实现、形状、精度和设备匹配时，可参考它给出的前向算子耗时来估计部分补算成本。训练侧还需补齐autograd保存点、各Rank整步驻留、实际重放范围及通信、Swap搬运与预取等待。策略地图的内置案例用合成事件演示流程，具体作业的层号和收益需要用上述证据确认。 <a href="../../msmodeling/README.md">msmodeling能力说明</a></p>
+      </article>
+      <article class="faq-section" id="activation-heatmap" tabindex="-1">
+        <h2>用真实短跑数据给每个格子着色，可行吗？</h2>
+        <p><strong>可行，前提是能把峰值时仍驻留的激活追溯到具体张量。</strong>每格展示对应层的模块或张量角色在该Rank显存峰值时占了多少。格子越热，越值得检查。选择Swap或重计算时，再回放整步峰值能降低多少、会增加多少补算或搬运等待。策略变更后，峰值可能移到反向阶段或另一个Rank。 <a href="https://arxiv.org/abs/2205.05198" target="_blank" rel="noopener noreferrer">选择性重计算研究</a> · <a href="https://www.usenix.org/conference/atc24/presentation/yuan" target="_blank" rel="noopener noreferrer">流水调度与激活卸载研究</a></p>
+        <ul>
+          <li><strong>现有工具能定位峰值。</strong><code>run.memory_snapshot</code>记录指定Rank和采集窗口的分配器历史，离线工具可列出活动块和分配栈。<code>run.profile</code>补充算子时序、形状和调用栈。精确着色还需要关联存储标识、微批、模块路径、张量角色和驻留区间，并对共享存储去重。 <a href="../../FSDPTurbo/docs/zh/features/memory_snapshot.md">显存快照</a> · <a href="../../FSDPTurbo/docs/zh/tools/profiling.md">性能采集</a></li>
+          <li><strong>三列张量格需要明确归属。</strong>Norm、Attention和前馈按模块实例汇总。边界输入、Attention缓存和前馈缓存分别追溯到实际的Checkpoint边界张量或<code>cache_ops</code>输出。普通Swap还要核对有多少激活满足默认的<code>hidden_states</code>匹配条件。缺少归属证据的格子留空。 <a href="../../FSDPTurbo/fsdp_turbo/memory/swap_activation/swap_activation.py">普通Swap实现</a> · <a href="../../FSDPTurbo/docs/zh/features/recompute.md">边界输入与算子缓存</a></li>
+          <li><strong>匹配的历史记录可以复用。</strong>模型、算子实现、并行配置和负载相符，且记录覆盖关键Rank与峰值窗口，就可以复用。只有步时和峰值汇总的记录可用于校准全局指标。当前页面的导入评估需要全保留基线，已有训练若启用了策略，其记录应以当时的策略作为参照。</li>
+        </ul>
+        <p><code>assess_training_strategy</code>可用结构化驻留事件回放候选。从原始快照和性能时间线自动生成这些事件，还需要采集与归因适配。 <a href="../../mindspeed-config-mcp/packages/contracts/training-capacity-case-v1.schema.json">事件输入契约</a> · <a href="../../mindspeed-config-mcp/apps/mcp-server/src/server.js">评估工具定义</a></p>
+      </article>
+      <article class="faq-section" id="candidate-preview" tabindex="-1">
+        <h2>推荐候选应该怎么预览和采纳？</h2>
+        <p>“激活热力”可开关画布的格子底色。热力来自各Rank全保留基线峰值时的模块激活驻留量，按该Rank的峰值与设备预算比值加权。悬停格子可查看驻留证据，线段仍显示策略。选择重计算或Swap时，还要比较补算和搬运代价。</p>
+        <p>在画布上方点击候选，画布用颜色标出候选范围。点击工具栏中的“对比”可比较三套推荐及已配置的自定义方案。“？”可查看峰值驻留张量、模块路径和代价，也可以点击“采纳此方案”把范围填入“自定义”草稿。推荐标签标出满足预算和适用比较目标、且步时最短的有据候选。扩大处理范围可以继续省显存，也可能增加补算、搬运等待和主机内存占用。</p>
+      </article>
+    </div>
+  </div>
+</main>
+<script>
+const faqNav = document.querySelector('.faq-nav');
+const faqLinks = [...faqNav.querySelectorAll('a')];
+const faqSections = [...document.querySelectorAll('.faq-section')];
+
+function setFaqCurrent(id) {
+  for (const link of faqLinks) {
+    link.setAttribute('aria-current', String(link.hash === '#' + id));
+  }
+}
+
+function updateFaqCurrent() {
+  const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+  const current = atBottom
+    ? faqSections.at(-1)
+    : faqSections.findLast(section => section.getBoundingClientRect().top <= 150) || faqSections[0];
+  setFaqCurrent(current.id);
+}
+
+faqNav.addEventListener('click', event => {
+  const link = event.target.closest('a');
+  if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const section = document.getElementById(link.hash.slice(1));
+  section.focus({preventScroll: true});
+  setFaqCurrent(section.id);
+});
+window.addEventListener('scroll', updateFaqCurrent, {passive: true});
+window.addEventListener('hashchange', updateFaqCurrent);
+updateFaqCurrent();
+</script>
+</body>
+</html>
