@@ -427,7 +427,18 @@ main{padding:16px var(--page-gutter) 24px}
       <p>当前msmodeling的TensorCast面向推理。训练与推理的算子实现、形状、精度和设备匹配时，可参考它给出的前向算子耗时来估计部分补算成本。训练侧还需补齐autograd保存点、各Rank整步驻留、实际重放范围及通信、Swap搬运与预取等待。策略地图的内置案例用合成事件演示流程，具体作业的层号和收益需要用上述证据确认。 <a href="../../msmodeling/README.md">msmodeling能力说明</a></p>
     </section>
     <section>
+      <h3>用真实短跑数据给每个格子着色，可行吗？</h3>
+      <p><strong>可行，前提是能把峰值时仍驻留的激活追溯到具体张量。</strong>每格展示对应层的模块或张量角色在该Rank显存峰值时占了多少。格子越热，越值得检查。选择Swap或重计算时，再回放整步峰值能降低多少、会增加多少补算或搬运等待。策略变更后，峰值可能移到反向阶段或另一个Rank。 <a href="https://arxiv.org/abs/2205.05198" target="_blank" rel="noopener noreferrer">选择性重计算研究</a> · <a href="https://www.usenix.org/conference/atc24/presentation/yuan" target="_blank" rel="noopener noreferrer">流水调度与激活卸载研究</a></p>
+      <ul>
+        <li><strong>现有工具能定位峰值。</strong><code>run.memory_snapshot</code>记录指定Rank和采集窗口的分配器历史，离线工具可列出活动块和分配栈。<code>run.profile</code>补充算子时序、形状和调用栈。精确着色还需要关联存储标识、微批、模块路径、张量角色和驻留区间，并对共享存储去重。 <a href="../../FSDPTurbo/docs/zh/features/memory_snapshot.md">显存快照</a> · <a href="../../FSDPTurbo/docs/zh/tools/profiling.md">性能采集</a></li>
+        <li><strong>三列张量格需要明确归属。</strong>Norm、Attention和前馈按模块实例汇总。边界输入、Attention缓存和前馈缓存分别追溯到实际的Checkpoint边界张量或<code>cache_ops</code>输出。普通Swap还要核对有多少激活满足默认的<code>hidden_states</code>匹配条件。缺少归属证据的格子留空。 <a href="../../FSDPTurbo/fsdp_turbo/memory/swap_activation/swap_activation.py">普通Swap实现</a> · <a href="../../FSDPTurbo/docs/zh/features/recompute.md">边界输入与算子缓存</a></li>
+        <li><strong>匹配的历史记录可以复用。</strong>模型、算子实现、并行配置和负载相符，且记录覆盖关键Rank与峰值窗口，就可以复用。只有步时和峰值汇总的记录可用于校准全局指标。当前页面的导入评估需要全保留基线，已有训练若启用了策略，其记录应以当时的策略作为参照。</li>
+      </ul>
+      <p><code>assess_training_strategy</code>可用结构化驻留事件回放候选。从原始快照和性能时间线自动生成这些事件，还需要采集与归因适配。 <a href="../../mindspeed-config-mcp/packages/contracts/training-capacity-case-v1.schema.json">事件输入契约</a> · <a href="../../mindspeed-config-mcp/apps/mcp-server/src/server.js">评估工具定义</a></p>
+    </section>
+    <section>
       <h3>推荐候选应该怎么预览和采纳？</h3>
+      <p>“激活热力”可开关画布的格子底色。热力来自各Rank全保留基线峰值时的模块激活驻留量，按该Rank的峰值与设备预算比值加权。悬停格子可查看驻留证据，线段仍显示策略。选择重计算或Swap时，还要比较补算和搬运代价。</p>
       <p>在画布上方点击候选，画布用颜色标出候选范围。点击工具栏中的“对比”可比较三套推荐及已配置的自定义方案。“？”可查看峰值驻留张量、模块路径和代价，也可以点击“采纳此方案”把范围填入“自定义”草稿。推荐标签标出满足预算和适用比较目标、且步时最短的有据候选。扩大处理范围可以继续省显存，也可能增加补算、搬运等待和主机内存占用。</p>
     </section>
   </div>
@@ -452,20 +463,35 @@ function fineFixtureModules(){
 }
 const fineFixtureRuntimeGiB=51;
 const fineFixtureRuntimeSource=`synthetic:${fineFixtureRuntimeGiB}GiB-combined-baseline`;
-const fineFixtureVersion='synthetic-profile-v4';
-const fineFixtureModuleDefaults={activationGiB:.8125,recomputeMs:1.8,swapMs:.8,copyDuration:3,prefetchLead:4};
+const fineFixtureVersion='synthetic-profile-v6';
+const fineFixtureModuleDefaults={activationGiB:.8125,recomputeMs:1.8,swapMs:.8,copyDuration:2,prefetchLead:4,swapInputFraction:.65};
 const fineFixtureAttentionDefaults={...fineFixtureModuleDefaults,activationGiB:.5};
 const fineFixtureNormDefaults={...fineFixtureModuleDefaults,activationGiB:.0625,recomputeMs:.3,swapMs:.125};
+const fineFixtureLayerScales=[
+ [.66,.92],[.89,.46],[.47,.58],[.38,.39],[.55,.68],[.94,.91],
+ [1,1],[1,1],[1,1],[1,1],[1,1],[1,1],
+ [.82,.39],[.46,.55],[.64,.98],[.95,.83],[.51,.67],[.69,.44],
+ [.63,.48],[.38,.36],[.91,.71],[.56,.88],[.87,.57],[.42,.65]
+];
+const fineFixtureBoundaryGiB=.075,fineFixtureCacheFraction=.25;
 const fineFixtureHotspots={
- 'L6.attention':{activationGiB:1.25,recomputeMs:.25,swapMs:2.75,copyDuration:2,prefetchLead:2},
- 'L7.moe':{activationGiB:1.75,recomputeMs:2.8,swapMs:.25,copyDuration:2,prefetchLead:1},
- 'L9.attention':{activationGiB:1.5625,recomputeMs:.3,swapMs:2.6,copyDuration:2,prefetchLead:2},
- 'L10.moe':{activationGiB:1.4375,recomputeMs:2.5,swapMs:.3,copyDuration:2,prefetchLead:1}
+ 'L6.attention':{activationGiB:1.25,recomputeMs:.25,swapMs:2.15,copyDuration:1.25,prefetchLead:.5,swapInputFraction:.82},
+ 'L6.moe':{activationGiB:1.25,swapMs:.53,prefetchLead:1,swapInputFraction:.92},
+ 'L7.attention':{activationGiB:1.3125,recomputeMs:.34,swapMs:1.9,copyDuration:1.25,prefetchLead:.5,swapInputFraction:.82},
+ 'L7.moe':{activationGiB:1.75,recomputeMs:2.8,swapMs:.25,copyDuration:2,prefetchLead:1,swapInputFraction:.94},
+ 'L8.moe':{activationGiB:1.625,recomputeMs:2.15,swapMs:.4,copyDuration:1,prefetchLead:.5,swapInputFraction:.9},
+ 'L9.attention':{activationGiB:1.5625,recomputeMs:.3,swapMs:2.1,copyDuration:1.25,prefetchLead:.5,swapInputFraction:.82},
+ 'L9.moe':{activationGiB:1.25,swapMs:.53,prefetchLead:1,swapInputFraction:.92},
+ 'L10.attention':{activationGiB:1.25,recomputeMs:.4,swapMs:1.95,copyDuration:1.25,prefetchLead:.5,swapInputFraction:.82},
+ 'L10.moe':{activationGiB:1.4375,recomputeMs:2.5,swapMs:.3,copyDuration:2,prefetchLead:1,swapInputFraction:.94},
+ 'L11.moe':{activationGiB:1.8125,recomputeMs:2.2,swapMs:.34,copyDuration:1,prefetchLead:.5,swapInputFraction:.92}
 };
 function fineFixtureModuleProfile(module){
- if(Object.hasOwn(fineFixtureHotspots,module.id))return fineFixtureHotspots[module.id];
- if(module.type==='attention')return fineFixtureAttentionDefaults;
- return module.type.endsWith('layernorm')?fineFixtureNormDefaults:fineFixtureModuleDefaults;
+ if(Object.hasOwn(fineFixtureHotspots,module.id))return {...fineFixtureModuleDefaults,...fineFixtureHotspots[module.id]};
+ if(module.type.endsWith('layernorm'))return fineFixtureNormDefaults;
+ const attention=module.type==='attention',profile=attention?fineFixtureAttentionDefaults:fineFixtureModuleDefaults;
+ const scale=fineFixtureLayerScales[module.layer][attention?0:1];
+ return {...profile,activationGiB:profile.activationGiB*scale};
 }
 function fineFixtureCost(module,policy){
  const {recomputeMs,swapMs}=fineFixtureModuleProfile(module);
@@ -482,7 +508,7 @@ function fineFixtureRecomputeEvents(emit,module,microbatch,start,backward,bytes,
  };
  if(whole){
   if(module.type==='input_layernorm'){
-   const boundary={...module,id:'L'+module.layer+'.x'},size=.075*P;
+   const boundary={...module,id:'L'+module.layer+'.x'},size=fineFixtureBoundaryGiB*P;
    if(checkpoint.swapInputs)swap(boundary.id,size,'checkpoint-input');
    else emit(boundary,microbatch,'boundary',start,backward+1,size,'device','checkpoint-input');
   }
@@ -491,7 +517,7 @@ function fineFixtureRecomputeEvents(emit,module,microbatch,start,backward,bytes,
  }else{
   emit(module,microbatch,'boundary',start,backward+1,bytes*.15);
  }
- const cachedBytes=output?bytes*.25:0,internalBytes=bytes-cachedBytes;
+ const cachedBytes=output?bytes*fineFixtureCacheFraction:0,internalBytes=bytes-cachedBytes;
  if(output)swap('L'+module.layer+'.'+output.slot,cachedBytes,'op-replay-output');
  emit(module,microbatch,'forward-temp',start,start+1,internalBytes);
  emit(module,microbatch,'replay',backward-1,backward+1,internalBytes);
@@ -516,10 +542,10 @@ function fineFixtureCandidate(definition,modules,ranks,checkpoint=null){
  });
  for(const module of modules)for(const microbatch of [0,1]){
   const ordinal=module.layer%3,start=ordinal*2+microbatch,backward=92-ordinal*2-microbatch;
-  const {activationGiB,copyDuration,prefetchLead}=fineFixtureModuleProfile(module);
+  const {activationGiB,copyDuration,prefetchLead,swapInputFraction}=fineFixtureModuleProfile(module);
   const activationBytes=activationGiB*P;
-  const emit=(object,microbatch,event,start,end,bytes,space='device',kind='activation')=>{
-   const objectId=object.id+':'+microbatch;
+  const emit=(object,microbatch,event,start,end,bytes,space='device',kind='activation',tensorId=object.id)=>{
+   const objectId=tensorId+':'+microbatch;
    events.push({id:objectId+':'+event,object_id:objectId,storage_id:objectId+':'+space,module_id:object.id,
     rank:object.rank,microbatch,stage:object.rank,space,kind,start_ms:start*timeScale,end_ms:end*timeScale,bytes,
     source_ref:'docs/strategy-capacity-model.md#synthetic-workload'});
@@ -527,12 +553,21 @@ function fineFixtureCandidate(definition,modules,ranks,checkpoint=null){
   const policy=assignments.get(module.id);
   if(policy==='recompute'){
    fineFixtureRecomputeEvents(emit,module,microbatch,start,backward,activationBytes,checkpoint);
-  }else if(policy==='swap'){
-   emit(module,microbatch,'copy-source',start,start+copyDuration,activationBytes);
-   emit(module,microbatch,'host',start+1,backward,activationBytes,'host');
-   emit(module,microbatch,'prefetch',backward-prefetchLead,backward+1,activationBytes);
   }else{
-   emit(module,microbatch,'retained',start,backward+1,activationBytes);
+   const attention=module.type==='attention',feedforward=['dense','mlp','moe'].includes(module.type);
+   const lastUse=backward+.5;
+   const retained=(size,kind,tensorId)=>emit(module,microbatch,'retained',start,lastUse,size,'device',kind,tensorId);
+   const boundary=attention?fineFixtureBoundaryGiB*P:0,cache=attention||feedforward?activationBytes*fineFixtureCacheFraction:0;
+   const layer='L'+module.layer;
+   if(boundary)retained(boundary,'saved-layer-input',layer+'.x');
+   if(cache)retained(cache,attention?'saved-attention-output':'saved-feedforward-output',layer+(attention?'.a':'.m'));
+   const localBytes=activationBytes-boundary-cache,inputBytes=localBytes*swapInputFraction,inputId=module.id+'.hidden_states';
+   retained(localBytes-inputBytes);
+   if(policy==='swap'){
+    emit(module,microbatch,'copy-source',start,start+copyDuration,inputBytes,'device','saved-activation',inputId);
+    emit(module,microbatch,'host',start+1,backward,inputBytes,'host','saved-activation',inputId);
+    emit(module,microbatch,'prefetch',backward-prefetchLead,lastUse,inputBytes,'device','saved-activation',inputId);
+   }else retained(inputBytes,'saved-activation',inputId);
   }
  }
  return {...definition,revision:1,events,tasks:[
@@ -611,7 +646,24 @@ var I=e=>String(e??``).replace(/[&<>"']/g,e=>({"&":`&amp;`,"<":`&lt;`,">":`&gt;`
 .fine-segment-hit{fill:transparent}
 .fine-module-pick:hover .fine-segment-hit,.fine-module-pick:focus-visible .fine-segment-hit{fill:var(--brand-fill)}
 .fine-module-pick:focus-visible .fine-segment-hit{stroke:var(--blue)}
-.fine-segment{stroke:currentColor;stroke-width:4;stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
+.fine-segment,.fine-segment-outline{stroke-linecap:round;vector-effect:non-scaling-stroke;pointer-events:none}
+.fine-segment{stroke:currentColor;stroke-width:4}
+.fine-segment-outline{display:none;stroke:var(--ide-bg-start);stroke-width:8}
+.iso-scope-panel[data-activation-map=on] .fine-module-pick:is([data-assigned-policy=recompute],[data-assigned-policy=swap],[data-assigned-policy=mixed],[data-recommend-policy=recompute],[data-recommend-policy=swap],[data-recommend-policy=mixed]) .fine-segment-outline{display:inline}
+.iso-scope-panel{--heat-blue:#367ae8;--heat-yellow:#fadd28;--heat-orange:#ff8a30;--heat-red:#ee473e;--heat-opacity:.1}
+.fine-heat-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.fine-heat-toggle{display:inline-flex;align-items:center;gap:7px;padding:4px 8px}
+.fine-heat-toggle[aria-checked=true]{border-color:var(--brand-blue);background:var(--brand-fill);color:var(--ink)}
+.fine-heat-scale{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.fine-heat-scale i{width:64px;height:8px;background:linear-gradient(90deg in srgb,var(--heat-blue),var(--heat-yellow) var(--heat-yellow-stop),var(--heat-orange) var(--heat-orange-stop),var(--heat-red));opacity:var(--heat-opacity)}
+.fine-activation-cell{fill:color-mix(in srgb,var(--heat-from),var(--heat-to) var(--heat-strength));opacity:var(--heat-opacity);shape-rendering:crispEdges;pointer-events:none}
+.fine-activation-cell[data-heat-range="0"]{--heat-from:var(--heat-blue);--heat-to:var(--heat-yellow)}
+.fine-activation-cell[data-heat-range="1"]{--heat-from:var(--heat-yellow);--heat-to:var(--heat-orange)}
+.fine-activation-cell[data-heat-range="2"]{--heat-from:var(--heat-orange);--heat-to:var(--heat-red)}
+.fine-activation-cell[data-heat-slot]{pointer-events:visiblePainted}
+.iso-scope-panel[data-activation-map=off] .fine-activation-cell{display:none}
+.iso-scope-panel[data-activation-map=off] .fine-heat-scale{visibility:hidden}
+.iso-scope-panel[data-activation-map=on] .fine-module-pick:not([data-selected=true]):not([data-recommend-policy]) .fine-segment{opacity:.65}
 .fine-layer-open{cursor:pointer;outline:none}
 .fine-layer-open rect{fill:transparent}
 .fine-layer-open:hover rect,.fine-layer-open:focus-visible rect,.fine-layer-open[aria-expanded=true] rect{fill:var(--brand-fill)}
@@ -619,23 +671,34 @@ var I=e=>String(e??``).replace(/[&<>"']/g,e=>({"&":`&amp;`,"<":`&lt;`,">":`&gt;`
 .fine-layer-open text{fill:var(--brand-ink)}
 .fine-layer-open[data-whole=true] text{fill:var(--policy-recompute);font-weight:600}
 .fine-module-pick[data-checkpoint-covered=true]{cursor:default}
+.fine-tensor-open{cursor:pointer;outline:none}
+.fine-tensor-hit{fill:transparent}
+.fine-tensor-open:hover .fine-tensor-hit,.fine-tensor-open:focus-visible .fine-tensor-hit{fill:var(--brand-fill)}
+.fine-tensor-open:focus-visible .fine-tensor-hit{stroke:var(--blue)}
 .fine-tensor-marker{fill:var(--policy-swap)}
-.fine-layer-detail{background:var(--button-secondary-bg);border:1px solid var(--line);border-radius:var(--radius);padding:var(--space-3) 40px;margin:4px 0 var(--space-2);position:sticky;left:0}
-.fine-layer-detail-head{display:flex;align-items:start;justify-content:space-between;gap:var(--space-2);padding-block-end:var(--space-2)}
-.fine-layer-detail-head h3{font-size:var(--font-size-title-sm);margin:0}
+.iso-scope-panel[data-activation-map=on] .fine-tensor-marker{stroke:var(--ide-bg-start);stroke-width:4;paint-order:stroke fill;vector-effect:non-scaling-stroke}
+.fine-layer-detail{border-radius:var(--radius);box-shadow:inset 0 0 0 1px var(--line);padding-block:var(--space-3);margin:4px 0 var(--space-2)}
+.fine-layer-detail-head{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);position:sticky;left:0;width:var(--fine-detail-viewport,100%);padding:0 var(--space-3) var(--space-2)}
+#fine-layer-detail-title{font-size:14px;margin:0}
 .fine-layer-close{background:transparent;border-color:transparent}
 .fine-layer-close:hover:not(:disabled){background:var(--brand-fill);border-color:transparent}
-.fine-layer-detail-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:var(--space-2);padding-block:var(--space-2);border-block-start:1px solid var(--divider-weak);overflow-wrap:anywhere}
-.fine-layer-detail p{font-size:var(--font-size-body-md);margin:var(--space-2) 0 0;color:var(--muted)}
+.fine-layer-detail-options{display:grid;grid-template-columns:repeat(var(--fine-detail-columns),minmax(0,1fr));margin-inline:var(--fine-detail-left) var(--fine-detail-right)}
+.fine-layer-detail-row{display:grid;justify-items:start;align-content:start;gap:var(--space-1);padding-inline-end:var(--space-1);text-align:start;overflow-wrap:anywhere}
+.fine-layer-detail-copy{display:grid;gap:2px}
+.fine-layer-detail p{font-size:var(--font-size-body-md);margin:var(--space-2) var(--space-3) 0;color:var(--muted)}
 .fine-layer-action{display:grid;place-items:center;min-height:24px;padding:0;border:0;background:transparent}
+#fine-layer-detail-title .fine-layer-action{display:flex;gap:var(--space-2);font-size:inherit;font-weight:inherit}
 .fine-layer-switch{display:flex;align-items:center;flex:none;box-sizing:border-box;width:30px;height:16px;padding:2px;border-radius:999px;background:var(--map-edge)}
 .fine-layer-switch::before{content:'';width:12px;height:12px;border-radius:50%;background:white}
 .fine-layer-action[aria-checked=true] .fine-layer-switch{justify-content:flex-end;background:var(--policy-swap)}
 .fine-layer-action[data-checkpoint-action=whole][aria-checked=true] .fine-layer-switch{background:var(--policy-recompute)}
-.fine-layer-detail-row small{margin-inline-start:var(--space-1);font-size:var(--font-size-label-sm);color:var(--muted)}
+.fine-layer-detail-row small{font-size:var(--font-size-label-sm);color:var(--muted)}
 .iso-scope-panel{background:transparent;border:0;border-radius:0;padding:0;box-shadow:none}.iso-scope-panel .iso-viewport{background:transparent;border-radius:0;margin:0}.iso-scope-panel .iso-model{background:transparent}
 .fine-range-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.fine-range-choice{display:flex;align-items:center;gap:7px;text-align:left;padding:10px 8px;font-size:12px;line-height:1.5;min-width:0}.fine-range-choice>span:nth-child(2){flex:1}.fine-range-choice small{font-size:12px;font-variant-numeric:tabular-nums}.fine-policy-swatch{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none;background:var(--range-ink)}.fine-policy-swatch,.fine-range-choice{--range-ink:var(--hybrid-recompute)}.fine-policy-swatch[data-policy=swap],.fine-range-choice[data-policy-range=swap]{--range-ink:var(--hybrid-swap)}.fine-range-choice[aria-pressed=true]{border-color:var(--range-ink);background:color-mix(in srgb,var(--range-ink) var(--brand-tint),transparent);color:var(--ink)}
-.iso-policy-legend{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:8px;font-size:12px;color:var(--muted);white-space:nowrap}.iso-policy-legend>span{display:flex;align-items:center;gap:6px}.iso-policy-legend .fine-policy-swatch{width:9px;height:9px}
+.iso-policy-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px;font-size:12px;color:var(--muted)}
+.iso-policy-stats{display:flex;align-items:center;gap:12px;margin-inline-start:auto;white-space:nowrap}
+.iso-policy-stats>span{display:flex;align-items:center;gap:6px}
+.iso-policy-legend .fine-policy-swatch{width:9px;height:9px}
 .iso-scope-panel:not([data-policy-mode=hybrid]) .iso-policy-legend .fine-policy-swatch{--range-ink:var(--blue)}
 
 :host{container-type:inline-size;container-name:strategy-layout}
@@ -936,12 +999,13 @@ function fineCheckpointPlan(d=fineState(),rules=fineDraftRules(d)){
  const covered=new Set(checkpoints.map(module=>module.id));
  const boundaryPaths=[...whole].sort((a,b)=>a-b).map(fineCheckpointLayerPath).concat(checkpoints.map(module=>module.path));
  const swapInputs=boundaryPaths.length>0&&d.checkpoint.swapInputs;
- const eligible=new Map(),outputs=new Map();
+ const cacheTargets=new Map(),eligible=new Map(),outputs=new Map();
  if(enabled)for(const module of B.modules){
-  if(!whole.has(module.layer)&&!covered.has(module.id))continue;
   const slot=Object.keys(fineCheckpointTypes).find(key=>fineCheckpointTypes[key].includes(module.type));
   if(!slot)continue;
   const entry={module,slot,op:fineCheckpointOp(slot,module.type)},key=module.layer+':'+slot;
+  cacheTargets.set(key,entry);
+  if(!whole.has(module.layer)&&!covered.has(module.id))continue;
   eligible.set(key,entry);
   if(d.checkpoint.outputs.includes(key))outputs.set(module.id,entry);
  }
@@ -951,7 +1015,7 @@ function fineCheckpointPlan(d=fineState(),rules=fineDraftRules(d)){
   ...(outputs.size?{op_replay_scopes:[...outputs.values()].map(({module,op})=>({apply_modules:[module.path],cache_ops:[op]}))}:{}),
   ...(swapInputs||outputs.size?{swap_plan:{capacity_mb:0}}:{})
  }:null;
- return {enabled,whole,checkpoints,covered,boundaryPaths,swapInputs,eligible,outputs,memory};
+ return {enabled,whole,checkpoints,covered,boundaryPaths,swapInputs,cacheTargets,eligible,outputs,memory};
 }
 function fineCompiledDraft(d=fineState()){
  const rules=fineDraftRules(d),plan=fineCheckpointPlan(d,rules);
@@ -1080,30 +1144,34 @@ function fineLayerBoundaries(plan,layer){
  return plan.whole.has(layer)?['层输入 x']:plan.checkpoints.filter(module=>module.layer===layer).map(module=>fineTypeName(module.type)+' 输入');
 }
 const fineCloseIcon='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
-function renderFineLayerRow(action,name,note,checked,{slot,disabled=false}={}){
- return `<div class="fine-layer-detail-row">
-  <button type="button" class="fine-layer-action" role="switch" aria-checked="${checked}" aria-label="${I(name)}" data-checkpoint-action="${action}"${slot?` data-cache-slot="${slot}"`:''}${disabled?' disabled':''}><span class="fine-layer-switch" aria-hidden="true"></span></button>
-  <div><span>${I(name)}</span> <small>${I(note)}</small></div>
+function renderFineLayerSwitch(action,name,checked,{slot,disabled=false,showLabel=false}={}){
+ return `<button type="button" class="fine-layer-action" role="switch" aria-checked="${checked}" aria-label="${I(name)}" data-checkpoint-action="${action}"${slot?` data-checkpoint-slot="${slot}"`:''}${disabled?' disabled':''}><span class="fine-layer-switch" aria-hidden="true"></span>${showLabel?`<span>${I(name)}</span>`:''}</button>`;
+}
+function renderFineLayerRow(action,name,note,checked,slot,column,disabled=false){
+ return `<div class="fine-layer-detail-row" style="grid-column:${column}">
+  ${renderFineLayerSwitch(action,name,checked,{slot,disabled})}
+  <div class="fine-layer-detail-copy"><span>${I(name)}</span><small>${I(note)}</small></div>
  </div>`;
 }
-function renderFineLayerDetail(d){
- if(!fineCustomOpen||fineDetailLayer===null)return '';
+function renderFineLayerDetail(d,drawing){
+ if(!drawing.detail)return '';
  const layer=fineDetailLayer,plan=fineCheckpointPlan(d),whole=plan.whole.has(layer);
- const section=`<section id="fine-layer-detail-panel" class="fine-layer-detail" data-detail-layer="${layer}" aria-labelledby="fine-layer-detail-title">`;
- const head=`<div class="fine-layer-detail-head"><h3 id="fine-layer-detail-title" tabindex="-1">L${layer} · Checkpoint 与 Swap</h3><button type="button" class="fine-layer-close" data-checkpoint-action="close" aria-label="关闭层详情">${fineCloseIcon}</button></div>`;
+ const {left,right,count,slots}=drawing.detail;
+ const section=`<section id="fine-layer-detail-panel" class="fine-layer-detail" data-detail-layer="${layer}" aria-labelledby="fine-layer-detail-title" style="width:${drawing.width}px;--fine-detail-left:${left}px;--fine-detail-right:${right}px;--fine-detail-columns:${count}">`;
+ const title=plan.enabled?renderFineLayerSwitch('whole','L'+layer+' · 整层重算',whole,{showLabel:true}):'L'+layer+' · Checkpoint 与 Swap';
+ const head=`<div class="fine-layer-detail-head"><h3 id="fine-layer-detail-title" tabindex="-1">${title}</h3><button type="button" class="fine-layer-close" data-checkpoint-action="close" aria-label="关闭层详情">${fineCloseIcon}</button></div>`;
  if(!plan.enabled)return `${section}${head}<p>此案例的层详情使用 FSDPTurbo 的 checkpoint 与算子缓存配置。</p></section>`;
  const boundaries=fineLayerBoundaries(plan,layer);
- const checkpointNote=whole?'整层覆盖 · '+fineCheckpointLayerPath(layer):boundaries.length?'子模块 checkpoint':'本层尚未配置 checkpoint';
- const inputNote=boundaries.length?`${boundaries.join('、')} · 作用于当前计划的 ${plan.boundaryPaths.length} 个 checkpoint 边界。`:'先开启整层重算，或在本层选一个子模块重算。';
+ const inputNote=plan.swapInputs?`作用于计划内 ${plan.boundaryPaths.length} 个边界`:'换出计划内的边界输入';
  const outputs=[['a','Attention 缓存 a'],['m','前馈缓存 m']].map(([slot,label])=>{
-  const entry=plan.eligible.get(layer+':'+slot),selected=Boolean(entry&&plan.outputs.has(entry.module.id));
-  const note=entry?'示例算子 '+entry.op:'需由整层或对应模块的 checkpoint 覆盖';
-  return renderFineLayerRow('cache',label+' · Swap',note,selected,{slot,disabled:!entry});
+  const entry=plan.cacheTargets.get(layer+':'+slot),selected=Boolean(entry&&plan.outputs.has(entry.module.id));
+  return renderFineLayerRow('cache',label+' · Swap',entry?'换出缓存供重算复用':'本层无对应缓存',selected,slot,slots[slot],!entry);
  }).join('');
  return `${section}${head}
- ${renderFineLayerRow('whole','整层重算',checkpointNote,whole)}
- ${renderFineLayerRow('input','边界输入 · 计划级 Swap',inputNote,plan.swapInputs,{disabled:!boundaries.length})}
- ${outputs}
+ <div class="fine-layer-detail-options">
+  ${renderFineLayerRow('input','边界输入 · 计划级 Swap',inputNote,plan.swapInputs&&boundaries.length>0,'x',slots.x)}
+  ${outputs}
+ </div>
  </section>`;
 }
 function finePruneCheckpoint(d=fineState()){
@@ -1115,23 +1183,30 @@ function finePruneCheckpoint(d=fineState()){
 function fineToggleCheckpoint(action,slot){
  const d=fineState(),plan=fineCheckpointPlan(d),layer=fineDetailLayer;
  if(!plan.enabled||!fineIsoLayers().includes(layer))return;
+ const layers=new Set(d.checkpoint.layers);
  if(action==='whole'){
-  const layers=new Set(d.checkpoint.layers);
   layers.has(layer)?layers.delete(layer):layers.add(layer);
-  d.checkpoint.layers=[...layers];
- }else if(action==='input'&&fineLayerBoundaries(plan,layer).length){
-  d.checkpoint.swapInputs=!d.checkpoint.swapInputs;
+ }else if(action==='input'){
+  const enable=!(plan.swapInputs&&fineLayerBoundaries(plan,layer).length);
+  if(enable)layers.add(layer);
+  d.checkpoint.swapInputs=enable;
  }else if(action==='cache'){
   const key=layer+':'+slot,outputs=new Set(d.checkpoint.outputs);
-  if(!plan.eligible.has(key))return;
-  outputs.has(key)?outputs.delete(key):outputs.add(key);
+  if(!plan.cacheTargets.has(key))return;
+  if(outputs.has(key))outputs.delete(key);
+  else{
+   layers.add(layer);
+   outputs.add(key);
+  }
   d.checkpoint.outputs=[...outputs];
  }
+ d.checkpoint.layers=[...layers];
  finePruneCheckpoint(d);
 }
 function fineFlowDrawing(width){
  const d=fineState(),ids=new Set(fineCustomOpen?fineMatches(d).map(m=>m.id):[]),assignments=fineCustomOpen?fineAssignments(d):new Map();
  const plan=fineCustomOpen?fineCheckpointPlan(d):null;
+ const heat=fineActivationHeat(fineRecommendations());
  const layerModules=new Map(fineIsoLayers().map(layer=>[layer,[]]));
  for(const module of B.modules)layerModules.get(module.layer)?.push(module);
  const columns=[
@@ -1176,28 +1251,43 @@ function fineFlowDrawing(width){
   const typeLabel=({dense:'Dense',mlp:'MLP',moe:'MoE'})[layerType]||'';
   const startsGroup=typeLabel!==previousType;
   previousType=typeLabel;
+  const cellBounds=index=>`x="${left+index*step}" y="${y-pitch/2}" width="${step}" height="${pitch}"`;
+  const heatTiles=columns.map(({slot,types,label},index)=>{
+   const cell=heat?.cells.get(fineHeatCellKey(layer,slot??types[0]));
+   if(!cell)return '';
+   const note=slot?I('L'+layer+' '+label+' · '+cell.records.map(fineHeatEvidence).join('\n')):'';
+   return `<rect class="fine-activation-cell" data-heat-range="${cell.range}" ${slot?`data-heat-slot="${slot}"`:''} ${slot&&!plan?`role="img" aria-label="${note}"`:'aria-hidden="true"'} ${cellBounds(index)} style="--heat-strength:${cell.strength}">${slot&&!plan?`<title>${note}</title>`:''}</rect>`;
+  }).join('');
   const segments=[...groups].map(([type,group])=>{
    const x=center(columnByType.get(type)),{attrs,title}=fineCanvasGroup(layer,type,group,ids,assignments,d,whole);
-   return `<g class="fine-module-pick" ${attrs}><title>${title}</title><rect class="fine-segment-hit" x="${x-segmentHalf-3}" y="${y-10}" width="${segmentHalf*2+6}" height="20" rx="4"/><line class="fine-segment" x1="${x-segmentHalf}" x2="${x+segmentHalf}" y1="${y}" y2="${y}"/></g>`;
+   const cell=heat?.cells.get(fineHeatCellKey(layer,type));
+   const note=cell?cell.records.map(fineHeatEvidence).join('\n'):heat?'基线峰值无可归属的激活记录':'';
+   const bounds=`x="${x-segmentHalf-3}" y="${y-10}" width="${segmentHalf*2+6}" height="20" rx="4"`;
+   const line=`x1="${x-segmentHalf}" x2="${x+segmentHalf}" y1="${y}" y2="${y}"`;
+   return `<g class="fine-module-pick" ${attrs}${note?` aria-description="${I(note)}"`:''}><title>${title}${note?'\n'+I(note):''}</title><rect class="fine-segment-hit" ${bounds}/><line class="fine-segment-outline" ${line} aria-hidden="true"/><line class="fine-segment" ${line}/></g>`;
   }).join('');
-  const markers=columns.map(({slot},index)=>{
+  const expanded=fineDetailLayer===layer,detailAttrs=`data-fine-layer-detail="${layer}" tabindex="0" role="button" aria-expanded="${expanded}"${expanded?' aria-controls="fine-layer-detail-panel"':''}`;
+  const tensorCells=columns.map(({slot,label},index)=>{
    if(!slot||!plan)return '';
    const entry=plan.eligible.get(layer+':'+slot);
    const names=slot==='x'?(plan.swapInputs?fineLayerBoundaries(plan,layer):[]):entry&&plan.outputs.has(entry.module.id)?['缓存 '+slot]:[];
-   if(!names.length)return '';
-   const text=I(names.join('、')+' · Swap');
-   return `<rect class="fine-tensor-marker" data-tensor-swap="${slot}" x="${center(index)-boxWidth/2}" y="${y-2}" width="${boxWidth}" height="4" rx="2" role="img" aria-label="${text}"><title>${text}</title></rect>`;
+   const cell=heat?.cells.get(fineHeatCellKey(layer,slot));
+   const name='L'+layer+' · '+label+(names.length?'，已开启 Swap':'');
+   const note=I([name,...(cell?.records.map(fineHeatEvidence)??[])].join('\n'));
+   const marker=names.length?`<rect class="fine-tensor-marker" data-tensor-swap="${slot}" x="${center(index)-boxWidth/2}" y="${y-2}" width="${boxWidth}" height="4" rx="2" aria-hidden="true"/>`:'';
+   return `<g class="fine-tensor-open" ${detailAttrs} data-fine-detail-slot="${slot}" aria-label="${I(name+'，查看层详情')}"><title>${note}</title><rect class="fine-tensor-hit" ${cellBounds(index)}/>${marker}</g>`;
   }).join('');
   const layerLabel=`<text class="fine-lane-label" x="${layerLabelRight}" y="${y}" text-anchor="end" dominant-baseline="central">L${layer}</text>`;
-  const layerControl=fineCustomOpen?`<g class="fine-layer-open" data-fine-layer-detail="${layer}" data-whole="${whole}" tabindex="0" role="button" aria-label="L${layer} 层详情${whole?'，整层重算':''}" aria-expanded="${fineDetailLayer===layer}"${fineDetailLayer===layer?' aria-controls="fine-layer-detail-panel"':''}><rect x="0" y="${y-10}" width="${layerLabelWidth}" height="20" rx="4"/>${layerLabel}</g>`:layerLabel;
-  return `<g data-model-layer="${layer}" aria-label="L${layer}${typeLabel?' · '+typeLabel:''}"><path class="fine-lane-rule" d="M${startsGroup?0:left} ${y-pitch/2}H${laneEnd}"/>${layerControl}${startsGroup&&typeLabel?`<text class="fine-lane-type" x="35" y="${y}" dominant-baseline="central">${typeLabel}</text>`:''}${markers}${segments}</g>`;
+  const layerControl=fineCustomOpen?`<g class="fine-layer-open" ${detailAttrs} data-whole="${whole}" aria-label="L${layer} 层详情${whole?'，整层重算':''}"><rect x="0" y="${y-10}" width="${layerLabelWidth}" height="20" rx="4"/>${layerLabel}</g>`:layerLabel;
+  return `<g data-model-layer="${layer}" aria-label="L${layer}${typeLabel?' · '+typeLabel:''}"><path class="fine-lane-rule" d="M${startsGroup?0:left} ${y-pitch/2}H${laneEnd}"/>${heatTiles}${layerControl}${startsGroup&&typeLabel?`<text class="fine-lane-type" x="35" y="${y}" dominant-baseline="central">${typeLabel}</text>`:''}${tensorCells}${segments}</g>`;
  });
  const flow=`<defs><marker id="fine-flow-arrow" markerUnits="userSpaceOnUse" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><polyline class="fine-flow-arrowhead" points="1,1 5,3 1,5"/></marker></defs>${edges}${header}${guides}<text class="fine-lane-label" x="${layerLabelRight}" y="${rowStart-20}" text-anchor="end">层</text><text class="fine-lane-label" x="35" y="${rowStart-20}">类型</text>`;
  const selectedRow=fineCustomOpen?[...layerModules.keys()].indexOf(fineDetailLayer):-1;
  if(selectedRow<0)return {width,height,content:flow+lanes.join('')};
  // Split at the selected lane's lower edge to make room for the HTML detail.
  const split=rowStart+(selectedRow+.5)*pitch;
- const drawing={width,height:split,content:flow+lanes.slice(0,selectedRow+1).join('')};
+ const slots=Object.fromEntries(columns.flatMap(({slot},index)=>slot?[[slot,index+1]]:[]));
+ const drawing={width,height:split,content:flow+lanes.slice(0,selectedRow+1).join(''),detail:{left,right,count:columns.length,slots}};
  if(selectedRow+1<lanes.length){
   drawing.tail={width,top:split,height:height-split,content:guides+lanes.slice(selectedRow+1).join('')};
  }
@@ -1216,10 +1306,14 @@ function fineSizeCanvas(lab){
   }
  };
  const resize=()=>{
-  const width=Math.max(285,Math.floor(viewport.getBoundingClientRect().width)||760);
+  const visibleWidth=Math.floor(viewport.getBoundingClientRect().width)||760;
+  const width=Math.max(285,visibleWidth);
+  const detail=viewport.querySelector('#fine-layer-detail-panel');
+  detail?.style.setProperty('--fine-detail-viewport',visibleWidth+'px');
   const parts=[...viewport.querySelectorAll(':scope > .iso-model')];
   if(Number(parts[0]?.dataset.canvasWidth)===width)return;
   const drawing=fineFlowDrawing(width);
+  if(detail)detail.style.width=drawing.width+'px';
   const views=[drawing,drawing.tail];
   for(const [index,svg] of parts.entries()){
    const view=views[index];
@@ -1234,7 +1328,7 @@ function fineSizeCanvas(lab){
  resize();if(typeof ResizeObserver!=='undefined'){lab.canvasObserver=new ResizeObserver(resize);lab.canvasObserver.observe(viewport);}
  document.fonts.ready.then(()=>{if(viewport.isConnected)fitLabels();});
 }
-function renderFineCanvasLegend(d,preview,policyMode){
+function renderFineCanvasLegend(d,preview,policyMode,heatToolbar=''){
  const assignments=preview?.assignments??(fineCustomOpen?fineAssignments(d):new Map());
  const whole=fineCustomOpen?fineCheckpointPlan(d).whole:new Set();
  const counts={keep:0,recompute:0,swap:0};
@@ -1246,27 +1340,36 @@ function renderFineCanvasLegend(d,preview,policyMode){
  const active=policyMode==='hybrid'?['recompute','swap']:[policyMode];
  const legend=Object.entries(counts).filter(([policy,count])=>active.includes(policy)||count>0)
   .map(([policy,count])=>`<span><i class="fine-policy-swatch" data-policy="${policy}" aria-hidden="true"></i>${policy==='keep'?'保留':finePolicyLabel(policy)} ${count}</span>`).join('');
- return `<div class="iso-policy-legend" role="group" aria-label="策略图例">${legend}</div>`;
+ return `<div class="iso-policy-legend" role="group" aria-label="激活热力与策略统计">${heatToolbar}${legend?`<div class="iso-policy-stats">${legend}</div>`:''}</div>`;
 }
 function renderFineCanvasSvg(drawing,label){
  const {width,height,top=0,content}=drawing;
  return `<svg class="iso-model" data-canvas-width="760" viewBox="0 ${top} ${width} ${height}" style="width:${width}px;height:${height}px" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="${label}">${content}</svg>`;
 }
+function renderFineHeatToolbar(model,heat){
+ const basis=heat
+  ?'各 Rank 全保留基线峰值时的驻留激活，按 Rank 峰值 / 设备预算加权。'+(model.synthetic?'内置案例把边界输入和两类缓存输出列为独立的合成对象。':'边界输入和缓存输出按有明确张量归属的事件着色。')
+  :'缺少可归属的基线激活事件。';
+ return `<div class="fine-heat-toolbar">
+  <button type="button" class="fine-heat-toggle" data-activation-toggle role="switch" aria-checked="${Boolean(heat&&fineHeatEnabled)}" title="${basis}"${heat?'':' disabled'}>激活热力</button>
+  ${heat?`<span class="fine-heat-scale" aria-label="热力从低到高依次为蓝、黄、橙、红" title="${basis}" style="--heat-yellow-stop:${fineHeatStops[1]}%;--heat-orange-stop:${fineHeatStops[2]}%">低<i aria-hidden="true"></i>高</span>`:''}
+ </div>`;
+}
 function renderFineIsoPanel(){
  const d=fineState(),preview=finePreviewRecommendation(),layers=fineIsoLayers();
  const previewPolicies=preview?[...new Set(preview.assignments.values())]:[];
  const policyMode=fineCustomOpen?d.policy:previewPolicies.length>1?'hybrid':previewPolicies[0]??'keep';
- const legend=renderFineCanvasLegend(d,preview,policyMode);
- if(!layers.length)return `<section class="iso-scope-panel" data-policy-mode="${policyMode}"${preview?' data-recommendation-preview':''} aria-label="模型画布"><p>当前模块清单没有层坐标，可在候选详情查看具体模块路径。</p>${legend}</section>`;
+ if(!layers.length)return `<section class="iso-scope-panel" data-policy-mode="${policyMode}"${preview?' data-recommendation-preview':''} aria-label="模型画布"><p>当前模块清单没有层坐标，可在候选详情查看具体模块路径。</p>${renderFineCanvasLegend(d,preview,policyMode)}</section>`;
+ const model=fineRecommendations(),heat=Boolean(fineActivationHeat(model)?.cells.size);
  const g=fineFlowDrawing(760);
- return `<section class="iso-scope-panel" data-policy-mode="${policyMode}"${fineCustomOpen?` data-edit-policy="${d.hybrid.active}"`:' data-canvas-readonly'} data-granularity="fine"${preview?' data-recommendation-preview':''} aria-label="模型画布">
+ return `<section class="iso-scope-panel" data-policy-mode="${policyMode}"${fineCustomOpen?` data-edit-policy="${d.hybrid.active}"`:' data-canvas-readonly'} data-granularity="fine"${preview?' data-recommendation-preview':''} data-activation-map="${heat&&fineHeatEnabled?'on':'off'}" aria-label="模型画布">
  <div class="iso-viewport" tabindex="0" role="region" aria-label="训练任务流程与逐层模块线段">
   ${renderFineCanvasSvg(g,preview?'候选范围预览':g.tail?'当前展开层及上方层':fineCustomOpen?`全部 ${layers.length} 层，可点选、扫选与框选`:`全部 ${layers.length} 层`)}
-  ${renderFineLayerDetail(d)}
+  ${renderFineLayerDetail(d,g)}
   ${g.tail?renderFineCanvasSvg(g.tail,'当前展开层下方的层'):''}
   <div class="iso-marquee" hidden></div>
  </div>
- ${legend}
+ ${renderFineCanvasLegend(d,preview,policyMode,renderFineHeatToolbar(model,heat))}
  </section>`;
 }
 function fineBeginCanvasDrag(lab,event){
@@ -1313,14 +1416,80 @@ function fineRestoreRankCase(saved){
 }
 let fineCapacityCache=null,fineCapacityBaseCache=null;
 let fineRecommendationCache=null,fineRecommendationPreview=null,fineRecommendationAccepted=null,fineCustomOpen=false;
+let fineHeatEnabled=true;
+const fineHeatCache=new WeakMap();
+const fineActivationKinds=new Set(['activation','activations','saved-activation','saved-activations','activation-saved','retained-activation']);
 const fineRecommendationModes=[['recompute','局部重计算'],['swap','局部 Swap'],['hybrid','重计算与 Swap 混合']];
 const finePolicyLabel=policy=>policy==='swap'?'Swap':'重计算';
 const finePeak=caseMemory=>Math.max(...caseMemory.ranks.map(rank=>rank.peak_bytes));
 const fineWorst=caseMemory=>caseMemory.ranks.find(rank=>rank.rank===caseMemory.worst_rank);
 const fineRuleKey=rules=>rules.map(rule=>rule.target+'='+rule.policy).sort().join('|');
 const fineFixtureStepTime=candidate=>candidate.tasks.reduce((ms,task)=>ms+task.duration_ms,0);
-function finePeakObjects(rank,modules){
- return rank.peak_objects.filter(object=>object.space==='device'&&modules.has(object.module_id)).sort((a,b)=>b.bytes-a.bytes);
+const fineHeatColumnsByType=new Map([['layernorm','input_layernorm'],['mlp','dense'],['moe','dense']]);
+const fineHeatSlotsByKind=new Map([['saved-layer-input','x'],['saved-attention-output','a'],['saved-feedforward-output','m']]);
+const fineHeatStops=[0,21,34,100];
+function fineHeatCellKey(layer,type){return layer+':'+(fineHeatColumnsByType.get(type)??type);}
+function fineHeatEvidence(record){
+ const {rank,bytes,microbatches}=record;
+ return `Rank ${rank.rank} · 基线峰值 ${rank.peak_time_ms.toFixed(1)} ms · 激活驻留 ${L(bytes)} GiB · ${microbatches.size} 个微批 · 峰值占预算 ${(rank.peak_bytes/rank.budget_bytes*100).toFixed(1)}%`;
+}
+function fineActivationHeat(model){
+ const memory=model.base?.memory;
+ if(!memory)return null;
+ if(fineHeatCache.has(memory))return fineHeatCache.get(memory);
+ const modules=new Map(B.modules.map(module=>[module.id,module]));
+ const layersByRank=new Map([...Map.groupBy(B.modules,module=>module.rank)].map(([rank,items])=>[rank,new Set(items.map(module=>module.layer))]));
+ const records=new Map(),cells=new Map(),objectsByRank=new Map();
+ const addRecord=(map,key,rank,object)=>{
+  if(!map.has(key))map.set(key,{rank,bytes:0,microbatches:new Set()});
+  const record=map.get(key);
+  record.bytes+=object.bytes;
+  record.microbatches.add(object.microbatch);
+ };
+ for(const rank of memory.ranks){
+  if(!(rank.budget_bytes>0))continue;
+  const objects=[];
+  for(const object of rank.peak_objects){
+   if(object.space!=='device'||!(object.bytes>0))continue;
+   const kind=object.kind.toLowerCase().replaceAll('_','-'),module=modules.get(object.module_id);
+   if(module&&module.rank!==rank.rank)continue;
+   let slot=fineHeatSlotsByKind.get(kind),layer=module?.layer;
+   if(slot||kind==='checkpoint-input'||kind==='op-replay-output'){
+    const tensor=[object.object_id,object.module_id].map(id=>/^L(\d+)\.([xam])(?::|$)/.exec(id)).find(Boolean);
+    if(tensor){
+     if(Number.isInteger(layer)&&layer!==Number(tensor[1]))continue;
+     layer=Number(tensor[1]);
+     if(!slot&&(kind==='checkpoint-input'?tensor[2]==='x':tensor[2]!=='x'))slot=tensor[2];
+    }
+    if(!slot&&kind==='op-replay-output'&&module)slot=module.type==='attention'?'a':['dense','mlp','moe'].includes(module.type)?'m':undefined;
+    if(!slot)continue;
+   }else if(!module||!fineActivationKinds.has(kind))continue;
+   if(module){
+    objects.push(object);
+    addRecord(records,module.id,rank,object);
+   }
+   if(!Number.isInteger(layer)||!layersByRank.get(rank.rank)?.has(layer))continue;
+   const key=fineHeatCellKey(layer,slot??module.type);
+   if(!cells.has(key))cells.set(key,{byRank:new Map()});
+   addRecord(cells.get(key).byRank,rank.rank,rank,object);
+  }
+  objectsByRank.set(rank.rank,objects.sort((a,b)=>b.bytes-a.bytes));
+ }
+ let maximum=0;
+ for(const cell of cells.values()){
+  cell.records=[...cell.byRank.values()];
+  cell.score=Math.max(...cell.records.map(({rank,bytes})=>bytes*rank.peak_bytes/rank.budget_bytes));
+  maximum=Math.max(maximum,cell.score);
+ }
+ for(const cell of cells.values()){
+  const scaled=100*Math.sqrt(cell.score/maximum);
+  cell.range=scaled<fineHeatStops[1]?0:scaled<fineHeatStops[2]?1:2;
+  const start=fineHeatStops[cell.range],end=fineHeatStops[cell.range+1];
+  cell.strength=(100*(scaled-start)/(end-start)).toFixed(1)+'%';
+ }
+ const heat=records.size||cells.size?{cells,records,objectsByRank}:null;
+ fineHeatCache.set(memory,heat);
+ return heat;
 }
 function fineSearchRankRules(fixture,baselineRank,policies,maxPeak){
  const targetPeak=Math.min(baselineRank.budget_bytes,maxPeak);
@@ -1431,20 +1600,22 @@ function renderFineRecommendationMetrics(base,current){
   +renderFineRecommendationMetric('步时','step',fineStepDelta(base,current),'ms',1);
 }
 function fineRecommendationEvidence(model,row){
- const modules=new Map(B.modules.map(module=>[module.id,module]));
  const ids=new Set(row.rules.map(rule=>rule.target));
- const ranks=model.base.memory.ranks.map(rank=>({rank,objects:finePeakObjects(rank,modules).filter(object=>ids.has(object.module_id))}));
+ const heat=fineActivationHeat(model);
+ const ranks=model.base.memory.ranks.map(rank=>({rank,objects:(heat?.objectsByRank.get(rank.rank)??[]).filter(object=>ids.has(object.module_id))}));
  return ranks.sort((a,b)=>Number(b.objects.length>0)-Number(a.objects.length>0)||a.rank.margin_bytes-b.rank.margin_bytes)[0];
 }
 function renderFineRecommendationDetail(model,row){
  const {rank:peak,objects:atPeak}=fineRecommendationEvidence(model,row);
  const modules=new Map(B.modules.map(module=>[module.id,module]));
+ const heat=fineActivationHeat(model);
  const byPolicy=new Map(row.rules.map(rule=>[rule.target,rule.policy]));
  const backing=atPeak.length?atPeak.slice(0,3).map(object=>`<li><code>${I(object.object_id)}</code> · 微批 ${I(object.microbatch)} · ${L(object.bytes)} GiB · ${object.start_ms.toFixed(1)}–${object.end_ms.toFixed(1)} ms · ${finePolicyLabel(byPolicy.get(object.module_id))}</li>`).join(''):'<li>此 Rank 的基线峰值未记录到该候选覆盖的激活，请结合其他 Rank 的时序核对。</li>';
  const paths=row.rules.map(rule=>{
   const module=modules.get(rule.target);
   const profile=model.synthetic?fineFixtureModuleProfile(module):null;
-  return `<li><span class="fine-policy-swatch" data-policy="${rule.policy}" aria-hidden="true"></span> ${finePolicyLabel(rule.policy)} · Rank ${I(module.rank)}${Number.isInteger(module.layer)?' · L'+module.layer:''} · <code>${I(module.path)}</code><small>${I(module.boundary)}</small>${profile?`<small>预计步时开销 · 重计算 ${profile.recomputeMs} ms · Swap ${profile.swapMs} ms</small>`:''}</li>`;
+  const evidence=heat?.records.get(module.id);
+  return `<li><span class="fine-policy-swatch" data-policy="${rule.policy}" aria-hidden="true"></span> ${finePolicyLabel(rule.policy)} · Rank ${I(module.rank)}${Number.isInteger(module.layer)?' · L'+module.layer:''} · <code>${I(module.path)}</code><small>${I(module.boundary)}</small>${evidence?`<small>${I(fineHeatEvidence(evidence))}</small>`:''}${profile?`<small>预计步时开销 · 重计算 ${profile.recomputeMs} ms · Swap ${profile.swapMs} ms</small>`:''}</li>`;
  }).join('');
  const hasSwap=row.rules.some(rule=>rule.policy==='swap'),hasRecompute=row.rules.some(rule=>rule.policy==='recompute');
  const timing=hasRecompute&&hasSwap?'补算与搬运等待':hasSwap?'搬运与取回等待':'补算及重跑的通信';
@@ -1456,7 +1627,7 @@ function renderFineRecommendationDetail(model,row){
   ${measured.length?`<details><summary>匹配的运行记录（${measured.length} 条）</summary><ul>${measured.map(item=>`<li>Rank ${I(item.rank)} · ${L(item.peak_bytes)} GiB · ${item.step_ms.toFixed(1)} ms · ${I(item.source_ref)}</li>`).join('')}</ul></details>`:''}
   ${row.gaps?.length?`<p class="source">待核对 · ${I(row.gaps.join('、'))}</p>`:''}
   <details><summary>查看全部 ${row.rules.length} 个模块路径与边界</summary><ul class="recommendation-paths">${paths}</ul></details>
-  <p class="source">画布用颜色标出候选范围。采纳后会替换当前激活策略草稿。</p>
+  <p class="source">格子底色表示基线激活热力，线段颜色标出候选范围。采纳后会替换当前激活策略草稿。</p>
   <div class="actions">
     <button type="button" data-recommend-evidence>查看基线驻留</button>
     ${fineIsoLayers().length?'<button type="button" data-recommend-locate>定位高亮范围</button>':''}
@@ -1513,7 +1684,7 @@ function renderFineRecommendations(context){
 function renderFineRecommendationHelp(model,row){
  if(model.error)return `<p role="status">${I(model.error)}</p>`;
  const intro=model.extraRoom?(model.synthetic?'全保留已满足预算。三个示例比较再降低至少 1 GiB 峰值的代价。':'按导入事件估算，全保留在预算内，可比较已提供的候选。'):'从全保留的峰值驻留出发，优先处理能缓解当前显存预算缺口的范围。';
- const hotspotNote=model.synthetic?'<p>逐 Rank 回放当前热点的候选操作，优先选每毫秒能缓解更多显存缺口的模块。</p>':'';
+ const hotspotNote=model.synthetic?'<p>热力和候选使用同一批合成基线事件。先定位峰值仍驻留的激活，再逐 Rank 回放，优先选择每毫秒能缓解更多显存缺口的策略。普通 Swap 仅移动模拟的合格输入。</p>':'';
  const peak=fineWorst(model.base.memory),deficit=Math.max(0,-peak.margin_bytes);
  const runtime=peak.peak_objects.find(object=>object.module_id==='runtime')?.bytes;
  const composition=model.synthetic&&Number.isFinite(runtime)?`<p>峰值由 ${L(runtime)} GiB 非激活常驻和 ${L(peak.peak_bytes-runtime)} GiB 在途激活组成，设备预算为 ${L(peak.budget_bytes)} GiB。</p>`:'';
@@ -2109,6 +2280,14 @@ draw(){
  if(residencyViewport)residencyViewport.scrollLeft=residencyScroll;
  this.dispatchEvent(new Event('strategy-step-state'));
 }repaint(){for(let e of J)e.draw()}onClick(e){
+ const heatToggle=e.target.closest?.('[data-activation-toggle]');
+ if(heatToggle){
+  if(heatToggle.disabled)return;
+  fineHeatEnabled=!fineHeatEnabled;
+  heatToggle.setAttribute('aria-checked',String(fineHeatEnabled));
+  heatToggle.closest('.iso-scope-panel').dataset.activationMap=fineHeatEnabled?'on':'off';
+  return;
+ }
  if(e.target.closest?.('[data-recommend-help]')){
   finePositionRecommendationHelp(this);
   return;
@@ -2157,10 +2336,11 @@ draw(){
  if(this.suppressCanvasClick&&e.detail!==0)return;
  const row=e.target.closest?.('[data-fine-layer-detail]');
  if(row&&!this.busy){
-  const layer=Number(row.dataset.fineLayerDetail);
-  fineDetailLayer=fineDetailLayer===layer?null:layer;
-  this.draw();
-  const target=fineDetailLayer===null?this.shadowRoot.querySelector('[data-fine-layer-detail="'+layer+'"]'):this.shadowRoot.querySelector('#fine-layer-detail-title');
+  const layer=Number(row.dataset.fineLayerDetail),slot=row.dataset.fineDetailSlot;
+  const next=!slot&&fineDetailLayer===layer?null:layer;
+  if(next!==fineDetailLayer){fineDetailLayer=next;this.draw();}
+  const target=fineDetailLayer===null?this.shadowRoot.querySelector('.fine-layer-open[data-fine-layer-detail="'+layer+'"]')
+   :(slot&&this.shadowRoot.querySelector('[data-checkpoint-slot="'+slot+'"]:enabled'))||this.shadowRoot.querySelector('#fine-layer-detail-title');
   target?.scrollIntoView({block:'nearest',inline:'nearest'});target?.focus({preventScroll:true});
   return;
  }
@@ -2171,11 +2351,11 @@ draw(){
  }
  let t=e.target.closest(`button`);if(!t||t.disabled)return;
  if(t.dataset.checkpointAction&&!this.busy){
-  const action=t.dataset.checkpointAction,slot=t.dataset.cacheSlot,layer=fineDetailLayer;
+  const action=t.dataset.checkpointAction,slot=t.dataset.checkpointSlot,layer=fineDetailLayer;
   if(action==='close')fineDetailLayer=null;
   else fineToggleCheckpoint(action,slot);
   this.error=null;this.draw();
-  const target=action==='close'?this.shadowRoot.querySelector('[data-fine-layer-detail="'+layer+'"]'):this.shadowRoot.querySelector('[data-checkpoint-action="'+action+'"]'+(slot?'[data-cache-slot="'+slot+'"]':''));
+  const target=action==='close'?this.shadowRoot.querySelector('.fine-layer-open[data-fine-layer-detail="'+layer+'"]'):this.shadowRoot.querySelector('[data-checkpoint-action="'+action+'"]'+(slot?'[data-checkpoint-slot="'+slot+'"]':''));
   if(action==='close')target?.scrollIntoView({block:'nearest',inline:'nearest'});
   target?.focus({preventScroll:true});
   return;
