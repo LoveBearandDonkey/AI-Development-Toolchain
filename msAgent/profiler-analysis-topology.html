@@ -1655,7 +1655,9 @@
       const last = pieces.at(-1);
       const label = last === "SKILL.md" ? pieces.at(-2) : last.replace(/\.md$/, "");
       const link = html("a", label);
-      link.href = path;
+      const pagesOrigin = "https://lovebearanddonkey.github.io";
+      const repositoryPath = "https://github.com/LoveBearandDonkey/AI-Development-Toolchain/blob/main/msAgent/";
+      link.href = window.location.origin === pagesOrigin ? repositoryPath + path : path;
       return link;
     }
 
