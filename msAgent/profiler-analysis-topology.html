@@ -1,0 +1,1967 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>msAgent 性能调优全景图</title>
+  <style>
+    :root {
+      font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+      --workspace-max: 1920px; --workspace-gutter: 14px; --header-height: 66px;
+      --edge: #dedfe2; --accent: #24578e; --page-background: #f5f6f7;
+      color: #191919; background: var(--page-background);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    [hidden] { display: none !important; }
+    main, .header-inner { width: min(var(--workspace-max), calc(100% - 2 * var(--workspace-gutter))); margin-inline: auto; }
+    main { margin-block: 12px; }
+    h1, h2, h3, p { margin: 0; }
+    .page-header { position: sticky; top: 0; z-index: 2; background: var(--page-background); }
+    .header-inner { display: flex; align-items: center; gap: 18px; min-height: var(--header-height); padding-block: 8px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-mark {
+      display: grid; place-items: center; flex: none; width: 29px; height: 29px; border-radius: 8px;
+      background: #233b58; color: white; font: 700 16px Consolas, monospace;
+    }
+    .brand h1 { font-size: 17px; font-weight: 650; line-height: 1.35; letter-spacing: -.02em; }
+    .page-tabs { display: flex; align-items: center; flex: none; gap: 3px; padding: 4px; border-radius: 9px; background: #eef1f4; }
+    .page-tabs button {
+      border: 0; border-radius: 6px; padding: 6px 12px; min-height: 32px; background: transparent;
+      color: #526176; font-size: 13px; white-space: nowrap;
+    }
+    .page-tabs button[aria-selected="true"] { color: var(--accent); background: white; font-weight: 650; box-shadow: 0 1px 4px #1e32541a; }
+    .workspace {
+      display: grid; grid-template-columns: clamp(195px, 14vw, 236px) minmax(0, 1fr) clamp(294px, 23vw, 430px);
+      gap: 12px; height: calc(100dvh - var(--header-height) - 25px); min-height: 545px;
+    }
+    .controls { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; padding: 12px 14px; }
+    .controls label { display: grid; gap: 3px; font-size: 12px; }
+    .search-control { position: relative; width: min(250px, 100%); justify-self: end; }
+    .search-control svg {
+      position: absolute; inset-inline-start: 9px; top: 50%; transform: translateY(-50%); color: #606973;
+      width: 15px; height: 15px; pointer-events: none;
+    }
+    .controls .zoom { grid-template-columns: auto 92px 42px; align-items: center; gap: 6px; min-height: 34px; }
+    .controls .zoom input { width: 92px; margin: 0; accent-color: #222; }
+    .zoom output { text-align: right; font-variant-numeric: tabular-nums; }
+    button, input { font: inherit; color: inherit; }
+    .controls input[type="search"], button {
+      min-height: 34px; padding: 5px 8px; border: 1px solid #ccc; border-radius: 5px; background: white;
+    }
+    .controls input[type="search"] { width: 100%; padding-inline-start: 30px; }
+    button, summary { cursor: pointer; }
+    button:hover, button[aria-pressed="true"] { background: #f0f0f0; }
+    a { color: inherit; text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid #222; outline-offset: 2px; }
+    .status { margin-inline-start: auto; text-align: end; color: #555; font-size: 12px; }
+    .sidebar, .graph-panel, .detail-pane {
+      min-width: 0; min-height: 0; border: 1px solid var(--edge); border-radius: 12px; background: white;
+    }
+    .graph-slot { display: flex; min-width: 0; min-height: 0; }
+    .graph-panel, .detail-pane { display: flex; flex-direction: column; overflow: hidden; }
+    .graph-panel { --canvas-background: white; flex: 1; }
+    .graph-scroll, .detail-scroll, .sidebar { overflow: auto; scrollbar-color: #999 #f6f6f6; }
+    .graph-scroll { flex: 1; min-height: 0; border-block: 1px solid #ececee; background: var(--canvas-background); }
+    .detail-pane > h2 { padding: 14px 15px; border-bottom: 1px solid #ececee; font-size: 15px; }
+    .detail-scroll { flex: 1; min-height: 0; padding: 12px 14px 16px; }
+    .sidebar { padding: 14px 10px; font-size: 12px; }
+    .sidebar h2, .sidebar summary { margin: 0 0 7px; font-size: 13px; font-weight: 650; }
+    .sidebar h3 { margin: 8px 6px 2px; font-size: 11px; color: #555; }
+    .sidebar button { min-height: 28px; text-align: left; }
+    .sidebar .direction {
+      display: block; width: 100%; min-height: 25px; border: 1px solid transparent; padding: 3px 6px;
+      white-space: normal; line-height: 1.35;
+    }
+    .sidebar .direction[data-direction]:not([data-direction=""]) { padding-inline-start: 21px; }
+    .direction[aria-pressed="true"] { border-color: #aaa; font-weight: 650; }
+    .case-options { border: 0; margin: 0 0 9px; padding: 0; min-width: 0; }
+    .case-options legend { margin-bottom: 4px; padding: 0; }
+    .case-options-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+    .case-option { position: relative; display: grid; cursor: pointer; }
+    .case-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .case-option span {
+      display: grid; place-items: center; min-height: 30px; padding: 3px 4px; border: 1px solid #ccc;
+      border-radius: 5px; text-align: center; font-size: 11.5px; line-height: 1.3;
+    }
+    .case-option:hover span { background: #f5f5f5; }
+    .case-option input:checked + span { border-color: #555; background: #eee; font-weight: 650; }
+    .case-option input:focus-visible + span { outline: 2px solid #222; outline-offset: 1px; }
+    .cases .actions { display: flex; flex-wrap: wrap; gap: 4px; }
+    .cases .primary { border-color: #222; background: #222; color: white; font-weight: 650; }
+    .cases .primary:hover:enabled { background: #444; }
+    .cases button:disabled { opacity: .45; cursor: default; }
+    .case-status { margin-top: 6px; color: #555; line-height: 1.5; overflow-wrap: anywhere; }
+    .graph { display: block; width: 100%; height: auto; margin-inline: auto; font-size: 13px; }
+    .case-guides { display: none; }
+    .graph[data-progressive="true"] .overview-guides { display: none; }
+    .graph[data-progressive="true"] .case-guides { display: inline; }
+    .graph[data-progressive="true"] :is(.node, .line):not([data-disclosed]) { visibility: hidden; }
+    .stage-name { fill: #555; font-weight: 400; font-size: 12px; }
+    .guide { fill: none; stroke: #aaa; stroke-width: 1; stroke-linecap: round; }
+    .stage-underline { stroke-width: 2; }
+    .line { fill: none; stroke: #a5a5a5; stroke-width: 1; }
+    .line[data-type="route"] { stroke: #757575; }
+    .line[data-type="evidence"] { stroke: #969696; }
+    .line[data-type="handoff"] { stroke: #aaa; }
+    :is(.line, .trace-line)[data-type="evidence"] { stroke-dasharray: 3 4; }
+    :is(.line, .trace-line)[data-type="handoff"] { stroke-dasharray: 2 3; }
+    .line[data-active="true"] { stroke: #171717; stroke-width: 1.75; }
+    .line[data-drawing="true"] { stroke: #a5a5a5; stroke-width: 1; opacity: .22; }
+    .trace-layer { pointer-events: none; }
+    .trace-line { fill: none; stroke: #171717; stroke-width: 1.75; }
+    .trace-tip { fill: #fff; stroke: #171717; stroke-width: 1.25; }
+    .graph[data-case="true"] .line[data-active="false"] { stroke-dasharray: 3 4; }
+    .graph[data-focus="true"] .line[data-active="false"] { opacity: .22; }
+    .graph[data-focus="true"] .node[data-active="false"] { opacity: .47; }
+    .graph[data-case="true"] .node[data-awaiting="true"] { opacity: .47; }
+    .graph[data-focus="true"] .guide { opacity: .72; }
+    .node { text-decoration: none; cursor: pointer; color: #222; }
+    .ring { fill: var(--completion-fill, white); stroke: var(--completion-fill, currentColor); stroke-width: 1.15; }
+    .dot { fill: var(--completion-fill, currentColor); }
+    .completion-check { display: none; fill: none; stroke: white; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+    .node[data-complete] { --completion-fill: #15803d; }
+    .node[data-complete] .ring + .dot { display: none; }
+    .node[data-complete] .completion-check { display: inline; }
+    .thinking-orb { display: none; pointer-events: none; }
+    .node[data-thinking="true"] .thinking-orb { display: inline; }
+    .thinking-outline { stroke-width: 1.05; opacity: .68; }
+    .thinking-track { stroke-width: .9; opacity: .33; }
+    .thinking-flow {
+      stroke-width: 2.05; stroke-dasharray: 19 100; stroke-dashoffset: 19;
+      animation: thinking-signal 1.8s ease-in-out infinite var(--delay);
+    }
+    @keyframes thinking-signal {
+      0% { stroke-dashoffset: 19; opacity: 0; }
+      20%, 75% { opacity: 1; }
+      100% { stroke-dashoffset: -100; opacity: 0; }
+    }
+    .node[data-kind="target"] { color: #555; }
+    .node[data-kind="target"] .dot { fill: var(--completion-fill, white); stroke: var(--completion-fill, currentColor); stroke-width: 1.2; }
+    .node text {
+      fill: currentColor; pointer-events: none;
+      paint-order: stroke; stroke: white; stroke-width: 3px; stroke-linejoin: round;
+    }
+    .node[data-kind="method"] text, .node[data-kind="target"] text { font-size: 12px; }
+    .graph[data-progressive="true"] .node:is([data-kind="method"], [data-kind="target"]) text { font-size: 14px; }
+    .node[data-kind="domain"] text, .node[data-kind="root"] text { font-weight: 650; }
+    .node[data-kind="direction"] text { font-weight: 550; }
+    .node:hover text, .node[aria-current="true"] text, .node[data-complete]:focus-visible text { text-decoration: underline; }
+    .node[aria-current="true"] .ring, .node[aria-current="true"] .dot { stroke: #171717; stroke-width: 2; }
+    .node:focus-visible { outline: none; }
+    .node:focus-visible .ring, .node:focus-visible .dot { stroke: #171717; stroke-width: 2.5; }
+    .node[data-complete]:is([data-kind="method"], [data-kind="target"]) .dot {
+      stroke: var(--canvas-background); stroke-width: 3; paint-order: stroke fill;
+    }
+    .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding: 9px 14px; color: #505050; font-size: 12px; }
+    .legend span::before { display: inline-block; width: 18px; margin-right: 6px; vertical-align: 3px; border-top: 1px solid; content: ""; }
+    .legend .conditional::before { border-top-style: dashed; }
+    .legend .highlight::before { border-top-width: 2px; }
+    .case-story { scroll-margin-top: 12px; }
+    .story-header h3 { font-size: 16px; }
+    .story-header p { margin-top: 6px; color: #555; font-size: 13px; }
+    .story-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0; list-style: none; margin-block: 18px 0; }
+    .story-step { position: relative; min-width: 0; border-left: 1px solid #ccc; margin-left: 5px; padding-left: 17px; }
+    .story-step::before {
+      position: absolute; top: 7px; left: -4px; width: 7px; height: 7px; border-radius: 50%;
+      border: 1px solid #777; background: #fff; content: "";
+    }
+    .story-step[data-state="done"]::before, .story-step[data-state="running"]::before { border-color: #222; background: #222; }
+    .story-step[data-state="running"]::before { outline: 1px solid #777; outline-offset: 2px; }
+    .story-step[data-awaiting="true"]::before { background: #fff; outline: none; }
+    .story-step h3 { font-size: 14px; }
+    .story-step p, .story-step li, .story-step td, .story-step th { font-size: 13px; line-height: 1.6; }
+    .story-step p { margin-top: 5px; }
+    .story-step ul { margin: 6px 0 0; padding-left: 19px; }
+    .story-step code { overflow-wrap: anywhere; }
+    .story-step .story-state { color: #555; margin: 4px 0 0; font-size: 12px; }
+    .story-step .story-state:empty { display: none; }
+    .story-evidence { max-width: 100%; margin: 10px 0 0; overflow-x: auto; }
+    .story-evidence table { width: 100%; min-width: 410px; border-collapse: collapse; }
+    .story-evidence caption { text-align: left; font-weight: 650; font-size: 13px; }
+    .story-evidence th, .story-evidence td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #ddd; }
+    .inspector { padding: 0 0 13px; margin-bottom: 13px; border-bottom: 1px solid var(--edge); }
+    .inspector-heading { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+    .inspector h3#detail-title { margin: 0; font-size: 16px; line-height: 1.4; }
+    .inspector h3 { margin-top: 14px; font-size: 14px; }
+    .inspector p, .inspector li { font-size: 13px; line-height: 1.55; }
+    .inspector p { margin-top: 6px; }
+    .inspector ul { margin: 5px 0 0; padding-left: 18px; }
+    .inspector li + li { margin-top: 4px; }
+    .inspector code { overflow-wrap: anywhere; }
+    .inspector .jump, .route-index .jump {
+      min-height: auto; padding: 0; border: 0; border-radius: 0; text-align: left; text-decoration: underline;
+      text-underline-offset: 3px; background: transparent;
+    }
+    .route-index p { color: #555; font-size: 13px; line-height: 1.6; margin-block: 3px; }
+    .route-index ul { margin: 10px 0 0; padding: 0; list-style: none; }
+    .route-index li { padding: 9px 0; border-top: 1px solid #ececee; font-size: 13px; line-height: 1.6; }
+    .source-list a { overflow-wrap: anywhere; }
+    @media (max-width: 1000px) {
+      .workspace { height: auto; min-height: 0; grid-template-columns: 180px minmax(0, 1fr); }
+      .workspace .sidebar, .graph-slot { height: clamp(435px, 67dvh, 700px); }
+      .detail-pane { grid-column: 1 / -1; height: clamp(280px, 58dvh, 660px); }
+    }
+    @media (max-width: 560px) {
+      :root { --workspace-gutter: 9px; }
+      .header-inner { flex-wrap: wrap; gap: 7px 12px; }
+      .brand h1 { font-size: 15px; }
+      .controls { gap: 7px; padding: 9px; }
+      .status { width: 100%; }
+      .workspace { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .workspace .sidebar { height: auto; max-height: 325px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .thinking-flow { animation: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="page-header">
+    <div class="header-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">M</span><h1>msAgent 性能调优全景图</h1></div>
+      <nav class="page-tabs" id="page-tabs" role="tablist" aria-label="性能调优视图">
+        <button id="tab-cases" data-tab="cases" type="button" role="tab" aria-selected="true" aria-controls="view-cases">案例</button>
+        <button id="tab-overview" data-tab="overview" type="button" role="tab" aria-selected="false" aria-controls="view-overview" tabindex="-1">全量思维节点</button>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="workspace" id="view-overview" role="tabpanel" aria-labelledby="tab-overview" hidden>
+      <aside class="sidebar" aria-label="图谱导航">
+        <nav id="direction-list" aria-labelledby="direction-title">
+          <h2 id="direction-title">定位方向</h2>
+          <button class="direction" type="button" data-direction="" aria-pressed="true">全部方向</button>
+        </nav>
+      </aside>
+      <div class="graph-slot" id="overview-graph"></div>
+      <aside class="detail-pane" aria-labelledby="overview-details-title">
+        <h2 id="overview-details-title">取证链路索引</h2>
+        <div class="detail-scroll" id="overview-details" tabindex="0" role="region" aria-labelledby="overview-details-title">
+          <section class="route-index" id="route-index" aria-label="取证链路列表">
+            <p>「流程明示」引用仓库明确描述的后续检查。「证据衔接」按前序产物、诉求和数据覆盖继续取证。</p>
+            <ul id="route-list"></ul>
+          </section>
+        </div>
+      </aside>
+    </section>
+    <section class="workspace" id="view-cases" role="tabpanel" aria-labelledby="tab-cases">
+      <aside class="sidebar" aria-labelledby="cases-controls-title">
+        <h2 id="cases-controls-title">案例高亮</h2>
+        <div class="cases">
+          <fieldset class="case-options" id="sample">
+            <legend>分析样例</legend>
+            <div class="case-options-grid">
+              <label class="case-option"><input type="radio" name="sample" value="cluster" checked><span>多卡训练交付件</span></label>
+              <label class="case-option"><input type="radio" name="sample" value="rank"><span>单卡 Profiler DB</span></label>
+              <label class="case-option"><input type="radio" name="sample" value="memory"><span>显存事件 CSV</span></label>
+              <label class="case-option"><input type="radio" name="sample" value="host"><span>推理服务 TTFT 抖动</span></label>
+              <label class="case-option"><input type="radio" name="sample" value="operator"><span>单算子流水调优</span></label>
+              <label class="case-option"><input type="radio" name="sample" value="deploy"><span>vLLM 部署验证</span></label>
+              <label class="case-option"><input type="radio" name="sample" value="quant"><span>W8A8 量化验收</span></label>
+            </div>
+          </fieldset>
+          <fieldset class="case-options" id="intent">
+            <legend>用户诉求</legend>
+            <div class="case-options-grid" id="intent-options"></div>
+          </fieldset>
+          <div class="actions">
+            <button id="replay" class="primary" type="button">重播</button>
+            <button id="case-answer" type="button" disabled>案例结论</button>
+          </div>
+          <p class="case-status" id="case-status" role="status"></p>
+        </div>
+      </aside>
+      <div class="graph-slot" id="cases-graph">
+        <section class="graph-panel" id="graph-panel" aria-label="性能调优拓扑">
+          <div class="controls">
+            <label class="zoom">缩放 <input id="zoom" type="range" min="30" max="350" step="5" value="100"><output id="zoom-value" for="zoom">100%</output></label>
+            <label class="search-control">
+              <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <circle cx="8.5" cy="8.5" r="5"/><path d="m12.2 12.2 3.8 3.8"/>
+              </svg>
+              <input id="search" type="search" aria-label="查找手段、工具或 Skill" placeholder="例如 AllReduce、MFU、绑核">
+            </label>
+          </div>
+          <div class="graph-scroll" id="graph-scroll" tabindex="0" role="region" aria-label="横向拓扑，放大后可滚动浏览">
+            <svg class="graph" id="graph" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="从分析输入到调优结论的多层拓扑"></svg>
+          </div>
+          <div class="legend" aria-label="图例">
+            <span>主分析路径</span><span class="conditional">按条件衔接的取证路径</span><span class="highlight">当前定位</span>
+            <p class="status" id="status" role="status"></p>
+          </div>
+        </section>
+      </div>
+      <aside class="detail-pane" aria-labelledby="cases-details-title">
+        <h2 id="cases-details-title">案例过程</h2>
+        <div class="detail-scroll" id="cases-details" tabindex="0" role="region" aria-labelledby="cases-details-title">
+          <section class="inspector" id="inspector" aria-labelledby="detail-title" hidden>
+            <div class="inspector-heading">
+              <h3 id="detail-title" tabindex="-1"></h3>
+              <button id="close" type="button" aria-label="关闭节点详情">关闭</button>
+            </div>
+            <div id="detail"></div>
+          </section>
+          <section class="case-story" id="case-story" aria-labelledby="story-title" tabindex="-1" hidden>
+            <header class="story-header">
+              <h3 id="story-title"></h3>
+              <p id="story-request"></p>
+            </header>
+            <ol class="story-steps" id="story-steps"></ol>
+          </section>
+        </div>
+      </aside>
+    </section>
+  </main>
+  <script>
+    const skill = (id) => "references/skills/" + id + "/SKILL.md";
+    const guide = (name) => "references/docs/zh/agent_guide/" + name + ".md";
+    const prompt = (name) => "references/resources/configs/default/prompts/agents/" + name + ".md";
+    const mcp = "references/docs/zh/development_guide/design/msprof_mcp_design.md";
+    const m = (id, title, coverage, tools, ...sources) => ({ id, title, coverage, tools, sources });
+    const p = (id) => skill("profiler/" + id);
+    const o = (id) => skill("operator/" + id);
+    const h = (id) => skill("host-cpu/" + id);
+    const b = (id) => skill("modeling/" + id);
+    const q = (id) => skill("quantizer/" + id);
+    const bench = (id) => skill("benchmark/" + id);
+    const a = (id) => skill("accuracy/" + id);
+    const clusterDoc = p("ascend-cluster-fast-slow-rank-detector");
+    const advisorDoc = p("ascend-msprof-analyze-cli");
+    const computeDoc = p("ascend-computation-analysis");
+    const commDoc = p("ascend-communication-analysis");
+    const dispatchDoc = p("ascend-schedule-analysis");
+    const memoryDoc = p("memory-analysis");
+    const hostDoc = h("msagent-perf-cpu-perf-triage");
+    const opDoc = o("ops-performance-tuning");
+    const quantDoc = q("quantization-accuracy-tuning-orchestrator");
+
+    const domains = [
+      { title: "采集与证据准备", directions: [
+        { title: "采集、解析与校验", methods: [
+          m("capture", "框架 Profiling 采集", "单卡、训练、推理、RL。选择采集窗口、活动类型、实验配置、输出格式与打点位置，检查交付件。",
+            ["torch_npu.profiler", "MSTX", "msprof"], p("ascend-profiler-collect-adaption"), p("ascend-profiler-data-validation")),
+          m("validate", "数据完整性与配置校验", "识别 PyTorch／MindSpore／msprof 产物，核验采集 Stop、离线解析、各 Rank 交付件、采集级别与覆盖窗口。",
+            ["get_profiler_config", "offline_parse_pytorch.py", "offline_parse_mindspore.py"], p("ascend-profiler-data-validation"), mcp),
+          m("knowledge", "Ascend 文档与工具语义", "核对接口、指标语义、支持版本、采集参数以及官方示例。Profiler 指令通过 ascend-knowledge 取证。",
+            ["ascend-knowledge", "ascend-doc-mcp"], prompt("Profiler"), guide("profiler"))
+        ] },
+        { title: "Trace、DB 与 CSV", methods: [
+          m("trace", "Timeline、Flow 与重叠", "按 Step／时间窗关联 Python、CANN、Device 与 HCCL，检查计算、通信与调度重叠。",
+            ["find_slices", "get_flow_data", "analyze_overlap", "execute_sql_query"], mcp, prompt("Profiler")),
+          m("db", "DB 表结构与 SQL 取证", "优先使用黄金视图或计算、通信、下发 CTE。核对表结构后按条件取证，支持结果导出。",
+            ["execute_sql", "execute_sql_to_csv", "get_schema.py"], p("ascend-profiler-db-explorer"), mcp),
+          m("csv", "CSV 统计与字段过滤", "读取列、样本和统计字段，用同一口径核验 Timeline 或 DB 结论。",
+            ["get_csv_info", "search_csv_by_field"], mcp, prompt("Profiler"))
+        ] }
+      ] },
+      { title: "训练与 NPU 诊断", directions: [
+        { title: "全局拆解与集群", methods: [
+          m("overview", "全局瓶颈与 Advisor", "按计算、通信、空闲拆解，识别环境变量、数据加载、内存申请释放和性能异常；支持 Kernel/API 标杆比对。",
+            ["msprof_analyze_advisor", "msprof-analyze advisor all", "advisor computation", "advisor schedule"], advisorDoc, mcp),
+          m("breakdown", "训练、推理与 RL 阶段拆解", "按框架和任务识别阶段及单次执行边界。输出阶段、Step、Rank 的真实耗时和缺失数据。",
+            ["decompose.py", "db_query.py", "compare_runs.py"], p("msagent-profiler-breakdown")),
+          m("rank", "快慢卡与集群异常", "对齐同角色 Rank 的 Step，识别计算型、通信型、Host 下发型慢卡及负载不均衡。",
+            ["cluster_time_summary", "slow_rank", "compute_op_sum", "hccl_sum", "cann_api_sum"], clusterDoc),
+          m("cluster-detail", "集群专项统计", "检查 MoE 专家负载、AI Core 频率、通信时间和带宽、空闲大块、通信矩阵与慢链路。",
+            ["ep_load_balance", "freq_analysis", "communication_time_sum", "free_analysis", "msprof-analyze -m slow_link", "msprof-analyze -m all"], advisorDoc, clusterDoc)
+        ] },
+        { title: "计算、算子与融合", methods: [
+          m("compute", "计算占比与算子热点", "统计 AI Core、AI Vector、AICPU 占比，按类型、次数、累计和平均耗时排序，必要时进行同角色 Rank 算子对照。",
+            ["analyze_kernel_details", "analyze_op_statistic", "get_op_type_details", "compare_op_stats.py"], computeDoc, clusterDoc, mcp),
+          m("kernel", "形状、核类型与数据搬运", "对照动态 Shape、dtype、format、Block Dim、MAC/MTE 占用、低利用率和降频。检查 MatMul、Attention 和小 M 等热点。",
+            ["get_operator_details", "msprof-analyze advisor computation"], computeDoc, advisorDoc, mcp),
+          m("sequence", "算子序列、依赖与转换", "按同 Stream 检查算子序列、Cast、TransData、Transpose、短 Vector 算子及显式等待边，识别冗余与融合机会。",
+            ["Timeline", "get_flow_data", "PerfettoSQL"], computeDoc, mcp),
+          m("fusion", "融合算子识别与替换", "定位 RMSNorm、SwiGLU、RoPE、Attention 和高频序列，使用 torch_npu 接口替换并逐项校验精度与性能。",
+            ["torch_npu", "query_torch_npu_api.py", "merge_jsonl.py"], p("ascend-fusion-op-replace")),
+          m("mfu", "FLOPs 与 MFU 计算、实测", "根据算子形状、FLOPs、实际耗时与设备峰值计算 MFU。可从可运行程序采集并输出 TFLOPS、MFU。",
+            ["torch_npu.profiler with_flops", "msprof-analyze --agent -m operator_mfu", "OperatorMFU", "ModuleMFU"], p("op-mfu-calculator"), p("op-mfu-profiler"))
+        ] },
+        { title: "集合通信与链路", methods: [
+          m("comm-summary", "通信组、实例与链路筛查", "核对通信组、并行域、HCCL 操作和传输模式，汇总通信时间、链路分布，选择待核验实例。",
+            ["summarize.py", "analyze_communication", "analyze_communication_trace", "ClusterCommunicationMatrix"], commDoc, mcp),
+          m("comm-wait", "到达对齐与等待取证", "对齐同一 AllReduce、AllGather、ReduceScatter 或 AllToAll 实例各 Rank 的起止、Wait 和 Notify；把先到等待与前序计算／拷贝／下发关联起来。",
+            ["collect_wait_evidence.py", "ClusterCommunicationTime", "COMMUNICATION_TASK_INFO"], commDoc),
+          m("comm-transfer", "真实传输慢与带宽核验", "针对仍疑似实际传输慢的实例核查迁移大小、时间、带宽、Rank 对、链路类型、重试及中转。",
+            ["execute_sql", "ClusterCommunicationBandwidth", "ClusterCommunicationMatrix", "COMMUNICATION_OP"], commDoc),
+          m("comm-fault", "通信故障模式与基线", "对照小包、字节未对齐、重传、relay、链路或硬件异常、并行切分，以及计算与通信争带宽。优先同组同大小同链路对照。",
+            ["同次实例对照", "无重叠基线", "msprof-analyze advisor all"], commDoc, advisorDoc)
+        ] },
+        { title: "下发、同步与调度", methods: [
+          m("dispatch", "Device Free 与 Host 下发", "对齐 PYTORCH_API、CANN_API 和 Device TASK，拆分空闲、下发和启动间隙，比较快慢 Rank 的 launch 与同步 API。",
+            ["create_dispatch_view", "compare_api_stats.py", "cann_api_sum"], dispatchDoc, clusterDoc, mcp),
+          m("sync", "同步、队列与 CPU 工作", "核查 aclrtSynchronizeStream、SyncBatchNorm、任务队列、CPU-only 工作、DataLoader、锁、GC 和 allocator 等待。",
+            ["Flow", "msprof-analyze advisor schedule", "TASK_QUEUE_ENABLE"], dispatchDoc, advisorDoc),
+          m("dispatch-opt", "下发侧调优与复测", "按证据评估亲和 API、减少同步、算子/编译融合、高性能分配器、ACLNN 缓存和 Host 绑核。",
+            ["亲和 API", "ACLNN cache", "高性能 allocator"], dispatchDoc)
+        ] },
+        { title: "显存与分配器", methods: [
+          m("mem-capture", "显存采集与格式转换", "选择 msMemScope 命令行、Python 或 MSTX 范围采集，覆盖训练、FSDP、vLLM-Ascend 和 verl。转换 CSV／DB 并校验时间顺序。",
+            ["msMemScope", "convert_dump.py", "aggregate_dump.py"], memoryDoc),
+          m("mem-peak", "显存趋势、峰值与 Step 对比", "重建曲线、定位峰值，分 HAL/PTA、模块、组件和池归因，比较不同 Step 的占用。",
+            ["--curve", "--peak", "--at-timestamp", "--group-by owner"], memoryDoc),
+          m("mem-defect", "OOM、泄漏与碎片归因", "分析 OOM 前后事件、生命周期及调用栈、池扩容与碎片，核对保留与已用内存及假性碎片。",
+            ["--leak-candidates", "--fragmentation", "--trend", "msMemScope OOM 采集"], memoryDoc),
+          m("snapshot", "PyTorch NPU Memory Snapshot", "对 snapshot 做时序重放、峰值、碎片、泄漏、OOM 和跨快照比对。可用 SQL 快速归因或输出 HTML。",
+            ["_dump_snapshot", "snapshot_to_db.py", "snapshot_queries.py", "snapshot_analyze.py"], p("ascend-npu-snapshot-analyzer"))
+        ] },
+        { title: "基线与回归对比", methods: [
+          m("prof-compare", "GPU/NPU 与优化前后比对", "比较两个 Prof 产物或已有 XLSX，覆盖整体、算子、Kernel、模块、通信、内存和 API 层。",
+            ["msprof-analyze compare", "run_compare.py", "main_analyzer.py", "html_generator.py"], p("ascend-prof-compare")),
+          m("cluster-compare", "双集群全景与劣化归因", "DB/Text 两侧提取时间分解、快慢卡、算子、链路、频率、EP 均衡及必要的进阶分析。",
+            ["generate_cluster_report.py", "verify_extracted_metrics.py", "run_advanced_analysis.py"], p("ascend-cluster-compare")),
+          m("train-infer", "训推性能路径与算子差异", "用真实 RL 训练采集对比 Megatron 与 vLLM 的算子、融合路径与阶段。需要符合该 Skill 的采集入口约束。",
+            ["集成 Profiling", "训推算子差异报告"], a("train-infer-op-diff-scanner"))
+        ] }
+      ] },
+      { title: "Host 与服务", directions: [
+        { title: "Host CPU 与 NUMA", methods: [
+          m("cpu-binding", "在线绑核证据与 NUMA 诊断", "核查 rank/worker/engine 的实际 affinity、cpuset、cgroup、NUMA、线程分布和 DataLoader。覆盖训练和 serving。",
+            ["/proc", "/sys", "taskset", "numastat"], p("mindstudio-cpu-binding")),
+          m("host-audit", "Host 八域配置审计", "检查 NUMA、绑核、大页/THP、频率、中断、cgroup、环境变量和 NPU 适配，报告异常、回滚与验证方法。",
+            ["npu-smi", "sysfs", "procfs", "cgroup"], h("msagent-perf-cpu-config-audit"), guide("hostcpu")),
+          m("host-triage", "症状归因与优先级", "面向训练抖动、推理变慢、空闲或利用率低。复核配置后量化 Host 证据，排序可执行方案。",
+            ["配置快照", "短窗观测", "Host 归因报告"], hostDoc, prompt("HostCPU")),
+          m("bind-plan", "绑核方案与验证", "依据 NUMA、NPU↔进程映射和线程预算，为 rank/worker/engine 求解核集并生成回滚方案。",
+            ["taskset", "cpuset", "OMP 变量", "sched_setaffinity"], h("msagent-perf-cpu-bind-tune"))
+        ] },
+        { title: "推理服务运行指标", methods: [
+          m("serving", "延迟、吞吐、调度与 KV Cache", "动态发现 SGLang、vLLM、vLLM-Ascend 原生指标，查询 TTFT、TPOT、ITL、吞吐、排队、抢占、缓存命中及请求负载。",
+            ["PromQL", "Prometheus HTTP API", "prometheus_client.py", "metrics_processor.py"], p("prometheus-metrics-analyzer"))
+        ] }
+      ] },
+      { title: "单算子开发", directions: [
+        { title: "算子上板、仿真与验证", methods: [
+          m("range", "MSTX Range 重放与多卡流水", "在 C++／PyTorch 入口接入范围重放，配置构建选项、custom-input 和多卡通算融合 Timeline 合并。",
+            ["MSTX", "timeline_merge_config", "msprof op"], o("msopprof-range-replay-adapter")),
+          m("op-profile", "单算子上板及仿真采集", "选择应用、配置或导出路径，解读基础指标、Roofline、PMU、热点和流水图，排查采集错误。",
+            ["msprof op", "msprof op simulator", "aic-metrics", "Roofline", "visualize_data.bin"], o("msot-msopprof-operator-profiler")),
+          m("pipeline", "SIMD/SIMT 流水归因", "结合仿真 trace、dump、热点、源码查流水空泡、同步等待、核心忙碌阶段与核间尾部。",
+            ["msprof op simulator", "trace.json", "仿真 dump"], o("msprof-op-simulator-pipeline-analysis")),
+          m("op-tune", "编译、优化与前后复测", "对 Ascend C、CATLASS、Triton-Ascend、TileLang、PyPTO、SHMEM/MC2 算子建立基线、定位瓶颈并验证代码优化。",
+            ["编译与上板", "采集对比", "跨 CANN／A2／A3／A5"], opDoc, guide("operator")),
+          m("sanitize", "内存、竞争和同步检查", "检测越界、泄漏、竞争、未初始化与同步错误。自实现软同步可通过核间或卡间 barrier／signal 语义上报。",
+            ["msSanitizer", "sanitizer_report.h"], o("mssanitizer-basic-usage"), o("mstx-report-soft-sync")),
+          m("debug", "断点调试和 coredump", "Ascend C 调试构建、断点单步、变量/寄存器/内存检查，解析异常调用栈。",
+            ["msDebug", "-g -O0"], o("msdebug-basic-usage"))
+        ] }
+      ] },
+      { title: "部署规划与验证", directions: [
+        { title: "建模、仿真与服务寻优", methods: [
+          m("model-env", "建模环境与设备画像", "准备 msmodeling 开发环境和设备 profile，记录输入硬件参数及需要实测校准的项。",
+            ["uv", "DeviceProfile"], b("msmodeling-env-installer"), b("msmodeling-device-config")),
+          m("model-point", "单点推理延迟仿真", "按硬件、并行、输入输出、Prefill/Decode 模式模拟模型开销。",
+            ["cli.inference.text_generate"], b("msmodeling-text-generate-executor")),
+          m("model-throughput", "吞吐规划与部署组合搜索", "对比硬件、并行策略、聚合与 P/D 分离、配比和 SLO 下吞吐，输出候选部署方案。",
+            ["cli.inference.throughput_optimizer"], b("msmodeling-throughput-optimizer-executor")),
+          m("optix", "服务化自动寻优", "部署 optix，根据负载、显存、量化、并行和目标推荐 MindIE/vLLM 参数、搜索范围、benchmark 与 config.toml。",
+            ["msmodeling optix", "config.toml", "benchmark"], b("msmodeling-optix-deploy"), b("msmodeling-optix-param-recommend"))
+        ] },
+        { title: "模型量化与精度门禁", methods: [
+          m("quant-adapt", "量化前分析、适配与验证", "核对模型结构、量化候选、adapter 接口；覆盖必要的反量化、逐层加载、专家并行与离群值抑制适配。",
+            ["msModelSlim Adapter", "FP8 权重反量化", "EP_CHECK", "EP_ACT_GATE", "final-logits"],
+            q("msmodelslim-model-analysis"), q("msmodelslim-model-adapt"), q("msmodelslim-adapter-verification"),
+            q("msmodelslim-model-dequant"), q("msmodelslim-layer-wise-quantization"), q("msmodelslim-ep-parallel-adaptation"), q("msmodelslim-anti-outlier-adapt")),
+          m("quant-plan", "量化策略、敏感层与回退", "依据精度目标选量化粒度、对称性、校准集、异常值抑制、敏感层回退和 Practice YAML。",
+            ["Practice YAML", "量化专家规则"], q("tune-practice-cfg"), q("quantization-expert-experience-tuning-rules"), quantDoc),
+          m("quant-run", "LLM/VLM 与 DiT 量化", "支持通用快速量化、配置驱动的 LLM/VLM 量化以及 DiT 的 W8A8 动态和 MXFP8 路径。",
+            ["msmodelslim quant", "linear_quant", "multimodal_sd_modelslim_v1"], q("msmodelslim-quick-quant"), q("quant-tuning-quantize"), q("quant-tuning-quantize-dit")),
+          m("quant-eval", "量化精度测评与迭代", "配置 AISBench/vLLM-Ascend 服务评测，DiT 走真实推理、VBench 打分与历史记录，按基线对照收敛。",
+            ["Evaluation YAML", "AISBench", "MindIE-SD", "VBench", "history.yaml"], q("gen-evaluation-cfg"), q("quant-tuning-evaluate"),
+            q("quant-tuning-infer-dit"), q("quant-tuning-score-dit"), q("quant-tuning-history-append-dit"), quantDoc),
+          m("benchmark", "AISBench 测评与测评集压缩", "执行标准模型测评，或通过 RBF Kernel Herding 生成 coreset 并对照全集，验证量化调优中的测评代理。",
+            ["AISBench CLI", "RBF Kernel Herding", "coreset"], bench("run-aisbench-evaluation"), bench("aisbench-dataset-compression-herding")),
+          m("accuracy-gate", "性能改动后的精度复验", "融合替换、训推路径变化或量化引起输出差异时，按实际精度症状采集或对照，验证调优可用性。",
+            ["msProbe", "baseline 对比"], a("precision-debugger"), a("msprobe-dump-enable"), p("ascend-fusion-op-replace"))
+        ] }
+      ] }
+    ];
+
+    // Each reference supports the routing trigger or the handoff data used by the target.
+    const e = (from, to, condition, source, documented = true) => ({ from, to, condition, source, documented });
+    const evidenceRoutes = [
+      e("capture", "validate", "采集完成后验证输出状态、配置与交付件。", p("ascend-profiler-collect-adaption")),
+      e("validate", "trace", "已获得完整 Trace 后，沿同窗口 Timeline 和 Flow 取证。", prompt("Profiler")),
+      e("validate", "db", "DB 完整且目标表存在时，按实际表结构补充查询。", p("ascend-profiler-db-explorer")),
+      e("trace", "compute", "计算时间偏高，用同窗算子统计确认热点和调用次数。", prompt("Profiler")),
+      e("trace", "sequence", "Timeline 出现密集短算子或转换时，按同一 Stream 和显式依赖核验序列。", computeDoc),
+      e("trace", "comm-summary", "Timeline 有通信记录，按通信域和实例检查。", prompt("Profiler")),
+      e("trace", "dispatch", "关键路径有空闲或 CPU→NPU 间隙，用 Flow 和下发视图核验。", dispatchDoc),
+      e("trace", "csv", "Timeline 发现必须和 CSV 或统计印证，保持同一时间窗。", prompt("Profiler")),
+      e("db", "compute", "使用计算 CTE 按 Rank、算子或时间窗补取计算证据。", p("ascend-profiler-db-explorer")),
+      e("db", "comm-summary", "使用通信 CTE 获取 HCCL 明细和链路证据。", p("ascend-profiler-db-explorer")),
+      e("db", "dispatch", "使用下发 CTE 将 Host API 与 Device 任务关联。", p("ascend-profiler-db-explorer")),
+      e("validate", "capture", "采集窗口、活动类型或关键交付件缺失时，核对配置并补采。", p("ascend-profiler-data-validation")),
+      e("overview", "rank", "多卡全局诊断找到异常 Rank 后按 Rank 下钻。", prompt("Profiler")),
+      e("overview", "compute", "计算占比或 Advisor 算子指标异常，检查计算明细。", advisorDoc),
+      e("overview", "comm-summary", "通信或慢链路异常，选择同组同次 HCCL 实例。", advisorDoc),
+      e("overview", "dispatch", "Free、调度或下发问题，沿 CANN 到 Device 核验。", advisorDoc),
+      e("overview", "mem-defect", "发现异常内存申请释放且可补采显存事件，查分配器。", advisorDoc, false),
+      e("breakdown", "compute", "同阶段算子耗时异常，限定该 Rank 和时间窗进一步下钻。", p("msagent-profiler-breakdown"), false),
+      e("breakdown", "comm-summary", "阶段通信占比偏高，用同窗通信域和实例做诊断。", p("msagent-profiler-breakdown"), false),
+      e("breakdown", "dispatch", "阶段中存在空闲，按相同执行边界查任务与下发。", p("msagent-profiler-breakdown"), false),
+      e("rank", "dispatch", "Device Free 偏离，比较快慢 Rank 的下发及同步 API。", clusterDoc),
+      e("rank", "compute", "Compute Time 或算子时长偏离，比较计数和平均时长。", clusterDoc),
+      e("rank", "comm-summary", "通信时间、带宽或链路异常，用通信证据辅助定性。", clusterDoc),
+      e("cluster-detail", "compute", "AI Core 降频或专家负载异常，检查对应 Rank 的计算统计。", advisorDoc),
+      e("cluster-detail", "comm-summary", "集群汇总揭示慢链路、HCCL 异常，继续检查通信分组或链路。", clusterDoc),
+      e("cluster-detail", "dispatch", "大块 Free 异常，关联对应 Rank 的下发及同步 API。", clusterDoc),
+      e("kernel", "comm-transfer", "同窗计算与通信重叠，且通信实例有真实传输慢迹象，核对带宽与链路。", commDoc, false),
+      e("kernel", "op-profile", "已锁定可单独运行的热点算子，具备工程和复现条件时，补采上板或仿真证据。", opDoc, false),
+      e("kernel", "mfu", "有 GEMM 等算子形状、耗时和设备峰值时，计算 MFU 验证利用率。", p("op-mfu-calculator"), false),
+      e("mfu", "capture", "缺少 FLOPs 打点、关联或 Module Range 时，调整 torch_npu.profiler 采集配置。", p("op-mfu-profiler")),
+      e("mfu", "db", "通过 MSTX_EVENTS 核验 FLOPs 产物，并检查 OperatorMFU 与 ModuleMFU 口径。", p("op-mfu-profiler")),
+      e("mfu", "dispatch", "MFU 受 launch overhead 拖累只是候选，需对齐下发和启动间隙。", p("op-mfu-profiler"), false),
+      e("mfu", "kernel", "MFU 偏低时核对 Shape、计算占比和搬运指标。", p("op-mfu-profiler"), false),
+      e("sequence", "sync", "辅助 Stream 附近有显式等待或同步，沿同步边深入排查。", computeDoc),
+      e("sequence", "fusion", "高频序列、冗余转换或融合候选成立，检查可替换接口。", computeDoc),
+      e("fusion", "accuracy-gate", "替换融合算子后逐项对比 baseline 精度与性能。", p("ascend-fusion-op-replace")),
+      e("fusion", "prof-compare", "优化前后获得同配置 Profiling 时，可比对算子和模块耗时。", p("ascend-prof-compare"), false),
+      e("comm-summary", "comm-wait", "选出高耗时实例后，先对齐各 Rank 的发起和等待。", commDoc),
+      e("comm-wait", "comm-transfer", "等待无法解释且判为疑似真实传输慢，再取传输证据。等待已解释时收口。", commDoc),
+      e("comm-wait", "dispatch", "通信晚到若与 Host 空闲或发射间隙一致，核验前序下发。", clusterDoc),
+      e("comm-wait", "compute", "通信晚到可能来自前序计算或拷贝，拿同一窗口算子数据验证。", commDoc),
+      e("comm-transfer", "kernel", "带宽下降与内存密集计算重叠，核对 MatMul、FA 等算子和无重叠基线。", commDoc),
+      e("comm-transfer", "comm-fault", "有真实传输慢证据后，按硬件、重传、小包、对齐或抢占分类。", commDoc),
+      e("dispatch", "cpu-binding", "下发空窗与线程调度或 CPU 亲和异常吻合，核对实际绑核与 NUMA。", dispatchDoc),
+      e("dispatch", "host-triage", "Device Free 指向 Host 但触发因素未明，补 Host 配置、线程与短窗证据。", hostDoc, false),
+      e("dispatch-opt", "fusion", "Host/MTE 瓶颈伴随可融合序列，检查亲和接口及融合后验证。", dispatchDoc),
+      e("sync", "mem-defect", "等待与分配器或内存申请释放重合，补采对应窗口显存事件。", dispatchDoc, false),
+      e("cpu-binding", "host-audit", "亲和、cgroup 或 NUMA 证据不足时，扩大至主机配置审计。", guide("hostcpu"), false),
+      e("host-triage", "host-audit", "配置快照缺失或过期时调用 Host 配置快检，或复用有效审计产物。", hostDoc),
+      e("host-triage", "bind-plan", "配置及运行时证据均指向绑核或 NUMA，求解并验证方案。", prompt("HostCPU")),
+      e("host-audit", "bind-plan", "绑核配置问题已确认且 Rank-NPU 拓扑齐全，输出核集。", guide("hostcpu"), false),
+      e("host-triage", "dispatch", "NPU 侧出现 Device Free 或下发异常，使用 Profiler 范畴证据。", prompt("HostCPU")),
+      e("host-triage", "comm-summary", "Host 侧无法解释的通信阻塞交给 Profiler 通信域核验。", hostDoc),
+      e("mem-peak", "breakdown", "峰值与 Step/前反向/推理阶段相关时，按同窗阶段边界核验。", memoryDoc, false),
+      e("mem-peak", "mem-defect", "占用无法回落、逼近容量或池反复扩容时，展开泄漏、OOM 或碎片诊断。", memoryDoc),
+      e("mem-defect", "snapshot", "具备 PyTorch NPU snapshot 时，按调用栈或分配生命周期补查 OOM、碎片或泄漏。", p("ascend-npu-snapshot-analyzer"), false),
+      e("serving", "cpu-binding", "排除明显负载变化后，且可获取 Host 证据时，用 worker/engine 的 CPU 亲和与 NUMA 检查验证瓶颈。", p("mindstudio-cpu-binding"), false),
+      e("serving", "host-triage", "服务变慢或排队升高、并伴随 Host 调度或 CPU 资源征象时，检查主机配置和运行时。", hostDoc, false),
+      e("serving", "breakdown", "TTFT/TPOT 异常且有同负载 Profiling DB，可用 Prefill/Decode 或请求阶段拆解进行核验。", p("msagent-profiler-breakdown"), false),
+      e("serving", "mem-peak", "KV Cache 压力与抢占同时异常，有显存采集时检查峰值及模块归属。", memoryDoc, false),
+      e("serving", "optix", "定位基线负载、延迟、吞吐和目标后，将实测约束用于服务参数与压测范围。", b("msmodeling-optix-param-recommend"), false),
+      e("prof-compare", "compute", "算子或 Kernel 回归后，按 Core、Shape 和次数下钻。", p("ascend-prof-compare")),
+      e("prof-compare", "comm-summary", "通信 Sheet 有回退，用单组同次实例对齐验证。", p("ascend-prof-compare"), false),
+      e("prof-compare", "mem-peak", "内存或模块占用回归，使用独立显存交付件核对峰值与归属。", p("ascend-prof-compare"), false),
+      e("prof-compare", "dispatch", "API 比对回归后，验证其是否位于下发或同步关键路径。", p("ascend-prof-compare"), false),
+      e("cluster-compare", "rank", "双集群回归集中在部分 Rank 时，按同一 Step 验证慢卡及原因。", p("ascend-cluster-compare")),
+      e("cluster-compare", "cluster-detail", "差异指向负载、频率、通信或慢链路时补跑对应集群专项统计。", p("ascend-cluster-compare")),
+      e("cluster-compare", "comm-summary", "双集群差异指向通信与带宽时，按相同分组对照实例。", p("ascend-cluster-compare"), false),
+      e("train-infer", "fusion", "训推路径出现融合与非融合差异，核对计算语义和可用融合接口。", a("train-infer-op-diff-scanner"), false),
+      e("train-infer", "accuracy-gate", "观察到路径差异伴随精度异常，按输出症状做精度对照。", a("train-infer-op-diff-scanner"), false),
+      e("range", "op-profile", "范围标记和构建完成后，按授权执行基础采集或多卡流水重放。", o("msopprof-range-replay-adapter")),
+      e("op-profile", "pipeline", "取得可用仿真 trace、流水和热点后，进一步定位空泡、同步与尾部。", o("msprof-op-simulator-pipeline-analysis")),
+      e("op-profile", "comm-fault", "通算融合算子出现通信重叠或异常，具备同实例通信数据时核验链路。", o("msopprof-range-replay-adapter"), false),
+      e("pipeline", "op-tune", "流水证据定位瓶颈后，授权实施优化并用原基线复测。", o("msprof-op-simulator-pipeline-analysis")),
+      e("op-tune", "op-profile", "优化后用与基线一致的条件重新上板或仿真采集。", opDoc),
+      e("op-tune", "accuracy-gate", "算子调优过程设精度门禁，异常时先定位并回滚。", opDoc),
+      e("op-tune", "sanitize", "自定义算子改动涉及同步、内存或跨核依赖时，用检测工具验证。", o("mssanitizer-basic-usage"), false),
+      e("sanitize", "debug", "检测报告定位到算子异常后，必要时用断点或 coredump 查现场。", o("msdebug-basic-usage"), false),
+      e("model-env", "model-point", "设备画像和环境就绪后，为目标硬件执行单点仿真。", b("msmodeling-text-generate-executor")),
+      e("model-env", "model-throughput", "具备设备画像、SLO 与负载参数后搜索部署组合。", b("msmodeling-throughput-optimizer-executor")),
+      e("model-throughput", "optix", "用候选部署参数与业务负载作为服务寻优的起点，真实性能需实测。", guide("modeling"), false),
+      e("optix", "serving", "上服务压测后，使用运行指标核对吞吐、时延、排队及 KV Cache。", b("msmodeling-optix-param-recommend"), false),
+      e("optix", "mem-peak", "实测显存超预计，且能采集显存事件，核实权重、激活及运行时占用。", b("msmodeling-optix-param-recommend"), false),
+      e("quant-adapt", "quant-plan", "模型与适配门禁通过后生成量化 Practice。", quantDoc),
+      e("quant-plan", "quant-run", "根据选定量化策略执行量化并产出权重。", quantDoc),
+      e("quant-run", "quant-eval", "量化权重落盘后执行对应模型族评测或 DiT 冒烟及评分。", quantDoc),
+      e("quant-eval", "quant-plan", "精度未达标时根据敏感层、回退策略或历史结果迭代 Practice。", quantDoc),
+      e("quant-eval", "benchmark", "AISBench 评测或数据集压缩用于构造精度对照，必要时回到全集验证。", bench("aisbench-dataset-compression-herding")),
+      e("quant-run", "optix", "量化模型可部署后，按 dtype、量化方式和显存重新约束部署候选。", b("msmodeling-optix-param-recommend"), false),
+      e("quant-run", "mem-peak", "需要验证量化节省显存时，在同负载窗口采集浮点与量化曲线。", memoryDoc, false),
+      e("quant-eval", "serving", "以同模型负载比较量化与浮点的时延和吞吐，需独立性能实测。", p("prometheus-metrics-analyzer"), false)
+    ];
+
+    const byId = (id) => document.getElementById(id);
+    const graph = byId("graph");
+    const viewport = byId("graph-scroll");
+    const directionList = byId("direction-list");
+    const pageTabs = [...byId("page-tabs").querySelectorAll('[role="tab"]')];
+    const inspector = byId("inspector");
+    const directionButtons = new Map([["", directionList.querySelector("button")]]);
+    const methods = new Map();
+    const layout = new Map();
+    const nodeLinks = new Map();
+    const lines = [];
+    const targets = new Set(evidenceRoutes.map(({ to }) => to));
+    const viewStates = Object.fromEntries(pageTabs.map(({ dataset }) => [dataset.tab, {
+      selected: null, route: null, direction: "", query: "", scenario: null,
+      zoom: "100", pan: { left: 0, top: 0 }, detailTop: 0, returnFocus: null
+    }]));
+    let activeTab = "cases";
+    let state = viewStates[activeTab];
+    const svgWidth = 1405;
+    const centerX = 67;
+    const rowHeight = 16;
+    const rings = { domain: 142, direction: 270, method: 565, target: 955 };
+    const ringTitles = { domain: "能力域", direction: "分析方向", method: "分析与调优手段", target: "条件取证目标" };
+    const firstRow = 84;
+    let cursor = firstRow;
+
+    function svg(tag, attributes = {}, text) {
+      const element = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+      if (text) element.textContent = text;
+      return element;
+    }
+
+    function html(tag, text, className) {
+      const element = document.createElement(tag);
+      if (text) element.textContent = text;
+      if (className) element.className = className;
+      return element;
+    }
+
+    for (const [domainIndex, domain] of domains.entries()) {
+      domain.id = "domain-" + domainIndex;
+      const start = cursor;
+      directionList.append(html("h3", domain.title));
+      for (const [directionIndex, direction] of domain.directions.entries()) {
+        direction.id = domain.id + "-direction-" + directionIndex;
+        direction.domain = domain;
+        const top = cursor;
+        for (const method of direction.methods) {
+          method.direction = direction;
+          methods.set(method.id, method);
+          layout.set(method.id, { laneY: cursor, type: "method", data: method });
+          cursor += rowHeight;
+        }
+        layout.set(direction.id, { laneY: (top + cursor - rowHeight) / 2, type: "direction", data: direction });
+        cursor += 8;
+        const button = html("button", direction.title, "direction");
+        button.type = "button";
+        button.dataset.direction = direction.id;
+        button.setAttribute("aria-pressed", "false");
+        directionButtons.set(direction.id, button);
+        directionList.append(button);
+      }
+      layout.set(domain.id, { laneY: (start + cursor - rowHeight - 8) / 2, type: "domain", data: domain });
+      cursor += 7;
+    }
+
+    const lastRow = Math.max(...[...layout.values()].map(({ laneY }) => laneY));
+    const svgHeight = lastRow + 44;
+    const middle = (firstRow + lastRow) / 2;
+    graph.setAttribute("viewBox", "0 0 " + svgWidth + " " + svgHeight);
+    graph.setAttribute("width", svgWidth);
+    graph.setAttribute("height", svgHeight);
+    layout.set("input", { x: centerX, y: middle, type: "root", data: { title: "诉求与交付件" } });
+    layout.set("report", { x: 1339, y: middle, type: "root", data: { title: "结论与复测" } });
+
+    function thinkingArtwork() {
+      const definitions = svg("defs");
+      const orb = svg("symbol", { id: "thinking-artwork", viewBox: "-25 -25 50 50", fill: "none", "stroke-linecap": "round" });
+      orb.append(svg("path", { class: "thinking-outline", stroke: "#167e88", d: "M -19 -3 A 19 19 0 0 1 11 -16" }),
+        svg("path", { class: "thinking-outline", stroke: "#3966aa", d: "M 19 3 A 19 19 0 0 1 -11 16" }));
+      const flows = [
+        ["#087f8a", "M -18 7 C -12 15 -6 10 0 3 S 11 -12 18 -5", "-.27s"],
+        ["#3669ba", "M 18 8 C 12 14 6 8 0 -1 S -12 -12 -18 -6", "-1.05s"]
+      ];
+      for (const [stroke, d, delay] of flows) {
+        orb.append(svg("path", { class: "thinking-track", stroke, d }),
+          svg("path", { class: "thinking-flow", stroke, d, pathLength: 100, style: "--delay:" + delay }));
+      }
+      definitions.append(orb);
+      return definitions;
+    }
+
+    const guides = svg("g", { class: "overview-guides", "aria-hidden": "true" });
+    const caseGuides = svg("g", { class: "case-guides", "aria-hidden": "true" });
+    const linksLayer = svg("g", { "aria-hidden": "true" });
+    const traceLayer = svg("g", { class: "trace-layer", "aria-hidden": "true" });
+    const nodesLayer = svg("g");
+    graph.append(thinkingArtwork(), guides, caseGuides, linksLayer, traceLayer, nodesLayer);
+
+    function placeOnRing(entries, kind) {
+      const radius = rings[kind];
+      const ratio = kind === "target" ? 1 : radius / rings.method;
+      for (const entry of entries) {
+        entry.y = middle + (entry.laneY - middle) * ratio;
+        entry.x = centerX + Math.sqrt(radius ** 2 - (entry.y - middle) ** 2);
+      }
+      const title = ringTitles[kind];
+      const angles = entries.map(({ y }) => Math.asin((y - middle) / radius));
+      const extension = 42 / radius;
+      const point = (angle) => ({ x: centerX + radius * Math.cos(angle), y: middle + radius * Math.sin(angle) });
+      const start = point(Math.min(...angles) - extension);
+      const end = point(Math.max(...angles) + extension);
+      const arc = "M " + start.x + " " + start.y + " A " + radius + " " + radius + " 0 0 1 " + end.x + " " + end.y;
+      const width = title.length * 12 + 15;
+      const elbowX = start.x + 5;
+      const underline = "M " + (start.x + width) + " 35 H " + elbowX;
+      const leader = "M " + elbowX + " 35 Q " + start.x + " 35 " + start.x + " 40 V " + start.y;
+      const marker = svg("g", { "data-ring": kind });
+      marker.append(svg("path", { class: "guide", "data-guide": kind, d: arc }),
+        svg("path", { class: "guide", "data-ring-label": kind, d: leader }),
+        svg("path", { class: "guide stage-underline", d: underline }),
+        svg("text", { class: "stage-name", x: start.x + width / 2, y: 25, "text-anchor": "middle" }, title));
+      guides.append(marker);
+    }
+
+    for (const kind of ["domain", "direction", "method"]) {
+      placeOnRing([...layout.values()].filter((entry) => entry.type === kind), kind);
+    }
+    const aliases = new Map([...targets].map((id) => [id, { ...layout.get(id), type: "target" }]));
+    placeOnRing([...aliases.values()], "target");
+
+    function curve(x, y, endX, endY) {
+      const bend = (endX - x) * .48;
+      return "C " + (x + bend) + " " + y + " " + (endX - bend) + " " + endY + " " + endX + " " + endY;
+    }
+
+    function connectionPath(start, end, lead) {
+      const startX = start.x + (start.port ?? 4);
+      const endX = end.x - (end.port ?? 4);
+      const x = Math.min(startX + lead, endX - 15);
+      return "M " + startX + " " + start.y + " H " + x + " " + curve(x, start.y, endX, end.y);
+    }
+
+    function connect(from, to, start, end, type, relation = null, lead = 0) {
+      const d = connectionPath(start, end, lead);
+      const path = svg("path", { class: "line", d, "data-type": type, "data-from": from, "data-to": to });
+      linksLayer.append(path);
+      lines.push({ from, to, type, relation, path, start, end, lead, fullPath: d, fullLength: path.getTotalLength() });
+    }
+
+    for (const domain of domains) {
+      connect("input", domain.id, layout.get("input"), layout.get(domain.id), "route");
+      for (const direction of domain.directions) {
+        const directionNode = layout.get(direction.id);
+        const merge = { x: 807, y: directionNode.laneY, port: 0 };
+        const evidenceMerge = { x: 1098, y: directionNode.laneY, port: 0 };
+        const report = layout.get("report");
+        connect(domain.id, direction.id, layout.get(domain.id), directionNode, "route");
+        for (const method of direction.methods) {
+          connect(direction.id, method.id, directionNode, layout.get(method.id), "route");
+          connect(method.id, "report", layout.get(method.id), merge, "merge", null, 155);
+        }
+        connect(direction.id, "report", merge, report, "merge");
+        const evidenceTargets = direction.methods.filter(({ id }) => aliases.has(id));
+        for (const { id } of evidenceTargets) connect(id, "report", aliases.get(id), evidenceMerge, "handoff");
+        if (evidenceTargets.length) connect(direction.id, "report", evidenceMerge, report, "handoff");
+      }
+    }
+
+    for (const relation of evidenceRoutes) {
+      const { from, to } = relation;
+      connect(from, to, layout.get(from), aliases.get(to), "evidence", relation, 170);
+    }
+
+    // The overview shares junctions. In a replay each source connects straight to the report.
+    const caseLines = lines.filter(({ start }) => start.type).map((edge) => {
+      if (edge.end.type) return edge;
+      const end = layout.get("report");
+      const d = connectionPath(edge.start, end, edge.lead);
+      return { ...edge, end, fullLength: svg("path", { d }).getTotalLength() };
+    });
+
+    function addNode(id, entry) {
+      const { x, y, type, data } = entry;
+      const name = data.title;
+      const link = svg("a", { href: "#inspector", class: "node", "data-kind": type, "data-key": id,
+        "aria-label": type === "target" ? "取证目标 · " + name : name });
+      const radius = type === "root" ? 15 : type === "domain" ? 10 : type === "direction" ? 7 : 0;
+      const isRoot = type === "root";
+      if (radius) link.append(svg("circle", { class: "ring", cx: x, cy: y, r: radius }));
+      link.append(svg("circle", { class: "dot", cx: x, cy: y, r: radius ? radius * .31 : 3.2 }));
+      if (radius) {
+        link.append(svg("path", { class: "completion-check", "aria-hidden": "true", "stroke-width": radius * .2,
+          d: `M ${x - radius * .43} ${y + radius * .02} L ${x - radius * .12} ${y + radius * .33} L ${x + radius * .47} ${y - radius * .28}` }));
+      }
+      const orbSize = radius ? 24 + radius * 2 : 28;
+      link.append(svg("use", { class: "thinking-orb", href: "#thinking-artwork", "aria-hidden": "true",
+        x: x - orbSize / 2, y: y - orbSize / 2, width: orbSize, height: orbSize }));
+      const caption = svg("text", {
+        x: isRoot ? x : type === "target" ? x - 8 : x + (radius || 4) + 5,
+        y: isRoot ? y + 31 : y - 4,
+        "text-anchor": isRoot ? "middle" : type === "target" ? "end" : "start"
+      }, name);
+      link.append(caption);
+      // Give the text an interactive hit area without covering the wires.
+      const textWidth = Math.max(28, name.length * 12 + radius + 12);
+      const hit = svg("rect", { x: isRoot ? x - 36 : type === "target" ? x - textWidth : x - (radius || 5),
+        y: y - (isRoot ? radius : 15), width: isRoot ? 72 : textWidth + (type === "target" ? 6 : 0),
+        height: isRoot ? 50 : 19, fill: "transparent" });
+      link.prepend(hit);
+      link.addEventListener("click", (event) => {
+        event.preventDefault();
+        select(id, null, link);
+      });
+      nodesLayer.append(link);
+      entry.link = link;
+      if (!nodeLinks.has(id)) nodeLinks.set(id, []);
+      nodeLinks.get(id).push(link);
+    }
+
+    for (const [id, entry] of layout) addNode(id, entry);
+    for (const [id, entry] of aliases) addNode(id, entry);
+
+    const ringKinds = Object.keys(rings);
+    const targetRingIndex = ringKinds.indexOf("target");
+    const caseRingPitch = { domain: 102, direction: 76, method: 64, target: 58 };
+    const caseRingMarkers = new Map(ringKinds.map((kind) => {
+      const marker = svg("g", { "data-case-ring": kind });
+      marker.append(svg("path", { class: "guide" }), svg("path", { class: "guide" }),
+        svg("path", { class: "guide stage-underline" }),
+        svg("text", { class: "stage-name", "text-anchor": "middle" }, ringTitles[kind]));
+      caseGuides.append(marker);
+      return [kind, marker];
+    }));
+    let layoutFrame = 0;
+    let paintedCase;
+
+    function createDisclosure(relations) {
+      const input = layout.get("input");
+      const targetSources = new Set([...relations].map(({ from }) => layout.get(from)));
+      return { shown: new Set([input]), slots: new Set([input]), traced: new Set(), edges: new Set(), targetSources, ready: 1, dirty: true };
+    }
+
+    function reserveCaseEdge(disclosure, edge) {
+      if (disclosure.traced.has(edge)) return;
+      disclosure.traced.add(edge);
+      if (edge.start.type) disclosure.slots.add(edge.start);
+      if (edge.end.type) disclosure.slots.add(edge.end);
+      disclosure.dirty = true;
+    }
+
+    function discloseCaseEdge(disclosure, edge) {
+      if (disclosure.edges.has(edge)) return;
+      reserveCaseEdge(disclosure, edge);
+      disclosure.edges.add(edge);
+      for (const entry of [edge.start, edge.end]) {
+        if (!entry.type) continue;
+        disclosure.shown.add(entry);
+        const next = entry.type === "target" || disclosure.targetSources.has(entry) ? ringKinds.length :
+          Math.min(targetRingIndex, ringKinds.indexOf(entry.type) + 2);
+        disclosure.ready = Math.max(disclosure.ready, next);
+      }
+      disclosure.dirty = true;
+    }
+
+    function caseRingPoint(kind, angle) {
+      return { x: centerX + rings[kind] * Math.cos(angle), y: middle + rings[kind] * Math.sin(angle) };
+    }
+
+    function caseGeometry(disclosure) {
+      const positions = new Map();
+      const ringHeights = new Map();
+      const maxNodeAngle = .68;
+      const ringEndPadding = 42;
+      let halfHeight = rings.domain * Math.sin(.46);
+      let previousCount = 0;
+      let right = 380;
+      let top = middle - 101;
+      let bottom = middle + 103;
+      for (const [index, kind] of ringKinds.entries()) {
+        const entries = [...disclosure.slots].filter((entry) => entry.type === kind).sort((a, b) => a.laneY - b.laneY);
+        const radius = rings[kind];
+        const half = (entries.length - 1) / 2;
+        const pitch = Math.min(caseRingPitch[kind] / radius, maxNodeAngle / Math.max(1, half));
+        entries.forEach((entry, i) => positions.set(entry, caseRingPoint(kind, pitch * (i - half))));
+        if (index >= disclosure.ready) continue;
+        const needed = radius * Math.sin(pitch * Math.max(0, half) + ringEndPadding / radius);
+        const heightLimit = radius * Math.sin(maxNodeAngle + ringEndPadding / radius);
+        const extra = index === 0 ? 0 : Math.max(0, entries.length - previousCount) * 12;
+        halfHeight = Math.max(needed, Math.min(heightLimit, halfHeight + extra));
+        previousCount = entries.length;
+        ringHeights.set(kind, halfHeight);
+        top = Math.min(top, middle - halfHeight);
+        bottom = Math.max(bottom, middle + halfHeight + 16);
+        right = Math.max(right, centerX + radius + ringTitles[kind].length * 12 + 26);
+      }
+      const report = layout.get("report");
+      const reportX = ringHeights.has("target") ? report.x : centerX + rings.method + 240;
+      for (const entry of disclosure.slots) {
+        if (entry.type === "root") positions.set(entry, entry === report ? { ...entry, x: reportX } : entry);
+        const point = positions.get(entry);
+        right = Math.max(right, point.x + (entry.type === "target" ? 20 : Math.max(60, entry.data.title.length * 12 + 16)));
+      }
+      return { positions, ringHeights, bounds: { y: top - 50, width: right + 18, height: bottom - top + 70 } };
+    }
+
+    function setGraphBounds({ y, width, height }) {
+      graph.setAttribute("viewBox", "0 " + y + " " + width + " " + height);
+      graph.setAttribute("width", width);
+      graph.setAttribute("height", height);
+      applyZoom();
+    }
+
+    function paintCaseGeometry(disclosure, geometry) {
+      const { positions, ringHeights, bounds } = geometry;
+      paintedCase = { disclosure, ...geometry };
+      for (const [kind, marker] of caseRingMarkers) {
+        const halfHeight = ringHeights.get(kind);
+        marker.style.display = halfHeight === undefined ? "none" : "";
+        if (halfHeight === undefined) continue;
+        const radius = rings[kind];
+        const arc = Math.asin(halfHeight / radius);
+        const start = caseRingPoint(kind, -arc);
+        const end = caseRingPoint(kind, arc);
+        const width = ringTitles[kind].length * 12 + 15;
+        const labelY = bounds.y + 26;
+        const [guide, leader, underline, label] = marker.children;
+        guide.setAttribute("d", "M " + start.x + " " + start.y + " A " + radius + " " + radius + " 0 0 1 " + end.x + " " + end.y);
+        const underlineY = labelY + 9;
+        underline.setAttribute("d", "M " + (start.x + width) + " " + underlineY + " H " + start.x);
+        leader.setAttribute("d", "M " + start.x + " " + underlineY + " V " + start.y);
+        label.setAttribute("x", start.x + width / 2);
+        label.setAttribute("y", labelY);
+      }
+      for (const entry of disclosure.slots) {
+        const point = positions.get(entry);
+        entry.link.setAttribute("transform", "translate(" + (point.x - entry.x) + " " + (point.y - entry.y) + ")");
+      }
+      for (const edge of disclosure.traced) {
+        const d = connectionPath(positions.get(edge.start) || edge.start, positions.get(edge.end) || edge.end, edge.lead);
+        if (edge.path.getAttribute("d") === d) continue;
+        edge.path.setAttribute("d", d);
+        const trace = traces.get(edge.path);
+        if (trace) {
+          trace.trail.setAttribute("d", d);
+          trace.length = edge.path.getTotalLength();
+          if (trace.progress !== undefined) paintTrace(edge.path, trace, trace.progress);
+        }
+      }
+      setGraphBounds(bounds);
+    }
+
+    function refreshCaseDiagram(disclosure, animate = false) {
+      if (!disclosure.dirty && paintedCase?.disclosure === disclosure) return;
+      disclosure.dirty = false;
+      graph.dataset.progressive = "true";
+      for (const entry of [...layout.values(), ...aliases.values()]) entry.link.toggleAttribute("data-disclosed", disclosure.shown.has(entry));
+      const disclosedPaths = new Set([...disclosure.edges].map(({ path }) => path));
+      for (const { path } of lines) path.toggleAttribute("data-disclosed", disclosedPaths.has(path));
+
+      const next = caseGeometry(disclosure);
+      cancelAnimationFrame(layoutFrame);
+      const before = paintedCase;
+      if (!animate || before?.disclosure !== disclosure) {
+        paintCaseGeometry(disclosure, next);
+        return;
+      }
+      const started = performance.now();
+      function frame(now) {
+        if (state.scenario?.disclosure !== disclosure) return;
+        const progress = Math.min(1, (now - started) / 210);
+        const ease = 1 - (1 - progress) ** 3;
+        const lerp = (from, to) => from + (to - from) * ease;
+        const positions = new Map([...next.positions].map(([entry, point]) => {
+          const old = before.positions.get(entry) || point;
+          return [entry, { ...point, x: lerp(old.x, point.x), y: lerp(old.y, point.y) }];
+        }));
+        const lastReadyHeight = [...before.ringHeights.values()].at(-1);
+        const ringHeights = new Map([...next.ringHeights].map(([kind, height]) =>
+          [kind, lerp(before.ringHeights.get(kind) ?? lastReadyHeight, height)]));
+        const bounds = Object.fromEntries(Object.entries(next.bounds).map(([key, value]) => [key, lerp(before.bounds[key], value)]));
+        paintCaseGeometry(disclosure, { positions, ringHeights, bounds });
+        if (progress < 1) layoutFrame = requestAnimationFrame(frame);
+      }
+      layoutFrame = requestAnimationFrame(frame);
+    }
+
+    function restoreOverviewGraph() {
+      cancelAnimationFrame(layoutFrame);
+      paintedCase = null;
+      delete graph.dataset.progressive;
+      for (const entry of [...layout.values(), ...aliases.values()]) entry.link.removeAttribute("transform");
+      for (const { path, fullPath } of lines) path.setAttribute("d", fullPath);
+      setGraphBounds({ y: 0, width: svgWidth, height: svgHeight });
+    }
+
+    const methodIds = [...methods.keys()];
+    const isCrossDirection = ({ from, to }) => methods.get(from).direction !== methods.get(to).direction;
+    const crossDirectionCount = evidenceRoutes.filter(isCrossDirection).length;
+    const caseIntent = (label, prompt, branches, summary, verification) => ({ label, prompt, branches, summary, verification });
+    const scenarioIntents = {
+      overview: caseIntent("综合分析", "请分析这份性能采集。"),
+      slow: caseIntent("只查快慢卡", "只查快慢卡，解释哪个 Rank 拖慢了整步。"),
+      comm: caseIntent("只查集合通信等待", "只查集合通信，解释 AllReduce 为什么等得久。"),
+      compute: caseIntent("只查算子热点", "只查算子热点，告诉我主要开销来自哪里。"),
+      memory: caseIntent("只查显存峰值", "只查显存峰值，看看峰值时谁占用最多。")
+    };
+    const hotspot = {
+      compute: "Rank 0 的 MatMul 累计 254.4 ms（120 次 × 2.12 ms），占统计口径的 38%。Cast 累计 48.0 ms（960 次 × 0.05 ms）。",
+      kernel: "按输入形状分组后，大矩阵组贡献了大部分 MatMul 耗时。"
+    };
+    const memoryPeak = {
+      "mem-peak": "Rank 6 在 Step 120 前向末段达到 61.4 GiB，接近 64 GiB 容量，Step 结束后回落到 39.0 GiB。峰值活跃分配中，激活为 28.1 GiB（45.8%），参数为 19.0 GiB，其他为 14.3 GiB。"
+    };
+    const scenarioSamples = {
+      cluster: {
+        title: "多卡训练交付件",
+        file: "training_step120/",
+        input: "包含 8 个 Rank 的 Profiler DB、集群汇总库、采集配置和 Rank 6 的显存事件。各 Rank 有对齐的 Step 120。",
+        files: ["cluster_analysis_output/cluster_analysis.db", "rank_{0…7}/ASCEND_PROFILER_OUTPUT/ascend_pytorch_profiler_*.db",
+          "rank_{0…7}/profiler_info_*.json", "memscope_dump_rank6.csv"],
+        branches: {
+          slow: {
+            rank: "Rank 6 的 Step 120 为 224 ms，Rank 2 为 200 ms。差出的 24 ms 落在 Device Free。",
+            dispatch: "Rank 6 的 Host launch 在 88–112 ms 出现 24 ms 空窗，同期没有设备任务。具体触发原因待补采 Host 调度证据。"
+          },
+          comm: {
+            "comm-summary": "选中 Step 120、dp_group_0 的 hcom_allReduce__123_0_1 做同实例对齐。",
+            "comm-wait": "Rank 6 于 140 ms 开始，Rank 2 于 122 ms 开始，均在 180 ms 结束。Rank 2 等待 20 ms，Rank 6 等待 2 ms，额外等待 18 ms 与到达差一致。"
+          },
+          compute: hotspot,
+          memory: memoryPeak
+        },
+        overviewCompute: { compute: "同 Step 对照中，Rank 6 与 Rank 2 的计算耗时分别为 126.8 ms 和 126.0 ms，差 0.8 ms，无法解释整步慢 24 ms。" },
+        gaps: {}
+      },
+      rank: {
+        title: "单卡 Profiler DB",
+        file: "rank0_ascend_pt/",
+        input: "Rank 0 的 PyTorch Profiler DB 及采集配置已落盘，含算子耗时、计数与形状。",
+        files: ["ASCEND_PROFILER_OUTPUT/ascend_pytorch_profiler_0.db", "profiler_info_0.json"],
+        branches: { compute: hotspot },
+        gaps: {
+          slow: "缺少至少两个 Rank 的同一步记录。",
+          comm: "本样例无可对齐的 HCCL 记录。",
+          memory: "本交付件缺少可重建显存曲线的事件。"
+        }
+      },
+      memory: {
+        title: "显存事件 CSV",
+        file: "memscope_dump_rank6.csv",
+        input: "Rank 6 的 msMemScope CSV 含 Step 118–122、时间戳、分配释放事件与模块标签。",
+        files: ["memscope_dump_rank6.csv"],
+        branches: { memory: memoryPeak },
+        gaps: {
+          slow: "缺少跨 Rank 的 Step 耗时。",
+          comm: "CSV 不含集合通信记录。",
+          compute: "CSV 不含设备算子耗时。"
+        }
+      },
+      host: {
+        title: "推理服务 TTFT 抖动",
+        file: "vllm_ttft_spike/",
+        input: "8 卡 vLLM-Ascend 服务出现首 Token 延迟抖动。交付件包含相同负载的两个服务指标窗口、worker 亲和性、cgroup 与 CPU 拓扑快照。",
+        files: ["metrics/vllm_before_after.json", "host/worker_affinity.json", "host/findings.json", "host/numa_topology.txt"],
+        intents: {
+          overview: caseIntent("综合分析", "首 Token 变慢了。帮我确定问题在哪，给出绑核方案和复测结果。",
+            ["service", "host", "binding"], "优先纠正 worker 的核集重叠。模拟复测中，排队时间和 TTFT 同时回落。",
+            "固定请求速率、并发和 token 长度分布，重复比较两个等长窗口的队列时间、TTFT P95、TPOT 和 CPU 容量。"),
+          ttft: caseIntent("只定位 TTFT 抖动", "同样的请求负载下，为什么 TTFT P95 突然翻倍？",
+            ["service", "host"], "TPOT 基本稳定，排队增长与 Host 线程争用同窗出现。现有证据指向 Host 侧核集重叠。"),
+          affinity: caseIntent("只查 CPU 绑核", "核对这组 vLLM worker 实际绑核，给出修正和回滚方案。",
+            ["host", "binding"], "根据有效 cpuset 和 NPU 拓扑重分 worker 核集，保留调度线程预算及回滚配置。",
+            "调整后检查每个 worker 的有效 affinity 和 NUMA 节点，再在相同负载下短窗复测。")
+        },
+        directions: {
+          service: ["推理服务指标", "有同一 Prometheus Target 和可对照的正常、异常窗口。"],
+          host: ["Host 调度与配置", "有 worker 级亲和性、有效 cpuset 和短窗调度证据。"],
+          binding: ["CPU 绑核方案", "有 NPU 到进程的映射、NUMA 拓扑及调整后的回放数据。"]
+        },
+        branches: {
+          service: { serving: "在请求速率、并发和长度分布接近时，TTFT P95 从 620 ms 升至 1,340 ms，Queue Time P95 从 42 ms 升至 680 ms，TPOT P95 为 39–40 ms。" },
+          host: {
+            "host-triage": "排队增长窗口内，运行队列和 worker 的可运行等待同时升高，进一步核验线程落在哪些核上。",
+            "cpu-binding": "两组 worker 的默认进程亲和性看似不同，与 cgroup 的有效 cpuset 相交后却集中在同一组 CPU。",
+            "host-audit": "拓扑快照显示对应 NUMA 节点仍有可用的本地核。审计同时核对了 cgroup 限额，主要差异来自可用核集重叠。"
+          },
+          binding: { "bind-plan": "按本地 NUMA 划分不重叠的 worker 核集，为调度线程保留 CPU。模拟调整后，TTFT P95 回落到 690 ms，Queue Time P95 回落到 86 ms。" }
+        },
+        steps: {
+          serving: ["拆开首 Token 延迟与排队时间", "比较同一 Target 的正常和异常窗口，同时对齐请求负载与 Decode 指标。", "PromQL · TTFT / Queue Time / TPOT"],
+          "host-triage": ["把服务排队与 Host 短窗证据对齐", "查看请求开始排队时 worker 是否已可运行、是否在等待 CPU。", "msagent-perf-cpu-perf-triage"],
+          "cpu-binding": ["核对 worker 实际可用的 CPU", "取进程亲和性和 cgroup 允许核集的交集，再映射到 NUMA。", "mindstudio-cpu-binding · /proc / taskset"],
+          "host-audit": ["区分核集重叠和 CPU 配额限制", "用配置快照核对 effective cpuset、CPU 限额与 NPU 拓扑。", "msagent-perf-cpu-config-audit"],
+          "bind-plan": ["按 NUMA 重分核集并回放同负载", "给 worker 和调度线程留独立预算，并生成回滚方案。", "msagent-perf-cpu-bind-tune · taskset / cpuset"]
+        },
+        phases: [["serving"], ["host-triage", "cpu-binding"], ["host-audit"], ["bind-plan"]],
+        routes: ["serving:host-triage", "serving:cpu-binding", "host-triage:host-audit", "cpu-binding:host-audit", "host-audit:bind-plan"]
+      },
+      operator: {
+        title: "单算子流水调优",
+        file: "ascend_c_double_buffer/",
+        input: "一份可单独运行的 Ascend C SIMD/SIMT 算子工程，包含相同 SoC、CANN、Shape 和 dtype 的上板基线、仿真流水与工程原有正确性测试。",
+        files: ["kernel.cpp", "baseline/scope.json", "simulator/trace.json", "baseline/result.json", "optimized/result.json"],
+        intents: {
+          overview: caseIntent("综合分析", "找出算子流水为何空等，调整后用同口径数据验证收益。",
+            ["pipeline", "verify"], "双缓冲调整让相邻 tile 的搬运和计算重叠。精度门禁通过后，上板中位耗时下降约 16.2%。",
+            "沿用同设备、CANN 版本、Shape 和 dtype，预热 5 次、重复测量 20 次，保留前后精度和耗时记录。"),
+          bubbles: caseIntent("只查流水空泡", "结合仿真 trace 和源码，定位哪段流水在等待。",
+            ["pipeline"], "多数 tile 在同一个同步边发生搬运后等待，优先检查双缓冲槽位交接的时机。"),
+          retest: caseIntent("只做优化复测", "使用已经改好的算子及原基线，验证速度和正确性。",
+            ["verify"], "两版都通过工程原有正确性用例，上板中位耗时从 46.2 μs 降到 38.7 μs。",
+            "同时核对同步检测结果和原始耗时分布，确认增益高于重复测量的波动。")
+        },
+        directions: {
+          pipeline: ["算子上板与仿真诊断", "有可执行工程、目标设备基线、仿真 trace 和可映射的源码。"],
+          verify: ["代码优化与复测", "有优化版本、工程原有精度门禁和对齐的上板记录。"]
+        },
+        branches: {
+          pipeline: {
+            "op-profile": "上板基线的 kernel 中位耗时为 46.2 μs。仿真 trace 显示等待集中在重复 tile 的同一位置，可以结合源码定位。",
+            pipeline: "下一 tile 的搬运总在当前 tile 的计算结束后才开始。trace 与源码的等待顺序对应到双缓冲槽位交接。"
+          },
+          verify: {
+            "op-tune": "本轮只调整双缓冲的跨 tile 调度顺序。前后版本均通过工程原有精度门禁，上板 kernel 中位耗时为 46.2 μs 和 38.7 μs。",
+            sanitize: "改动涉及同步边，复核原工程的同步与访存检测结果。该组用例未检出新的竞争或越界。"
+          }
+        },
+        steps: {
+          "op-profile": ["对齐上板基线和仿真交付件", "上板记录衡量耗时，仿真 trace 用于解释指令顺序和流水等待。", "msprof op · msprof op simulator"],
+          pipeline: ["追到双缓冲槽位的等待边", "将反复出现的等待事件映射回 tile 循环，确认两个缓冲区何时允许交接。", "msprof-op-simulator-pipeline-analysis · trace.json"],
+          "op-tune": ["只改一处调度，再过精度门禁和上板复测", "对照同设备和固定输入下的前后版本，并保留每次重复测量。", "ops-performance-tuning · delta_report.py"],
+          sanitize: ["复核同步改动的正确性", "使用工程现有检测覆盖同步边和访存异常。", "msSanitizer"]
+        },
+        phases: [["op-profile"], ["pipeline"], ["op-tune"], ["sanitize"]],
+        routes: ["op-profile:pipeline", "pipeline:op-tune", "op-tune:op-profile", "op-tune:sanitize"]
+      },
+      deploy: {
+        title: "vLLM 部署验证",
+        file: "vllm_deployment_trial/",
+        input: "为 8 张 Atlas A3 部署 32B 模型，负载以输入 2,048、输出 128 token 为主。验收门槛为 TTFT P95 ≤ 1.5 s、TPOT P95 ≤ 55 ms。",
+        files: ["device_profile.json", "workload.json", "simulation/throughput.json", "optix/config.toml", "benchmark/serving_metrics.json"],
+        intents: {
+          overview: caseIntent("综合分析", "先用仿真挑部署候选，再根据压测结果确定上线配置。",
+            ["plan", "online"], "在样例负载上选择 4 卡 Prefill + 4 卡 Decode。模拟压测同时达到两个时延门槛，生成吞吐为 649 token/s。"),
+          plan: caseIntent("只做吞吐规划", "比较 8 卡聚合与 P/D 分离方案，给出值得压测的配置。",
+            ["plan"], "仿真优先选择 4+4 P/D 分离，并保留两组 TP4 聚合配置作为压测基线。"),
+          online: caseIntent("只核验上线指标", "两套配置已有压测记录，按 TTFT、TPOT 和生成吞吐选上线方案。",
+            ["online"], "按同负载模拟压测记录，4+4 P/D 分离满足 TTFT、TPOT 门槛，并提升生成吞吐。",
+            "在线上小流量阶段继续核对排队、KV Cache 压力以及输入输出长度分布。")
+        },
+        directions: {
+          plan: ["单点仿真与吞吐规划", "有设备画像、模型规格、token 长度分布和可对比的部署模式。"],
+          online: ["服务寻优与上线验证", "有相同压测口径的两份候选配置和服务运行指标。"]
+        },
+        branches: {
+          plan: {
+            "model-env": "锁定设备画像、8 卡约束、模型和输入输出长度，记录仍需压测校准的时延项。",
+            "model-point": "单点仿真分别检查 Prefill 和 Decode 的表现，给并行策略搜索提供阶段开销参考。",
+            "model-throughput": "仿真候选中，TP4 聚合双副本估算 590 token/s，4+4 P/D 分离估算 680 token/s。两种模式都进入压测。"
+          },
+          online: {
+            optix: "用两套候选生成 optix 配置，锁定模型、请求分布与目标时延，只对照部署模式及其并行参数。",
+            serving: "模拟压测中，聚合为 571 token/s、TTFT P95 1.71 s、TPOT P95 51 ms。4+4 P/D 分离为 649 token/s、1.43 s、48 ms。"
+          }
+        },
+        steps: {
+          "model-env": ["固定硬件画像、业务负载和时延门槛", "用同一套输入约束比较仿真与压测候选。", "msmodeling · DeviceProfile"],
+          "model-point": ["把单点开销拆到 Prefill 和 Decode", "为后续部署策略比较建立阶段耗时参考。", "cli.inference.text_generate"],
+          "model-throughput": ["搜索聚合和 P/D 分离的吞吐候选", "比较同样的 8 卡预算下，聚合、分离配比和并行配置对候选吞吐的影响。", "cli.inference.throughput_optimizer"],
+          optix: ["把两个候选落成相同口径的压测配置", "为服务压测固定模型、负载、门槛和统计口径。", "msmodeling optix · config.toml"],
+          serving: ["用压测时延和吞吐完成上线判定", "逐项核对两个时延门槛，再比较同时达标时的生成吞吐。", "Prometheus · TTFT P95 / TPOT P95 / 生成吞吐"]
+        },
+        phases: [["model-env"], ["model-point", "model-throughput"], ["optix"], ["serving"]],
+        routes: ["model-env:model-point", "model-env:model-throughput", "model-throughput:optix", "optix:serving"]
+      },
+      quant: {
+        title: "W8A8 量化验收",
+        file: "w8a8_regression_check/",
+        input: "同一 LLM 的 BF16 基线与 W8A8 候选。验收要求 GSM8K 降幅 ≤ 1.0 个百分点，同时比较相同业务负载下的生成吞吐和峰值显存。",
+        files: ["practice.yaml", "evaluation.yaml", "accuracy/gsm8k_results.json", "benchmark/service_metrics.json",
+          "memory/bf16/memscope_dump.csv", "memory/w8a8/memscope_dump.csv"],
+        intents: {
+          overview: caseIntent("综合分析", "判断 W8A8 候选能否通过精度门禁，并说明显存和吞吐收益。",
+            ["build", "precision", "performance"], "W8A8 在此样例上通过精度门禁，峰值显存减少 14.2 GiB，生成吞吐提升约 15.3%。"),
+          precision: caseIntent("只核对精度门禁", "按相同的 GSM8K 配置比较两个权重版本，核对 1 个百分点的精度预算。",
+            ["precision"], "GSM8K 从 82.0% 到 81.5%，下降 0.5 个百分点，满足本例门槛。"),
+          performance: caseIntent("只看显存与吞吐", "在相同负载下比较 BF16 和 W8A8 的峰值显存与生成吞吐。",
+            ["performance"], "生成吞吐从 544 提升至 627 token/s，峰值显存由 53.8 降至 39.6 GiB。",
+            "保持同拓扑、并发、token 长度分布和采样窗口，复测时延目标与峰值口径。")
+        },
+        directions: {
+          build: ["量化策略与权重", "有 Practice YAML、浮点权重及量化产物。"],
+          precision: ["模型精度门禁", "有两侧同版本、同模板和同任务参数的 AISBench 结果。"],
+          performance: ["服务与显存复测", "有相同并行及请求负载的服务统计和可复核的峰值数据。"]
+        },
+        branches: {
+          build: {
+            "quant-plan": "将 W8A8 和任务精度阈值写入 Practice 与评测配置，保留浮点基线和测试口径。",
+            "quant-run": "生成可部署的量化权重，并固定部署参数和评测所用的权重版本。"
+          },
+          precision: { "quant-eval": "GSM8K 浮点基线 82.0%，量化候选 81.5%，下降 0.5 个百分点，满足不超过 1.0 个百分点的门槛。" },
+          performance: {
+            serving: "相同并行配置、并发和请求长度分布下，BF16 与 W8A8 的模拟生成吞吐分别为 544 和 627 token/s。",
+            "mem-peak": "稳定负载期间的模拟峰值从 53.8 GiB 降到 39.6 GiB。峰值比较使用同一采集窗口和同一内存口径。"
+          }
+        },
+        steps: {
+          "quant-plan": ["明确量化配置和精度预算", "把可复用的量化、测评口径与浮点基线记录在同一次调优中。", "Practice YAML · Evaluation YAML"],
+          "quant-run": ["生成并登记 W8A8 候选权重", "保留权重版本和量化配置，使精度、服务和显存数据可以追溯到同一产物。", "msmodelslim quant"],
+          "quant-eval": ["用同一评测口径过精度门禁", "两侧使用同一 GSM8K 任务、模板与解码设置，对照分数差。", "AISBench · GSM8K"],
+          serving: ["比较稳定窗口内的生成吞吐", "固定服务并行、请求负载和统计窗口，按输出 token/s 做对照。", "Prometheus · 生成吞吐"],
+          "mem-peak": ["核对量化前后的实际峰值", "用相同采集点和显存口径确认峰值变化。", "msMemScope · aggregate_dump.py --peak"]
+        },
+        phases: [["quant-plan"], ["quant-run"], ["quant-eval"], ["serving", "mem-peak"]],
+        routes: ["quant-plan:quant-run", "quant-run:quant-eval", "quant-run:mem-peak", "quant-eval:serving"]
+      }
+    };
+
+    function createScenario(sampleId, intentId) {
+      const sample = scenarioSamples[sampleId];
+      const intent = (sample.intents || scenarioIntents)[intentId];
+      const overview = intentId === "overview";
+      const directions = sample.directions || scenarioDirections;
+      const scope = new Set(intent.branches || (overview ? Object.keys(directions) : [intentId]));
+      const findings = Object.assign({}, ...[...scope].map((branch) =>
+        overview && branch === "compute" && sample.overviewCompute ? sample.overviewCompute : sample.branches[branch]));
+      const stageOrder = sample.phases || [["rank", "comm-summary", "compute", "mem-peak"], ["dispatch", "comm-wait", "kernel"]];
+      const inputNode = sample.intents ? "input" : "validate";
+      const phases = [[inputNode], ...stageOrder.map((phase) => phase.filter((id) => findings[id])), ["report"]]
+        .filter((phase) => phase.length);
+      const gap = sample.gaps?.[intentId];
+      const results = gap ? [gap] : Object.values(findings);
+      const summary = intent.summary || (sampleId === "cluster" && overview ?
+        "优先排查 Rank 6 的 Host 下发。下发空窗与 Device Free 重合，随后 Rank 6 晚到 AllReduce。显存峰值单独记录。" : "");
+      if (summary) results.unshift(summary);
+      const verification = intent.verification || (findings.dispatch ?
+        "为 Rank 6 与基线 Rank 2 补采 Host 线程调度、下发／同步 API 和设备时间线。保持模型、Batch 和并行配置一致，每侧取 10 个稳态 Step，复测下发空窗、Device Free、整步耗时" +
+        (findings["comm-wait"] ? "与同次 AllReduce 等待。" : "。") : "");
+      const routeKeys = new Set(sample.routes || ["rank:dispatch", "comm-summary:comm-wait", "comm-wait:dispatch"]);
+      return { sample, intent: intent.prompt, intentId, directions, scope, inputNode, findings, phases, results, summary,
+        verification, gap, routeKeys, step: phases.length - 1 };
+    }
+
+    const scenarioDirections = {
+      slow: ["快慢卡", "存在同一步的跨 Rank 数据，先对照整步耗时和 Device Free。"],
+      comm: ["通信", "有通信组和耗时记录，可对齐到同一次集合通信。"],
+      compute: ["算子", "有算子明细，可按同 Step 或累计耗时定位计算开销。"],
+      memory: ["显存", "有带时间戳的分配释放事件，可重建曲线和峰值占用。"]
+    };
+    const scenarioSteps = {
+      rank: ["从整步差异找到掉队的 Rank", "先用同角色的 Rank 2 作基线，从计算、通信和空闲三部分解释耗时差。",
+        "msprof-analyze · cluster_time_summary / slow_rank"],
+      "comm-summary": ["从通信汇总选出待核对的 AllReduce", "先按 Step、通信组和算子类型缩小范围，取得待对齐的同次实例。",
+        "ascend-communication-analysis/scripts/summarize.py"],
+      "comm-wait": ["核对额外等待与到达差", "两端结束时刻相同，能用等待时间与到达差做交叉验证。两者吻合后，本例在等待归因处收口。",
+        "ascend-communication-analysis/scripts/collect_wait_evidence.py"],
+      dispatch: ["沿 Device Free 反查 Host 下发", "把同窗的 launch 调用和设备任务摆在一起。只有调用间隙与设备空闲重合，才把排查方向转向 Host。",
+        "compare_api_stats.py · create_dispatch_view"],
+      compute: ["按累计耗时排算子热点", "结合调用次数和单次耗时排出热点，确定值得拆解输入形状的算子。", "analyze_op_statistic"],
+      kernel: ["把 MatMul 热点按形状拆开", "按输入形状重新分组，保留开销集中的大矩阵组供后续验证。", "get_operator_details"],
+      "mem-peak": ["先找峰值，再拆当时的存活分配", "从分配释放事件重建曲线，确认峰值处于哪个阶段，再按峰值时间戳统计模块占用。",
+        "aggregate_dump.py · --curve / --peak / --at-timestamp"]
+    };
+
+    function scenarioEvidenceTable(run) {
+      const rows = [];
+      if (run.findings.rank) rows.push(["Step 120", "200 ms，Device Free 12 ms", "224 ms，Device Free 36 ms", "cluster_time_summary"]);
+      if (run.findings.dispatch) rows.push(
+        ["Host 下发", "88、96、104、112 ms", "相邻 launch 为 88、112 ms", "CANN_API.startNs"],
+        ["设备任务", "88–112 ms 内有设备任务", "同窗内无计算或通信任务", "TASK.startNs / endNs"]);
+      if (run.findings["comm-wait"]) rows.push(["同次 AllReduce", "122–180 ms，等待 20 ms", "140–180 ms，等待 2 ms",
+        "ClusterCommunicationTime · start_timestamp / elapsed_time / wait_time"]);
+      if (!rows.length) return null;
+      const table = html("table");
+      table.createCaption().textContent = "模拟证据 · Step 120 对齐后的相对时间";
+      const header = table.createTHead().insertRow();
+      for (const label of ["证据项", "基线 Rank 2", "Rank 6", "来源字段"]) {
+        const cell = html("th", label);
+        cell.scope = "col";
+        header.append(cell);
+      }
+      const body = table.createTBody();
+      for (const [label, baseline, target, source] of rows) {
+        const row = body.insertRow();
+        const cell = html("th", label);
+        cell.scope = "row";
+        row.append(cell, html("td", baseline), html("td", target));
+        row.insertCell().append(html("code", source));
+      }
+      const wrapper = html("div", null, "story-evidence");
+      wrapper.append(table);
+      return wrapper;
+    }
+
+    function renderScenarioStory(run) {
+      const story = byId("case-story");
+      const list = byId("story-steps");
+      story.hidden = false;
+      list.replaceChildren();
+      byId("story-title").textContent = run.sample.title;
+      byId("story-request").textContent = "模拟请求 · “" + run.intent + "”";
+
+      function step(id, phase, title, ...items) {
+        const row = html("li", null, "story-step");
+        row.hidden = true;
+        row.dataset.node = id;
+        row.dataset.phase = phase;
+        const status = html("p", null, "story-state");
+        const body = html("div", null, "story-content");
+        body.append(...items);
+        row.append(html("h3", title), status, body);
+        list.append(row);
+        return body;
+      }
+
+      const files = html("ul");
+      for (const path of run.sample.files) {
+        const item = html("li");
+        item.append(html("code", path));
+        files.append(item);
+      }
+      step(run.inputNode, 0, "核验请求和采集交付件", html("p", run.sample.file + " · " + run.sample.input), files);
+
+      const choices = html("ul");
+      for (const [id, [title, proof]] of Object.entries(run.directions)) {
+        const reason = !run.scope.has(id) ? "超出本轮诉求。" : run.sample.gaps?.[id] || proof;
+        const item = html("li");
+        item.append(html("strong", title + " · "), reason);
+        choices.append(item);
+      }
+      step(run.inputNode, 0, "结合诉求与数据决定分析方向", choices);
+
+      const compareCompute = run.intentId === "overview" && Boolean(run.sample.overviewCompute);
+      for (const [phase, ids] of run.phases.entries()) {
+        for (const id of ids) {
+          if (!run.findings[id]) continue;
+          const [title, work, tool] = id === "compute" && compareCompute ?
+            ["用算子耗时验证慢卡是否由计算拖累", "只比较同角色的两个 Rank 在同一个 Step 里的计算开销。", "analyze_kernel_details"] :
+            (run.sample.steps || scenarioSteps)[id];
+          const toolLine = html("p");
+          toolLine.append("工具 · ", html("code", tool));
+          step(id, phase, title, html("p", work), toolLine, html("p", run.findings[id]));
+        }
+      }
+
+      const result = run.gap || run.summary || (
+        run.findings.dispatch ? "已将慢卡的优先排查点收敛到 Host 下发空窗。" :
+        run.findings["comm-wait"] ? "这次 AllReduce 的额外耗时来自晚到导致的跨 Rank 等待。" :
+        run.findings.kernel ? "优先验证大矩阵形状组的 MatMul；这是该 Rank 的主要算子热点。" :
+        "显存优化先排查 Step 120 前向末段的激活占用。");
+      const report = step("report", run.phases.length - 1, run.gap ? "说明采集缺口" : "汇总判断与后续验证", html("p", result));
+      const evidence = scenarioEvidenceTable(run);
+      if (evidence) report.append(evidence);
+      if (run.verification) report.append(html("p", run.verification));
+    }
+
+    function updateScenarioStory(run) {
+      for (const row of byId("story-steps").children) {
+        const { link } = layout.get(row.dataset.node);
+        row.hidden = !link.hasAttribute("data-disclosed");
+        if (row.hidden) continue;
+        const done = !run.thinking || Number(row.dataset.phase) < run.step;
+        const awaiting = !done && link.dataset.awaiting === "true";
+        row.dataset.state = done ? "done" : "running";
+        row.dataset.awaiting = String(awaiting);
+        row.querySelector(".story-state").textContent = done ? "" : awaiting ? "等待上游证据" : "演示中";
+        row.querySelector(".story-content").hidden = !done;
+      }
+    }
+
+    function searchMatches() {
+      const words = state.query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      return new Set(methodIds.filter((id) => {
+        if (state.scenario && !state.scenario.disclosure.shown.has(layout.get(id))) return false;
+        const method = methods.get(id);
+        const text = [method.title, method.coverage, method.direction.title, method.direction.domain.title,
+          ...method.tools, ...method.sources].join(" ").toLowerCase();
+        return words.every((word) => text.includes(word));
+      }));
+    }
+
+    function caseSeeds(scenario, step) {
+      return new Set(["input", ...scenario.phases.slice(0, step + 1).flat()]);
+    }
+
+    function caseRelations(scenario, seeds) {
+      return new Set(evidenceRoutes.filter(({ from, to }) =>
+        seeds.has(from) && seeds.has(to) && scenario.routeKeys.has(from + ":" + to)));
+    }
+
+    function graphHighlights(seeds, relations) {
+      const active = new Set(seeds);
+      const targets = new Set();
+      const targetDirections = new Set();
+      for (const { from, to } of relations) {
+        active.add(from);
+        active.add(to);
+        targets.add(to);
+        targetDirections.add(methods.get(to).direction.id);
+      }
+      for (const id of [...active]) {
+        const method = methods.get(id);
+        if (method) {
+          active.add(method.direction.id);
+          active.add(method.direction.domain.id);
+        }
+      }
+      return { active, targets, targetDirections, relations };
+    }
+
+    function graphCounts(domainCount, directionCount, methodCount, routeCount, crossCount) {
+      return domainCount + " 个能力域 · " + directionCount + " 个方向 · " + methodCount + " 项手段 · " +
+        routeCount + " 条取证链路（" + crossCount + " 条跨方向）";
+    }
+
+    const overviewCounts = graphCounts(domains.length, directionButtons.size - 1, methods.size, evidenceRoutes.length, crossDirectionCount);
+
+    function caseCounts({ active, relations }) {
+      const counts = { domain: 0, direction: 0, method: 0 };
+      for (const id of active) {
+        const kind = layout.get(id).type;
+        if (Object.hasOwn(counts, kind)) counts[kind]++;
+      }
+      return "本例涉及 " + graphCounts(counts.domain, counts.direction, counts.method, relations.size,
+        [...relations].filter(isCrossDirection).length);
+    }
+
+    function isHighlighted(edge, { active, targets, targetDirections, relations }) {
+      if (edge.relation) return relations.has(edge.relation);
+      if (edge.type === "handoff") return active.has("report") &&
+        (targets.has(edge.from) || targetDirections.has(edge.from));
+      return active.has(edge.from) && active.has(edge.to);
+    }
+
+    function graphNode(id, kind) {
+      return nodeLinks.get(id).find((link) => link.dataset.kind === kind);
+    }
+
+    function plannedOutgoing(highlights) {
+      const outgoing = new Map();
+      for (const edge of caseLines) {
+        if (!isHighlighted(edge, highlights)) continue;
+        const source = graphNode(edge.from, edge.start.type);
+        if (!outgoing.has(source)) outgoing.set(source, []);
+        outgoing.get(source).push(edge.path);
+      }
+      return outgoing;
+    }
+
+    function updateCaseProgress(scenario) {
+      const thinking = scenario?.thinking;
+      for (const elements of nodeLinks.values()) for (const link of elements) {
+        const disclosed = Boolean(scenario && link.hasAttribute("data-disclosed"));
+        let pending = false;
+        let awaiting = false;
+        if (thinking && disclosed) {
+          if (!thinking.started.has(link)) {
+            const incoming = thinking.incoming.get(link) || [];
+            const arrived = (path) => thinking.connected.has(path);
+            awaiting = incoming.length > 0 && (link.dataset.key === "report" ? !incoming.every(arrived) : !incoming.some(arrived));
+            if (!awaiting) thinking.started.set(link, scenario.step);
+          }
+          if (!awaiting) {
+            const outgoing = thinking.outgoing.get(link);
+            // The case's future connections count too, even when their targets belong to later phases.
+            pending = outgoing?.length ? outgoing.some((path) => !thinking.connected.has(path)) :
+              thinking.started.get(link) === scenario.step;
+          }
+        }
+        if (awaiting) link.dataset.awaiting = "true";
+        else delete link.dataset.awaiting;
+        if (pending) link.dataset.thinking = "true";
+        else delete link.dataset.thinking;
+        const complete = disclosed && !awaiting && !pending;
+        if (complete !== link.hasAttribute("data-complete")) {
+          link.toggleAttribute("data-complete", complete);
+          if (complete) link.setAttribute("aria-description", "已完成");
+          else link.removeAttribute("aria-description");
+        }
+      }
+      if (scenario) updateScenarioStory(scenario);
+    }
+
+    const replayPhaseTime = 2000;
+    const replayTraceTime = replayPhaseTime * .86;
+    const traceDrawShare = 1 / 3;
+    const dispatchSpacing = { route: 150, evidence: 230, merge: 115, handoff: 175 };
+    const arrivalPause = { domain: 105, direction: 150, method: 205, target: 125 };
+    const traces = new Map();
+    let traceFrame = 0;
+    let traceClipId = 0;
+
+    function removeTrace(path) {
+      traces.get(path)?.group.remove();
+      traces.delete(path);
+      delete path.dataset.drawing;
+    }
+
+    function clearTraces() {
+      cancelAnimationFrame(traceFrame);
+      traceFrame = 0;
+      for (const path of traces.keys()) removeTrace(path);
+    }
+
+    function paintTrace(path, trace, progress) {
+      const point = path.getPointAtLength(trace.length * progress);
+      trace.progress = progress;
+      trace.group.removeAttribute("visibility");
+      trace.clipRect.setAttribute("width", point.x);
+      trace.tip.setAttribute("cx", point.x);
+      trace.tip.setAttribute("cy", point.y);
+    }
+
+    function advanceTraces(now) {
+      const scenario = state.scenario;
+      let arrived = false;
+      for (const trace of traces.values()) {
+        if (now >= trace.start - 215) reserveCaseEdge(scenario.disclosure, trace.edge);
+      }
+      for (const [path, trace] of traces) {
+        const progress = (now - trace.start) / trace.duration;
+        if (progress >= 1) {
+          scenario.thinking?.connected.add(path);
+          discloseCaseEdge(scenario.disclosure, trace.edge);
+          removeTrace(path);
+          arrived = true;
+        } else if (progress >= 0) {
+          paintTrace(path, trace, progress);
+        }
+      }
+      if (scenario) refreshCaseDiagram(scenario.disclosure, true);
+      if (arrived) updateCaseProgress(scenario);
+      traceFrame = traces.size ? requestAnimationFrame(advanceTraces) : 0;
+    }
+
+    function tracePriority(edge, order) {
+      const rank = order.findIndex((id) => {
+        const direction = methods.get(id)?.direction;
+        return edge.from === id || edge.to === id || edge.to === direction?.id || edge.to === direction?.domain.id;
+      });
+      return rank === -1 ? order.length : rank;
+    }
+
+    function scheduleTraces(edges, order) {
+      const pending = edges.map((edge) => ({ edge, priority: tracePriority(edge, order) }));
+      const incoming = new Map();
+      const arrivedAt = new Map();
+      const nextFrom = new Map();
+      const schedule = [];
+      let nextDispatch = 70;
+      for (const { end } of edges) incoming.set(end, (incoming.get(end) || 0) + 1);
+
+      while (pending.length) {
+        // Edges move strictly rightward, so their waiting dependencies form an acyclic graph.
+        const ready = pending.filter(({ edge }) => !incoming.get(edge.start)).map((item) => ({ ...item,
+          readyAt: Math.max(nextDispatch, nextFrom.get(item.edge.start) || 0, arrivedAt.get(item.edge.start) || 0)
+        }));
+        ready.sort((a, b) => a.readyAt - b.readyAt || a.priority - b.priority);
+        const { edge, readyAt: delay } = ready[0];
+        pending.splice(pending.findIndex((item) => item.edge === edge), 1);
+        const length = edge.fullLength;
+        const duration = Math.min(replayTraceTime, Math.max(240, length * 2.55));
+        const arrival = delay + duration;
+        schedule.push({ edge, delay, duration });
+        incoming.set(edge.end, incoming.get(edge.end) - 1);
+        arrivedAt.set(edge.end, Math.max(arrivedAt.get(edge.end) || 0, arrival + (arrivalPause[edge.end.type] || 55)));
+        nextFrom.set(edge.start, delay + dispatchSpacing[edge.type]);
+        nextDispatch = delay + (edge.type === "evidence" ? 105 : 75);
+      }
+      return schedule;
+    }
+
+    function animateTraces(edges, scenario, highlights) {
+      if (!edges.length) return 0;
+      const order = scenario.phases[scenario.step];
+      const schedule = scheduleTraces(edges, order);
+      let pace = 1;
+      if (order.includes("report")) {
+        // Keep the report phase's timing as the individual routes replace the shared tails.
+        const reportEdges = lines.filter((edge) => edge.to === "report" && isHighlighted(edge, highlights));
+        const phaseEnd = (plan) => Math.max(...plan.map(({ delay, duration }) => delay + duration));
+        pace = phaseEnd(scheduleTraces(reportEdges, order)) / phaseEnd(schedule);
+      }
+      const now = performance.now();
+      let endTime = 0;
+      for (const { edge, delay, duration } of schedule) {
+        const { path } = edge;
+        const arrival = (delay + duration) * pace;
+        const drawTime = duration * pace * traceDrawShare;
+        const group = svg("g", { visibility: "hidden" });
+        const clipId = "replay-clip-" + ++traceClipId;
+        const clip = svg("clipPath", { id: clipId });
+        const clipRect = svg("rect", { width: 0, height: svgHeight });
+        clip.append(clipRect);
+        // The reveal follows the tip on a left-to-right path without replacing its dash pattern.
+        const trail = svg("path", { class: "trace-line", "data-type": edge.type, d: path.getAttribute("d"),
+          "clip-path": "url(#" + clipId + ")" });
+        const tip = svg("circle", { class: "trace-tip", r: 2.8 });
+        group.append(clip, trail, tip);
+        traceLayer.append(group);
+        path.dataset.drawing = "true";
+        traces.set(path, { edge, group, trail, clipRect, tip, length: path.getTotalLength(), start: now + arrival - drawTime, duration: drawTime });
+        endTime = Math.max(endTime, arrival);
+        if (edge.end.type) {
+          const destination = graphNode(edge.to, edge.end.type);
+          const incoming = scenario.thinking.incoming;
+          if (!scenario.thinking.started.has(destination)) {
+            if (!incoming.has(destination)) incoming.set(destination, []);
+            incoming.get(destination).push(path);
+          }
+        }
+      }
+      if (!traceFrame) traceFrame = requestAnimationFrame(advanceTraces);
+      return endTime;
+    }
+
+    function updateFocus(animate = false, settle = false) {
+      const { selected, route, query, direction, scenario } = state;
+      const matching = searchMatches();
+      const caseFocus = Boolean(scenario && !route && !direction && !query.trim());
+      if (!scenario) clearTraces();
+      const focused = Boolean(selected || direction || query.trim() || caseFocus);
+      const seeds = caseFocus ? caseSeeds(scenario, scenario.step) : query.trim() ? matching : new Set();
+      const focusId = direction || (!caseFocus && selected);
+      if (focusId) {
+        seeds.add(focusId);
+        const data = layout.get(focusId).data;
+        for (const method of data.methods || []) seeds.add(method.id);
+        for (const direction of data.directions || []) for (const method of direction.methods) seeds.add(method.id);
+      }
+      const relations = caseFocus ? caseRelations(scenario, seeds) : new Set(route ? [route] : focusId ?
+        evidenceRoutes.filter(({ from, to }) => seeds.has(from) || seeds.has(to)) : []);
+      const highlights = graphHighlights(seeds, relations);
+      const { active, targets } = highlights;
+      const phaseSeeds = scenario ? caseSeeds(scenario, scenario.step) : null;
+      const phaseHighlights = caseFocus ? highlights : scenario ? graphHighlights(phaseSeeds, caseRelations(scenario, phaseSeeds)) : null;
+      if (!caseFocus && focused && active.size) {
+        active.add("input");
+        active.add("report");
+      }
+
+      graph.dataset.focus = String(focused);
+      graph.dataset.case = String(caseFocus);
+      for (const [id, button] of directionButtons) button.setAttribute("aria-pressed", String(direction === id));
+      for (const [id, elements] of nodeLinks) for (const link of elements) {
+        const isTarget = link.dataset.kind === "target";
+        link.dataset.active = String(isTarget && caseFocus ? targets.has(id) : active.has(id));
+        if (id === selected) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      }
+      const edgesToAnimate = [];
+      for (const edge of scenario ? caseLines : lines) {
+        const highlighted = isHighlighted(edge, highlights);
+        if (phaseHighlights && isHighlighted(edge, phaseHighlights) &&
+          !scenario.disclosure.edges.has(edge) && !traces.has(edge.path)) {
+          if (animate) edgesToAnimate.push(edge);
+          else if (settle || !scenario.thinking) {
+            scenario.thinking?.connected.add(edge.path);
+            discloseCaseEdge(scenario.disclosure, edge);
+          }
+        }
+        edge.path.dataset.active = String(highlighted);
+      }
+      if (scenario) refreshCaseDiagram(scenario.disclosure, animate);
+      const traceTime = animateTraces(edgesToAnimate, scenario, phaseHighlights);
+      updateCaseProgress(scenario);
+      const totals = scenario?.counts || overviewCounts;
+      const status = byId("status");
+      const caption = query.trim() ? "匹配 " + matching.size + " 项手段 · " + totals : totals;
+      if (status.textContent !== caption) status.textContent = caption;
+      return traceTime;
+    }
+
+    function sourceLink(path) {
+      const pieces = path.split("/");
+      const last = pieces.at(-1);
+      const label = last === "SKILL.md" ? pieces.at(-2) : last.replace(/\.md$/, "");
+      const link = html("a", label);
+      link.href = path;
+      return link;
+    }
+
+    function jump(id, label, route = null) {
+      const button = html("button", label, "jump");
+      button.type = "button";
+      button.addEventListener("click", () => {
+        scrollToNode(route?.from || id);
+        select(id, route, button);
+      });
+      return button;
+    }
+
+    function addList(article, title, items, className) {
+      if (!items.length) return;
+      const list = html("ul", null, className);
+      for (const item of items) {
+        const row = html("li");
+        row.append(item);
+        list.append(row);
+      }
+      article.append(html("h3", title), list);
+    }
+
+    function routeRow(route) {
+      const label = methods.get(route.from).title + " → " + methods.get(route.to).title;
+      const row = html("div");
+      row.append(jump(route.to, label, route),
+        html("p", describeRoute(route)),
+        sourceLink(route.source));
+      return row;
+    }
+
+    function describeRoute(route) {
+      return (isCrossDirection(route) ? "跨方向" : "方向内") + " · " +
+        (route.documented ? "流程明示 · " : "证据衔接 · ") + route.condition;
+    }
+
+    function addScenarioDetail(detail, id) {
+      const run = state.scenario;
+      if (!run) return;
+      if (id === "input" || id === "validate") {
+        detail.append(html("h3", "模拟案例输入"), html("p", run.intent), html("p", run.sample.file + " · " + run.sample.input));
+        addList(detail, "采集交付件", run.sample.files.map((file) => html("code", file)));
+      } else if (id === "report") {
+        addList(detail, run.gap ? "案例采集缺口" : "案例结论", run.results.map((text) => html("span", text)));
+        if (run.verification) detail.append(html("h3", "调优与复测"), html("p", run.verification));
+      } else if (run.findings[id]) {
+        detail.append(html("h3", "案例证据"), html("p", run.findings[id]));
+      }
+    }
+
+    function select(id, route = null, focusFrom) {
+      state.selected = id;
+      state.route = route;
+      updateFocus();
+      renderInspector();
+      if (focusFrom && !inspector.contains(focusFrom)) state.returnFocus = focusFrom;
+      byId(activeTab + "-details").scrollTop = 0;
+      byId("detail-title").focus({ preventScroll: true });
+      inspector.scrollIntoView({ block: "nearest", inline: "nearest" });
+    }
+
+    function renderInspector() {
+      const { selected: id, route } = state;
+      inspector.hidden = !id;
+      if (!id) return;
+      const entry = layout.get(id);
+      const origin = route ? methods.get(route.from).title + " → " : "";
+      const heading = byId("detail-title");
+      heading.textContent = origin + entry.data.title;
+      const detail = byId("detail");
+      detail.replaceChildren();
+      if (route) {
+        detail.append(html("p", describeRoute(route)));
+        addList(detail, "链路依据", [sourceLink(route.source)], "source-list");
+      } else if (entry.type === "method") {
+        const method = entry.data;
+        detail.append(html("p", method.direction.domain.title + " / " + method.direction.title));
+        detail.append(html("p", method.coverage));
+        addScenarioDetail(detail, id);
+        addList(detail, "工具、脚本与取证入口", method.tools.map((tool) => html("code", tool)));
+        addList(detail, "仓库依据", method.sources.map(sourceLink), "source-list");
+        const routes = state.scenario ? [...state.scenario.disclosure.edges].flatMap(({ relation }) => relation ? [relation] : []) : evidenceRoutes;
+        addList(detail, "可衔接的取证链路", routes.filter(({ from, to }) => id === from || id === to).map(routeRow));
+      } else if (entry.type === "direction") {
+        addList(detail, "分析与调优手段", entry.data.methods.map((method) => jump(method.id, method.title)));
+      } else if (entry.type === "domain") {
+        addList(detail, "分析方向", entry.data.directions.map((direction) => jump(direction.id, direction.title)));
+      } else {
+        addScenarioDetail(detail, id);
+        detail.append(html("p", id === "input" ?
+          "以问题、负载、模型、硬件和现有交付件定界。必要时先补采或核验配置，再选择匹配的分析方向。" :
+          "按证据输出问题、影响、调优方案及同口径复测结果，明确仍待验证的项。仿真、线上实测和精度门禁各自引用对应产物。"));
+        addList(detail, "仓库依据", ["profiler", "hostcpu", "operator", "modeling", "quantizer"].map((name) => sourceLink(guide(name))));
+      }
+    }
+
+    function applyZoom(keepCenter = false) {
+      const slider = byId("zoom");
+      const zoom = Number(slider.value);
+      const before = graph.getBoundingClientRect();
+      const bounds = viewport.getBoundingClientRect();
+      const style = getComputedStyle(viewport);
+      const availableWidth = viewport.offsetWidth - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
+      const availableHeight = viewport.offsetHeight - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth);
+      const boundsWidth = graph.viewBox.baseVal.width;
+      const boundsHeight = graph.viewBox.baseVal.height;
+      const fitWidth = Math.floor(Math.min(availableWidth, availableHeight * boundsWidth / boundsHeight));
+      const width = fitWidth * zoom / 100;
+      graph.style.width = width + "px";
+      graph.style.marginTop = Math.max(0, (viewport.clientHeight - width * boundsHeight / boundsWidth) / 2) + "px";
+      byId("zoom-value").value = zoom + "%";
+      slider.setAttribute("aria-valuetext", zoom === 100 ? "100%，适配窗口" : zoom + "%");
+      if (keepCenter && before.width) {
+        const after = graph.getBoundingClientRect();
+        const centerX = bounds.left + viewport.clientWidth / 2;
+        const centerY = bounds.top + viewport.clientHeight / 2;
+        viewport.scrollLeft += after.left + (centerX - before.left) * after.width / before.width - centerX;
+        viewport.scrollTop += after.top + (centerY - before.top) * after.height / before.height - centerY;
+      }
+    }
+
+    function scrollToNode(id) {
+      const node = nodeLinks.get(id)[0].getBoundingClientRect();
+      const bounds = viewport.getBoundingClientRect();
+      viewport.scrollTo({
+        left: Math.max(0, viewport.scrollLeft + node.left - bounds.left - viewport.clientWidth * .32),
+        top: Math.max(0, viewport.scrollTop + node.top - bounds.top - viewport.clientHeight * .42),
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
+      });
+    }
+
+    function closeDetail() {
+      inspector.hidden = true;
+      state.selected = null;
+      state.route = null;
+      updateFocus();
+      state.returnFocus?.focus({ preventScroll: true });
+    }
+
+    function switchTab(name) {
+      if (name === activeTab) return;
+      const previous = byId("view-" + activeTab);
+      const current = byId("view-" + name);
+      state.zoom = byId("zoom").value;
+      state.pan = { left: viewport.scrollLeft, top: viewport.scrollTop };
+      state.detailTop = byId(activeTab + "-details").scrollTop;
+      clearTraces();
+      activeTab = name;
+      state = viewStates[name];
+      current.hidden = false;
+      byId(name + "-graph").append(byId("graph-panel"));
+      byId(name + "-details").prepend(inspector);
+      previous.hidden = true;
+
+      for (const tab of pageTabs) {
+        const selected = tab.dataset.tab === name;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      }
+      byId("search").value = state.query;
+      byId("zoom").value = state.zoom;
+      if (name === "overview") restoreOverviewGraph();
+      renderInspector();
+      byId(name + "-details").scrollTop = state.detailTop;
+      if (name === "cases" && !state.scenario) runScenario();
+      else updateFocus(false, true);
+      viewport.scrollTo({ ...state.pan, behavior: "instant" });
+    }
+
+    for (const tab of pageTabs) tab.addEventListener("click", () => switchTab(tab.dataset.tab));
+    byId("page-tabs").addEventListener("keydown", (event) => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const tab = event.key === "Home" ? pageTabs[0] : event.key === "End" ? pageTabs.at(-1) :
+        pageTabs.find((item) => item.dataset.tab !== activeTab);
+      switchTab(tab.dataset.tab);
+      tab.focus({ preventScroll: true });
+    });
+
+    byId("close").addEventListener("click", closeDetail);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !byId("inspector").hidden) closeDetail();
+    });
+    byId("search").addEventListener("input", (event) => {
+      state.query = event.target.value;
+      state.selected = null;
+      state.route = null;
+      state.direction = "";
+      byId("inspector").hidden = true;
+      updateFocus();
+    });
+    byId("search").addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || !state.query.trim()) return;
+      const first = searchMatches().values().next().value;
+      if (first) {
+        scrollToNode(first);
+        select(first, null, event.target);
+      }
+    });
+    directionList.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-direction]");
+      if (!button) return;
+      const direction = button.dataset.direction;
+      state.direction = state.direction === direction ? "" : direction;
+      state.selected = null;
+      state.route = null;
+      state.query = "";
+      byId("search").value = "";
+      byId("inspector").hidden = true;
+      updateFocus();
+      if (state.direction) scrollToNode(state.direction);
+    });
+    byId("zoom").addEventListener("input", () => applyZoom(true));
+
+    for (const route of evidenceRoutes) {
+      const row = html("li");
+      row.append(routeRow(route));
+      byId("route-list").append(row);
+    }
+
+    function checkedCaseOption(id) {
+      return byId(id).querySelector("input:checked")?.value || "";
+    }
+
+    function renderScenarioIntents() {
+      const options = scenarioSamples[checkedCaseOption("sample")]?.intents || scenarioIntents;
+      const previous = checkedCaseOption("intent");
+      const selected = Object.hasOwn(options, previous) ? previous : "overview";
+      byId("intent-options").replaceChildren(...Object.entries(options).map(([id, choice]) => {
+        const label = html("label", null, "case-option");
+        const input = html("input");
+        input.type = "radio";
+        input.name = "intent";
+        input.value = id;
+        input.checked = id === selected;
+        label.append(input, html("span", choice.label));
+        return label;
+      }));
+    }
+
+    let caseTimer;
+    function runScenario() {
+      if (activeTab !== "cases") return;
+      clearTimeout(caseTimer);
+      clearTraces();
+      const run = createScenario(checkedCaseOption("sample"), checkedCaseOption("intent"));
+      const finalSeeds = caseSeeds(run, run.phases.length - 1);
+      const highlights = graphHighlights(finalSeeds, caseRelations(run, finalSeeds));
+      run.disclosure = createDisclosure(highlights.relations);
+      run.counts = caseCounts(highlights);
+      const status = byId("case-status");
+      const answer = byId("case-answer");
+      state.scenario = run;
+      state.direction = "";
+      state.query = "";
+      state.selected = null;
+      state.route = null;
+      byId("search").value = "";
+      byId("inspector").hidden = true;
+      renderScenarioStory(run);
+      byId("cases-details").scrollTop = 0;
+
+      const animateReplay = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (animateReplay) {
+        run.step = 0;
+        run.thinking = { started: new Map(), incoming: new Map(), outgoing: plannedOutgoing(highlights), connected: new Set() };
+        for (const { path } of lines) delete path.dataset.active;
+      }
+      function updateReplay(finished, drawLines) {
+        status.textContent = run.sample.file + " · " + (finished ? (run.gap ? "采集证据不足" : "分析已汇总") :
+          "演示中 " + (run.step + 1) + " / " + run.phases.length);
+        answer.disabled = !finished;
+        return activeTab === "cases" ? updateFocus(drawLines) : 0;
+      }
+      function advance() {
+        const lastPhase = run.step === run.phases.length - 1;
+        const traceTime = updateReplay(lastPhase && !animateReplay, animateReplay);
+        if (!lastPhase) {
+          caseTimer = setTimeout(() => { run.step++; advance(); }, Math.max(replayPhaseTime, traceTime + 120));
+        } else if (animateReplay) {
+          caseTimer = setTimeout(() => {
+            if (activeTab === "cases") clearTraces();
+            run.thinking = null;
+            updateReplay(true, false);
+          }, Math.max(500, traceTime + 380));
+        }
+      }
+      advance();
+    }
+
+    byId("sample").addEventListener("change", () => {
+      renderScenarioIntents();
+      runScenario();
+    });
+    byId("intent").addEventListener("change", runScenario);
+    byId("replay").addEventListener("click", runScenario);
+    byId("case-answer").addEventListener("click", (event) => {
+      scrollToNode("report");
+      select("report", null, event.target);
+    });
+
+    new ResizeObserver(() => applyZoom()).observe(viewport);
+    renderScenarioIntents();
+    runScenario();
+  </script>
+</body>
+</html>
