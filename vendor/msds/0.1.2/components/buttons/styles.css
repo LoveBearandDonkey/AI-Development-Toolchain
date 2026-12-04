@@ -1,0 +1,67 @@
+.msds-button {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--button-secondary-border);
+  border-radius: var(--button-radius);
+  background: var(--button-secondary-bg);
+  color: var(--button-secondary-fg);
+  box-shadow: var(--button-secondary-shadow);
+  font: inherit;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.msds-button:where(:not(.msds-button--primary, .msds-button--danger)):is(:focus-visible, [aria-pressed="true"]):enabled {
+  border-color: var(--brand-blue);
+  color: var(--brand-blue);
+}
+@media (hover: hover) {
+  .msds-button:where(:not(.msds-button--primary, .msds-button--danger)):hover:enabled {
+    border-color: var(--brand-blue);
+    color: var(--brand-blue);
+  }
+}
+.msds-button:where(:not(.msds-button--primary, .msds-button--danger)):active:enabled { background: var(--button-secondary-bg-press); }
+.msds-button:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+.msds-button:disabled { opacity: var(--button-disabled-opacity); cursor: default; }
+
+.msds-button--primary {
+  border-color: transparent;
+  background: var(--brand-blue);
+  color: var(--msds-brand-on-fill);
+  box-shadow: none;
+  font: 400 .875rem / 1.25rem var(--font-sans);
+  text-decoration: none;
+}
+.msds-button--primary:is(:active, [aria-pressed="true"]):not(:disabled) {
+  background: var(--brand-blue-hover);
+}
+@media (hover: hover) {
+  .msds-button--primary:hover:not(:disabled) { background: var(--brand-blue-hover); }
+}
+.msds-button--primary:disabled { background: var(--brand-blue-disabled); opacity: 1; }
+
+.msds-button--danger { border-color: var(--msds-danger-ink); background: transparent; color: var(--msds-danger-ink); }
+.msds-button--danger:is(:focus-visible, :active, [aria-pressed="true"]):enabled {
+  background: var(--msds-danger-ink);
+  color: var(--msds-danger-on-fill);
+}
+@media (hover: hover) {
+  .msds-button--danger:hover:enabled {
+    background: var(--msds-danger-ink);
+    color: var(--msds-danger-on-fill);
+  }
+}
+.msds-button--danger:focus-visible { outline-color: var(--msds-danger-ink); }
+
+.msds-button--large { min-block-size: 40px; padding-inline: 16px; }
+.msds-button--compact {
+  min-block-size: 28px;
+  padding-inline: 8px;
+  font-size: var(--font-size-control-sm);
+  line-height: 16px;
+}

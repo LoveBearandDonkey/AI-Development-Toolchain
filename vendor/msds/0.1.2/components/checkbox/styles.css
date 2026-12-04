@@ -1,0 +1,63 @@
+.msds-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 24px;
+  color: var(--foreground);
+  cursor: pointer;
+}
+
+:is(input.msds-checkbox__input, .msds-choice-card > input[type="checkbox"]) {
+  appearance: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 0;
+  border: 1px solid var(--msds-checkbox-border-color, var(--divider-strong));
+  border-radius: 4px;
+  background-color: var(--surface-1);
+  color: var(--msds-brand-on-fill);
+  cursor: inherit;
+}
+
+:is(input.msds-checkbox__input, .msds-choice-card > input[type="checkbox"]):is(:checked, :indeterminate) {
+  border-color: var(--msds-checkbox-border-color, var(--brand-blue));
+  background-color: var(--brand-blue);
+}
+
+:is(input.msds-checkbox__input, .msds-choice-card > input[type="checkbox"]):is(:checked, :indeterminate)::before {
+  content: "";
+  inline-size: 12px;
+  block-size: 12px;
+  background-color: currentColor;
+  clip-path: polygon(12% 48%, 25% 35%, 43% 54%, 77% 20%, 90% 33%, 43% 80%);
+}
+
+:is(input.msds-checkbox__input, .msds-choice-card > input[type="checkbox"]):indeterminate::before {
+  inline-size: 8px;
+  block-size: 2px;
+  clip-path: none;
+}
+
+.msds-checkbox:hover:has(> input:enabled) { --msds-checkbox-border-color: var(--brand-blue); }
+.msds-checkbox:has(> input:disabled) { color: var(--foreground-disabled); cursor: default; }
+.msds-checkbox__input:disabled { opacity: var(--button-disabled-opacity); cursor: default; }
+.msds-checkbox__input:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+
+@media (forced-colors: active) {
+  :is(input.msds-checkbox__input, .msds-choice-card > input[type="checkbox"]) {
+    appearance: auto;
+    border: revert;
+    background: revert;
+    opacity: 1;
+  }
+  :is(input.msds-checkbox__input, .msds-choice-card > input[type="checkbox"]):is(:checked, :indeterminate) {
+    border-color: revert;
+    background-color: revert;
+  }
+  :is(input.msds-checkbox__input, .msds-choice-card > input[type="checkbox"])::before { display: none; }
+  .msds-checkbox__input:focus-visible { outline-color: Highlight; }
+}

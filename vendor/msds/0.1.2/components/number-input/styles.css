@@ -1,0 +1,134 @@
+.msds-number-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  color: var(--foreground);
+  font: 400 var(--font-size-control-sm) / 16px var(--font-sans);
+}
+
+.msds-number-input[data-state="warning"] {
+  --msds-number-input-bg: color-mix(in srgb, var(--warning) 12%, var(--surface-1));
+  --msds-number-input-border: color-mix(in srgb, var(--warning) 65%, var(--foreground));
+  --msds-number-input-focus-border: var(--msds-number-input-border);
+}
+
+/* The slider's existing classes keep the same stepper styling. */
+:is(.msds-number-input__control, .msds-slider-input__stepper) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  border-radius: 8px;
+  background: var(--msds-number-input-bg, var(--surface-1));
+  box-shadow: inset 0 0 0 1px var(--msds-number-input-border, var(--border-line));
+}
+
+:is(.msds-number-input__control, .msds-slider-input__stepper):focus-within {
+  outline: 1px solid var(--msds-number-input-focus-border, var(--brand-blue));
+  outline-offset: -1px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand-blue) 8%, transparent);
+}
+
+:is(.msds-number-input__control, .msds-slider-input__stepper) > :is(button, input):focus {
+  outline: none;
+}
+
+:is(.msds-number-input__field, .msds-slider-input__number) {
+  appearance: textfield;
+  box-sizing: border-box;
+  inline-size: var(--msds-number-input-field-width, 48px);
+  block-size: 28px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+:is(.msds-number-input__field, .msds-slider-input__number)::-webkit-inner-spin-button,
+:is(.msds-number-input__field, .msds-slider-input__number)::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+:is(.msds-number-input, .msds-slider-input) :is(
+  .msds-number-input__decrement, .msds-number-input__increment,
+  .msds-slider-input__decrement, .msds-slider-input__increment, .msds-slider-input__lock
+) {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  position: relative;
+  inline-size: 28px;
+  block-size: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--foreground-secondary);
+  cursor: pointer;
+}
+
+:is(.msds-number-input__control, .msds-slider-input__stepper) > :is(
+  .msds-number-input__decrement, .msds-number-input__increment,
+  .msds-slider-input__decrement, .msds-slider-input__increment
+) {
+  padding: 2px;
+  background-clip: content-box;
+}
+
+:is(.msds-number-input, .msds-slider-input) :is(
+  .msds-number-input__decrement, .msds-number-input__increment,
+  .msds-slider-input__decrement, .msds-slider-input__increment, .msds-slider-input__lock
+):hover:enabled {
+  background-color: var(--brand-fill);
+  color: var(--brand-blue);
+}
+
+:is(.msds-number-input__control, .msds-slider-input__stepper) > button:focus-visible {
+  background-color: var(--brand-fill);
+  color: var(--brand-blue);
+}
+
+:is(.msds-number-input, .msds-slider-input) :is(
+  .msds-number-input__decrement, .msds-number-input__increment,
+  .msds-slider-input__decrement, .msds-slider-input__increment
+)::before,
+:is(.msds-number-input__increment, .msds-slider-input__increment)::after {
+  content: "";
+  grid-area: 1 / 1;
+  inline-size: 8px;
+  block-size: 2px;
+  border-radius: 1px;
+  background: currentColor;
+}
+
+:is(.msds-number-input__increment, .msds-slider-input__increment)::after { rotate: 90deg; }
+.msds-number-input :is(button, input):disabled { color: var(--foreground-disabled); cursor: default; }
+.msds-number-input__control:has(input:disabled) { opacity: var(--button-disabled-opacity); }
+
+@media (forced-colors: active) {
+  :is(.msds-number-input__control, .msds-slider-input__stepper) { outline: 1px solid ButtonText; }
+  :is(.msds-number-input__control, .msds-slider-input__stepper):focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  :is(.msds-number-input__control, .msds-slider-input__stepper) > button:focus-visible {
+    background-color: Highlight;
+    color: HighlightText;
+  }
+  .msds-number-input[data-state="warning"] .msds-number-input__control { outline-color: Highlight; }
+  .msds-number-input :is(.msds-number-input__decrement, .msds-number-input__increment) {
+    forced-color-adjust: none;
+    color: ButtonText;
+    --brand-blue: Highlight;
+  }
+  .msds-number-input :is(.msds-number-input__decrement, .msds-number-input__increment):disabled { color: GrayText; }
+}

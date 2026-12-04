@@ -1,0 +1,10 @@
+.msds-shell {
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--divider-strong);
+  border-radius: 16px;
+  background: var(--ide-frame-bg);
+  color: var(--foreground);
+  backdrop-filter: var(--ide-frame-backdrop-filter);
+}
+.msds-shell__panel { border-radius: 12px; background: var(--surface-1); }

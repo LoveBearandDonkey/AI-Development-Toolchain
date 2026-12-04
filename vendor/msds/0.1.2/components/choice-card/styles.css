@@ -1,0 +1,73 @@
+@import "../checkbox/styles.css";
+
+.msds-choice-card {
+  --msds-choice-card-border-color: var(--divider-strong);
+  --msds-checkbox-border-color: var(--msds-choice-card-border-color);
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--msds-choice-card-border-color);
+  border-radius: 8px;
+  background: var(--surface-1);
+  color: var(--foreground);
+  text-align: left;
+  font: 400 13px / 20px var(--font-sans);
+  cursor: pointer;
+}
+
+.msds-choice-card__body {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.msds-choice-card--stacked .msds-choice-card__body {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.msds-choice-card__icon {
+  display: block;
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  color: var(--msds-ink-secondary);
+  object-fit: contain;
+}
+
+.msds-choice-card__name,
+.msds-choice-card__description { display: block; overflow-wrap: anywhere; }
+.msds-choice-card__name { font-weight: 400; }
+.msds-choice-card__description { color: var(--msds-ink-tertiary); font-size: 12px; }
+
+.msds-choice-card:has(> input:checked) {
+  --msds-choice-card-border-color: var(--brand-blue);
+  background-image: linear-gradient(var(--brand-fill), var(--brand-fill));
+  color: var(--brand-blue);
+}
+.msds-choice-card:has(> input:checked) .msds-choice-card__icon { color: inherit; }
+.msds-choice-card:hover:has(> input:enabled) { --msds-choice-card-border-color: var(--brand-blue); }
+.msds-choice-card:has(> input:focus-visible) { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+.msds-choice-card:has(> input:disabled) { opacity: var(--button-disabled-opacity); cursor: default; }
+
+.msds-choice-card > input[type="radio"] {
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  clip-path: inset(50%);
+}
+
+.msds-choice-card > input[type="checkbox"]:focus-visible { outline: none; }
+
+@media (forced-colors: active) {
+  .msds-choice-card:has(> input:checked) { --msds-choice-card-border-color: Highlight; }
+}

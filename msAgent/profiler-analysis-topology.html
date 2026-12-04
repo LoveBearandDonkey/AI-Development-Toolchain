@@ -1,16 +1,38 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-ms-theme="calc">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <title>msAgent 性能调优全景图</title>
+  <meta name="color-scheme" content="light dark">
+  <title>性能调优思维链</title>
+  <script>
+    const themeStorageKey = "msagent-profiler-topology-theme";
+    try {
+      if (localStorage.getItem(themeStorageKey) === "chase") document.documentElement.dataset.msTheme = "chase";
+    } catch {
+      // The page can switch themes even when local storage is unavailable.
+    }
+  </script>
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/themes/tokens.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/themes/calculate.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/themes/chase.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/components/buttons/styles.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/components/capsule-tabs/styles.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/components/mini-tabs/styles.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/components/choice-block/styles.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/components/switch/styles.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/components/choice-card/styles.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/components/slider-input/styles.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/components/scrollbars/styles.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/components/panel/styles.css">
   <style>
     :root {
-      font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
-      --workspace-max: 1920px; --workspace-gutter: 14px; --header-height: 66px;
-      --edge: #dedfe2; --accent: #24578e; --page-background: #f5f6f7;
-      color: #191919; background: var(--page-background);
+      --workspace-max: 1920px; --workspace-gutter: 16px; --header-height: 64px;
+      --graph-ink: var(--foreground); --graph-label: var(--foreground-secondary);
+      --graph-guide: color-mix(in srgb, var(--foreground) 28%, var(--surface-1));
+      --graph-wire: var(--foreground-secondary);
+      color: var(--foreground); background: var(--surface-1);
+      font-family: var(--font-sans);
     }
     * { box-sizing: border-box; }
     body { margin: 0; }
@@ -18,110 +40,109 @@
     main, .header-inner { width: min(var(--workspace-max), calc(100% - 2 * var(--workspace-gutter))); margin-inline: auto; }
     main { margin-block: 12px; }
     h1, h2, h3, p { margin: 0; }
-    .page-header { position: sticky; top: 0; z-index: 2; background: var(--page-background); }
-    .header-inner { display: flex; align-items: center; gap: 18px; min-height: var(--header-height); padding-block: 8px; }
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .page-header { position: sticky; top: 0; z-index: 2; background: var(--surface-1); }
+    .header-inner { display: flex; align-items: center; gap: 24px; min-height: var(--header-height); padding-block: 8px; }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .brand-mark {
-      display: grid; place-items: center; flex: none; width: 29px; height: 29px; border-radius: 8px;
-      background: #233b58; color: white; font: 700 16px Consolas, monospace;
+      display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--button-radius);
+      background: #000; color: var(--msds-brand-on-fill);
+      font-family: var(--font-mono); font-size: 16px; font-weight: 700;
     }
-    .brand h1 { font-size: 17px; font-weight: 650; line-height: 1.35; letter-spacing: -.02em; }
-    .page-tabs { display: flex; align-items: center; flex: none; gap: 3px; padding: 4px; border-radius: 9px; background: #eef1f4; }
-    .page-tabs button {
-      border: 0; border-radius: 6px; padding: 6px 12px; min-height: 32px; background: transparent;
-      color: #526176; font-size: 13px; white-space: nowrap;
-    }
-    .page-tabs button[aria-selected="true"] { color: var(--accent); background: white; font-weight: 650; box-shadow: 0 1px 4px #1e32541a; }
+    .brand h1 { font-size: 16px; font-weight: 700; line-height: 1.5; }
+    .page-tabs { flex: none; }
+    .theme-picker { margin-inline-start: auto; }
     .workspace {
-      display: grid; grid-template-columns: clamp(195px, 14vw, 236px) minmax(0, 1fr) clamp(294px, 23vw, 430px);
-      gap: 12px; height: calc(100dvh - var(--header-height) - 25px); min-height: 545px;
+      display: grid; grid-template-columns: clamp(196px, 14vw, 236px) minmax(0, 1fr) clamp(296px, 23vw, 432px);
+      gap: 16px; padding: 8px; height: calc(100dvh - var(--header-height) - 24px); min-height: 544px;
     }
-    .controls { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 12px; padding: 12px 14px; }
-    .controls label { display: grid; gap: 3px; font-size: 12px; }
-    .search-control { position: relative; width: min(250px, 100%); justify-self: end; }
+    .controls { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 12px 16px; }
+    .graph-scale-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+    .graph-view-tabs { flex: none; }
+    .theme-picker > legend, .graph-view-tabs > legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .graph-filters { display: flex; flex: 1 1 280px; justify-content: flex-end; align-items: center; gap: 8px; min-width: 0; }
+    .graph-filters > .msds-button { flex: none; }
+    .core-setting { display: flex; flex: none; align-items: center; gap: 8px; font-size: var(--font-size-control-sm); }
+    .search-control { position: relative; width: min(250px, 100%); min-width: 0; }
     .search-control svg {
-      position: absolute; inset-inline-start: 9px; top: 50%; transform: translateY(-50%); color: #606973;
-      width: 15px; height: 15px; pointer-events: none;
+      position: absolute; inset-inline-start: 8px; top: 50%; transform: translateY(-50%); color: var(--ide-frame-icon-stroke);
+      width: 16px; height: 16px; pointer-events: none;
     }
-    .controls .zoom { grid-template-columns: auto 92px 42px; align-items: center; gap: 6px; min-height: 34px; }
-    .controls .zoom input { width: 92px; margin: 0; accent-color: #222; }
-    .zoom output { text-align: right; font-variant-numeric: tabular-nums; }
+    .controls .zoom { grid-template-columns: auto 92px 40px; grid-template-areas: "label slider controls"; gap: 8px; min-height: 32px; }
+    .zoom .msds-slider-input__controls { justify-content: flex-end; }
     button, input { font: inherit; color: inherit; }
-    .controls input[type="search"], button {
-      min-height: 34px; padding: 5px 8px; border: 1px solid #ccc; border-radius: 5px; background: white;
+    code, pre { font-family: var(--font-mono); }
+    .controls input[type="search"] {
+      width: 100%; min-height: 32px; padding: 4px 8px 4px 32px;
+      border: 1px solid var(--button-secondary-border); border-radius: var(--button-radius); background: var(--surface-1);
     }
-    .controls input[type="search"] { width: 100%; padding-inline-start: 30px; }
+    .controls input::placeholder { color: var(--foreground-placeholder); }
     button, summary { cursor: pointer; }
-    button:hover, button[aria-pressed="true"] { background: #f0f0f0; }
     a { color: inherit; text-underline-offset: 3px; }
-    :focus-visible { outline: 2px solid #222; outline-offset: 2px; }
-    .status { margin-inline-start: auto; text-align: end; color: #555; font-size: 12px; }
-    .sidebar, .graph-panel, .detail-pane {
-      min-width: 0; min-height: 0; border: 1px solid var(--edge); border-radius: 12px; background: white;
+    :focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+    .status { margin-inline-start: auto; text-align: end; color: var(--foreground-secondary); font-size: 12px; }
+    .sidebar, .graph-panel, .detail-pane { min-width: 0; min-height: 0; }
+    .graph-slot {
+      display: flex; min-width: 0; min-height: 0;
+      overflow: hidden; border: 1px solid var(--divider-strong); border-radius: 16px;
     }
-    .graph-slot { display: flex; min-width: 0; min-height: 0; }
-    .graph-panel, .detail-pane { display: flex; flex-direction: column; overflow: hidden; }
-    .graph-panel { --canvas-background: white; flex: 1; }
-    .graph-scroll, .detail-scroll, .sidebar { overflow: auto; scrollbar-color: #999 #f6f6f6; }
-    .graph-scroll { flex: 1; min-height: 0; border-block: 1px solid #ececee; background: var(--canvas-background); }
-    .detail-pane > h2 { padding: 14px 15px; border-bottom: 1px solid #ececee; font-size: 15px; }
-    .detail-scroll { flex: 1; min-height: 0; padding: 12px 14px 16px; }
-    .sidebar { padding: 14px 10px; font-size: 12px; }
-    .sidebar h2, .sidebar summary { margin: 0 0 7px; font-size: 13px; font-weight: 650; }
-    .sidebar h3 { margin: 8px 6px 2px; font-size: 11px; color: #555; }
-    .sidebar button { min-height: 28px; text-align: left; }
+    .sidebar, .detail-pane, .graph-panel { display: flex; flex-direction: column; }
+    .graph-panel { --canvas-background: var(--surface-1); flex: 1; overflow: hidden; }
+    .graph-panel:has(.graph[data-view="compact"]) .core-setting { display: none; }
+    .graph-scroll { flex: 1; min-height: 0; border-block: 1px solid var(--divider-weak); background: var(--canvas-background); }
+    :is(.sidebar, .detail-pane) > .msds-panel__body { flex: 1; min-height: 0; }
+    .sidebar h3 { margin: 12px 8px 4px; font-size: inherit; color: var(--foreground-secondary); }
     .sidebar .direction {
-      display: block; width: 100%; min-height: 25px; border: 1px solid transparent; padding: 3px 6px;
-      white-space: normal; line-height: 1.35;
+      display: block; width: 100%; min-height: 28px; padding: 4px 8px; text-align: left;
+      white-space: normal;
     }
-    .sidebar .direction[data-direction]:not([data-direction=""]) { padding-inline-start: 21px; }
-    .direction[aria-pressed="true"] { border-color: #aaa; font-weight: 650; }
-    .case-options { border: 0; margin: 0 0 9px; padding: 0; min-width: 0; }
-    .case-options legend { margin-bottom: 4px; padding: 0; }
-    .case-options-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
-    .case-option { position: relative; display: grid; cursor: pointer; }
-    .case-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-    .case-option span {
-      display: grid; place-items: center; min-height: 30px; padding: 3px 4px; border: 1px solid #ccc;
-      border-radius: 5px; text-align: center; font-size: 11.5px; line-height: 1.3;
+    .sidebar .direction[data-direction]:not([data-direction=""]) { padding-inline-start: 20px; }
+    .case-options { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; }
+    .case-options legend { margin-bottom: 8px; padding: 0; color: var(--foreground-secondary); }
+    .case-options-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .case-options-grid .msds-choice-card { min-height: 36px; padding: 4px 8px; font-size: inherit; }
+    .graph-frame { position: relative; margin-inline: auto; }
+    .graph-frame:has(> .graph[data-view="compact"]) {
+      --compact-zoom: 1;
+      aspect-ratio: 380 / 200; overflow: hidden; align-content: safe center;
+      padding: calc(16px * var(--compact-zoom)) calc(8px * var(--compact-zoom));
+      border: 1px solid var(--divider-strong); border-radius: calc(16px * var(--compact-zoom)); background: var(--canvas-background);
     }
-    .case-option:hover span { background: #f5f5f5; }
-    .case-option input:checked + span { border-color: #555; background: #eee; font-weight: 650; }
-    .case-option input:focus-visible + span { outline: 2px solid #222; outline-offset: 1px; }
-    .cases .actions { display: flex; flex-wrap: wrap; gap: 4px; }
-    .cases .primary { border-color: #222; background: #222; color: white; font-weight: 650; }
-    .cases .primary:hover:enabled { background: #444; }
-    .cases button:disabled { opacity: .45; cursor: default; }
-    .case-status { margin-top: 6px; color: #555; line-height: 1.5; overflow-wrap: anywhere; }
+    .graph-expand { display: none; position: absolute; inset-block-start: 8px; inset-inline-end: 8px; width: 28px; padding: 0; }
+    .graph[data-view="compact"] + .graph-expand { display: inline-flex; }
     .graph { display: block; width: 100%; height: auto; margin-inline: auto; font-size: 13px; }
     .case-guides { display: none; }
     .graph[data-progressive="true"] .overview-guides { display: none; }
+    .graph[data-view="compact"] .overview-guides:not([data-compact]),
+    .graph:not([data-view="compact"]) .overview-guides[data-compact] { display: none; }
     .graph[data-progressive="true"] .case-guides { display: inline; }
     .graph[data-progressive="true"] :is(.node, .line):not([data-disclosed]) { visibility: hidden; }
-    .stage-name { fill: #555; font-weight: 400; font-size: 12px; }
-    .guide { fill: none; stroke: #aaa; stroke-width: 1; stroke-linecap: round; }
+    .graph:not([data-progressive="true"]) :is(.node[data-kind="action"], .line[data-type="action"]) { display: none; }
+    .stage-name { fill: var(--graph-label); font-weight: 400; font-size: 12px; }
+    .guide { fill: none; stroke: var(--graph-guide); stroke-width: 1; stroke-linecap: round; }
     .stage-underline { stroke-width: 2; }
-    .line { fill: none; stroke: #a5a5a5; stroke-width: 1; }
-    .line[data-type="route"] { stroke: #757575; }
-    .line[data-type="evidence"] { stroke: #969696; }
-    .line[data-type="handoff"] { stroke: #aaa; }
+    .line { fill: none; stroke: var(--graph-wire); stroke-width: 1; }
+    .line[data-type="handoff"] { stroke: var(--graph-guide); }
+    .core-layer { pointer-events: none; }
+    .core-line { fill: none; stroke: url(#core-gradient); stroke-width: 6; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+    :is(.line, .trace-line)[data-type="action"] { stroke-dasharray: 4 3; }
+    .graph .line[data-provenance] { stroke: var(--graph-wire); stroke-width: 2; }
     :is(.line, .trace-line)[data-type="evidence"] { stroke-dasharray: 3 4; }
     :is(.line, .trace-line)[data-type="handoff"] { stroke-dasharray: 2 3; }
-    .line[data-active="true"] { stroke: #171717; stroke-width: 1.75; }
-    .line[data-drawing="true"] { stroke: #a5a5a5; stroke-width: 1; opacity: .22; }
+    .line[data-active="true"] { stroke: var(--graph-wire); stroke-width: 1.75; }
+    .line[data-drawing="true"] { stroke: var(--graph-wire); stroke-width: 1; opacity: .22; }
     .trace-layer { pointer-events: none; }
-    .trace-line { fill: none; stroke: #171717; stroke-width: 1.75; }
-    .trace-tip { fill: #fff; stroke: #171717; stroke-width: 1.25; }
+    .trace-line { fill: none; stroke: var(--graph-wire); stroke-width: 1.75; }
+    .trace-tip { fill: var(--canvas-background); stroke: var(--graph-wire); stroke-width: 1.25; }
     .graph[data-case="true"] .line[data-active="false"] { stroke-dasharray: 3 4; }
     .graph[data-focus="true"] .line[data-active="false"] { opacity: .22; }
     .graph[data-focus="true"] .node[data-active="false"] { opacity: .47; }
     .graph[data-case="true"] .node[data-awaiting="true"] { opacity: .47; }
     .graph[data-focus="true"] .guide { opacity: .72; }
-    .node { text-decoration: none; cursor: pointer; color: #222; }
-    .ring { fill: var(--completion-fill, white); stroke: var(--completion-fill, currentColor); stroke-width: 1.15; }
+    .node { text-decoration: none; cursor: pointer; color: var(--graph-ink); }
+    .ring { fill: var(--completion-fill, var(--canvas-background)); stroke: var(--completion-fill, currentColor); stroke-width: 1.15; }
     .dot { fill: var(--completion-fill, currentColor); }
-    .completion-check { display: none; fill: none; stroke: white; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-    .node[data-complete] { --completion-fill: #15803d; }
+    .completion-check { display: none; fill: none; stroke: var(--canvas-background); stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+    .node[data-complete] { --completion-fill: color-mix(in srgb, var(--success) 76%, var(--graph-ink)); }
     .node[data-complete] .ring + .dot { display: none; }
     .node[data-complete] .completion-check { display: inline; }
     .thinking-orb { display: none; pointer-events: none; }
@@ -137,80 +158,118 @@
       20%, 75% { opacity: 1; }
       100% { stroke-dashoffset: -100; opacity: 0; }
     }
-    .node[data-kind="target"] { color: #555; }
-    .node[data-kind="target"] .dot { fill: var(--completion-fill, white); stroke: var(--completion-fill, currentColor); stroke-width: 1.2; }
+    .node[data-kind="target"] { color: var(--graph-label); }
+    .node[data-kind="action"] { font-weight: var(--font-weight-medium); }
+    .node[data-kind="action"] text { font-size: 16px; }
+    .node[data-provenance] text { fill: var(--graph-ink); text-decoration: underline; }
+    .node[data-kind="target"] .dot { fill: var(--completion-fill, var(--canvas-background)); stroke: var(--completion-fill, currentColor); stroke-width: 1.2; }
     .node text {
       fill: currentColor; pointer-events: none;
-      paint-order: stroke; stroke: white; stroke-width: 3px; stroke-linejoin: round;
+      paint-order: stroke; stroke: var(--canvas-background); stroke-width: 3px; stroke-linejoin: round;
     }
     .node[data-kind="method"] text, .node[data-kind="target"] text { font-size: 12px; }
     .graph[data-progressive="true"] .node:is([data-kind="method"], [data-kind="target"]) text { font-size: 14px; }
-    .node[data-kind="domain"] text, .node[data-kind="root"] text { font-weight: 650; }
-    .node[data-kind="direction"] text { font-weight: 550; }
+    .node:is([data-kind="domain"], [data-kind="root"], [data-kind="direction"]) text { font-weight: var(--font-weight-medium); }
     .node:hover text, .node[aria-current="true"] text, .node[data-complete]:focus-visible text { text-decoration: underline; }
-    .node[aria-current="true"] .ring, .node[aria-current="true"] .dot { stroke: #171717; stroke-width: 2; }
+    .node[aria-current="true"] .ring, .node[aria-current="true"] .dot { stroke: var(--graph-ink); stroke-width: 2; }
     .node:focus-visible { outline: none; }
-    .node:focus-visible .ring, .node:focus-visible .dot { stroke: #171717; stroke-width: 2.5; }
+    .node:focus-visible .ring, .node:focus-visible .dot { stroke: var(--brand-blue); stroke-width: 2.5; }
     .node[data-complete]:is([data-kind="method"], [data-kind="target"]) .dot {
       stroke: var(--canvas-background); stroke-width: 3; paint-order: stroke fill;
     }
-    .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding: 9px 14px; color: #505050; font-size: 12px; }
-    .legend span::before { display: inline-block; width: 18px; margin-right: 6px; vertical-align: 3px; border-top: 1px solid; content: ""; }
-    .legend .conditional::before { border-top-style: dashed; }
-    .legend .highlight::before { border-top-width: 2px; }
-    .case-story { scroll-margin-top: 12px; }
-    .story-header h3 { font-size: 16px; }
-    .story-header p { margin-top: 6px; color: #555; font-size: 13px; }
-    .story-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0; list-style: none; margin-block: 18px 0; }
-    .story-step { position: relative; min-width: 0; border-left: 1px solid #ccc; margin-left: 5px; padding-left: 17px; }
-    .story-step::before {
-      position: absolute; top: 7px; left: -4px; width: 7px; height: 7px; border-radius: 50%;
-      border: 1px solid #777; background: #fff; content: "";
+    .graph[data-view="compact"] :is([data-ring="target"], [data-case-ring="target"], .node[data-kind="target"],
+      .line[data-type="evidence"], .line[data-type="handoff"], .trace-layer > g[data-type="evidence"], .trace-layer > g[data-type="handoff"]) { display: none; }
+    .graph[data-view="compact"] :is(.core-layer, [data-case-ring="action"], .node[data-kind="action"],
+      .line[data-type="action"], .trace-layer > g[data-type="action"]) { display: none; }
+    .graph[data-view="compact"] .node :is(.ring, .completion-check, .thinking-orb, .evidence-thumbnails) { display: none; }
+    .graph[data-view="compact"] .node:has(.evidence-thumbnails) > rect:first-child { height: 19px; }
+    .graph[data-view="compact"] .node .dot { display: inline; r: 3.2px; }
+    .graph[data-view="compact"] .node[data-complete] .dot { stroke: var(--canvas-background); stroke-width: 3; paint-order: stroke fill; }
+    .graph[data-view="compact"] .node[data-kind="root"] text { transform: translateY(-17px); }
+    .graph[data-view="compact"] .node[data-kind="domain"] text { transform: translateX(-6px); }
+    .graph[data-view="compact"] .node[data-kind="direction"] text { transform: translateX(-3px); }
+    .graph[data-view="compact"]:not([data-progressive="true"]) .node[data-kind="method"] text { font-size: 6px; stroke-width: 1.5px; }
+    .graph[data-view="compact"]:not([data-progressive="true"]) .node[data-kind="method"] > rect:first-child {
+      height: 7px; transform: translateY(11px);
     }
-    .story-step[data-state="done"]::before, .story-step[data-state="running"]::before { border-color: #222; background: #222; }
-    .story-step[data-state="running"]::before { outline: 1px solid #777; outline-offset: 2px; }
-    .story-step[data-awaiting="true"]::before { background: #fff; outline: none; }
-    .story-step h3 { font-size: 14px; }
-    .story-step p, .story-step li, .story-step td, .story-step th { font-size: 13px; line-height: 1.6; }
-    .story-step p { margin-top: 5px; }
-    .story-step ul { margin: 6px 0 0; padding-left: 19px; }
+    .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 8px 16px; color: var(--foreground-secondary); font-size: 12px; }
+    .legend span::before { display: inline-block; width: 20px; margin-right: 8px; vertical-align: 3px; border-top: 1px solid; content: ""; }
+    .legend .conditional::before { border-top-style: dashed; }
+    .legend .core-key::before { border: 0; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #e69857, #c14c35); }
+    .core-case-note { margin-block: 8px; padding-inline-start: 8px; border-inline-start: 3px solid #bd6245; }
+    .evidence-thumbnail-strip { transform: scale(var(--evidence-scale, 1)) translateY(2px); transform-origin: 0 0; }
+    .evidence-thumbnail rect { fill: var(--surface-2); stroke: color-mix(in srgb, var(--foreground) 22%, var(--surface-1)); }
+    .evidence-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-block: 6px; }
+    .evidence-card { min-width: 0; margin: 0; padding: 4px; border: 1px solid color-mix(in srgb, var(--foreground) 22%, var(--surface-1)); border-radius: var(--button-radius); background: var(--surface-2); }
+    .evidence-media { aspect-ratio: 16 / 10; overflow: hidden; border-radius: 4px; background: var(--surface-1); }
+    .evidence-media img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .evidence-card figcaption { margin-top: 4px; color: var(--foreground-secondary); text-align: center; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+    .action-status { margin-top: 8px; color: var(--foreground-secondary); }
+    .graph[data-action-focus] :is(.line, .core-line, .trace-layer > g)[data-active="false"] {
+      filter: grayscale(1); opacity: .1;
+    }
+    .graph[data-action-focus] .node[data-active="false"] {
+      filter: grayscale(1); opacity: .2;
+    }
+    .case-story { scroll-margin-top: 12px; }
+    .story-header h3 { font-size: 16px; font-weight: var(--font-weight-medium); }
+    .story-header p { margin-top: 8px; color: var(--foreground-secondary); }
+    .story-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 0; list-style: none; margin-block: 16px 0; }
+    .story-step { position: relative; min-width: 0; border-left: 1px solid var(--divider-strong); margin-left: 4px; padding-left: 16px; }
+    .story-step::before {
+      position: absolute; top: 8px; left: -4px; width: 8px; height: 8px; border-radius: 50%;
+      border: 1px solid var(--border-line); background: var(--surface-1); content: "";
+    }
+    .story-step[data-state="done"]::before { border-color: var(--foreground-secondary); background: var(--foreground-secondary); }
+    .story-step[data-state="running"]::before { border-color: var(--brand-blue); background: var(--brand-blue); outline: 1px solid var(--brand-outline); outline-offset: 2px; }
+    .story-step[data-awaiting="true"]::before { background: var(--surface-1); outline: none; }
+    .story-step h3 { font-size: 14px; font-weight: var(--font-weight-medium); }
+    .story-step p, .story-step li, .story-step td, .story-step th { line-height: 1.6; }
+    .story-step p { margin-top: 4px; }
+    .story-step ul { margin: 8px 0 0; padding-left: 20px; }
     .story-step code { overflow-wrap: anywhere; }
-    .story-step .story-state { color: #555; margin: 4px 0 0; font-size: 12px; }
+    .story-step .story-state { color: var(--foreground-secondary); margin: 4px 0 0; font-size: 12px; }
     .story-step .story-state:empty { display: none; }
-    .story-evidence { max-width: 100%; margin: 10px 0 0; overflow-x: auto; }
+    .story-evidence { max-width: 100%; margin: 12px 0 0; overflow-x: auto; }
     .story-evidence table { width: 100%; min-width: 410px; border-collapse: collapse; }
-    .story-evidence caption { text-align: left; font-weight: 650; font-size: 13px; }
-    .story-evidence th, .story-evidence td { text-align: left; padding: 5px 8px; border-bottom: 1px solid #ddd; }
-    .inspector { padding: 0 0 13px; margin-bottom: 13px; border-bottom: 1px solid var(--edge); }
-    .inspector-heading { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
-    .inspector h3#detail-title { margin: 0; font-size: 16px; line-height: 1.4; }
-    .inspector h3 { margin-top: 14px; font-size: 14px; }
-    .inspector p, .inspector li { font-size: 13px; line-height: 1.55; }
-    .inspector p { margin-top: 6px; }
-    .inspector ul { margin: 5px 0 0; padding-left: 18px; }
+    .story-evidence caption { text-align: left; font-weight: var(--font-weight-medium); font-size: 13px; }
+    .story-evidence th, .story-evidence td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--divider-strong); }
+    .inspector { margin-bottom: 24px; }
+    .inspector-heading { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+    .inspector .inspector-close { flex: none; width: 32px; min-height: 32px; padding: 0; font-size: 20px; }
+    .inspector h3#detail-title { margin: 0; font-size: 16px; line-height: 1.5; }
+    .inspector h3 { margin-top: 16px; font-size: 14px; font-weight: var(--font-weight-medium); }
+    .inspector p, .inspector li { line-height: 1.55; }
+    .inspector p { margin-top: 8px; }
+    .inspector ul { margin: 8px 0 0; padding-left: 20px; }
     .inspector li + li { margin-top: 4px; }
     .inspector code { overflow-wrap: anywhere; }
     .inspector .jump, .route-index .jump {
       min-height: auto; padding: 0; border: 0; border-radius: 0; text-align: left; text-decoration: underline;
       text-underline-offset: 3px; background: transparent;
     }
-    .route-index p { color: #555; font-size: 13px; line-height: 1.6; margin-block: 3px; }
-    .route-index ul { margin: 10px 0 0; padding: 0; list-style: none; }
-    .route-index li { padding: 9px 0; border-top: 1px solid #ececee; font-size: 13px; line-height: 1.6; }
+    .route-index p { color: var(--foreground-secondary); line-height: 1.6; margin-block: 4px; }
+    .route-index ul { margin: 12px 0 0; padding: 0; list-style: none; }
+    .route-index li { padding: 8px 0; line-height: 1.6; }
     .source-list a { overflow-wrap: anywhere; }
+    .story-step .command-snippet { position: relative; margin-top: 8px; padding: 8px 44px 8px 8px; border: 1px solid var(--divider-strong); border-radius: var(--button-radius); background: var(--surface-2); }
+    .command-snippet pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .command-copy { position: absolute; inset-block-start: 4px; inset-inline-end: 4px; width: 28px; }
+    .command-copy svg { color: var(--ide-frame-icon-stroke); }
+    .story-step .command-copy-status { color: var(--foreground-secondary); font-size: 12px; }
+    .command-copy-status:empty { display: none; }
     @media (max-width: 1000px) {
       .workspace { height: auto; min-height: 0; grid-template-columns: 180px minmax(0, 1fr); }
-      .workspace .sidebar, .graph-slot { height: clamp(435px, 67dvh, 700px); }
+      .workspace .sidebar, .graph-slot { height: clamp(436px, 67dvh, 700px); }
       .detail-pane { grid-column: 1 / -1; height: clamp(280px, 58dvh, 660px); }
     }
     @media (max-width: 560px) {
-      :root { --workspace-gutter: 9px; }
-      .header-inner { flex-wrap: wrap; gap: 7px 12px; }
-      .brand h1 { font-size: 15px; }
-      .controls { gap: 7px; padding: 9px; }
+      :root { --workspace-gutter: 8px; }
+      .header-inner { flex-wrap: wrap; }
+      .controls { gap: 8px; padding: 8px; }
       .status { width: 100%; }
       .workspace { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-      .workspace .sidebar { height: auto; max-height: 325px; }
+      .workspace .sidebar { height: auto; max-height: 324px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .thinking-flow { animation: none; }
@@ -220,25 +279,36 @@
 <body>
   <header class="page-header">
     <div class="header-inner">
-      <div class="brand"><span class="brand-mark" aria-hidden="true">M</span><h1>msAgent 性能调优全景图</h1></div>
-      <nav class="page-tabs" id="page-tabs" role="tablist" aria-label="性能调优视图">
-        <button id="tab-cases" data-tab="cases" type="button" role="tab" aria-selected="true" aria-controls="view-cases">案例</button>
-        <button id="tab-overview" data-tab="overview" type="button" role="tab" aria-selected="false" aria-controls="view-overview" tabindex="-1">全量思维节点</button>
+      <div class="brand"><span class="brand-mark" aria-hidden="true">M</span><h1>性能调优思维链</h1></div>
+      <nav class="page-tabs msds-capsule-tabs" id="page-tabs" role="tablist" aria-label="性能调优视图">
+        <button class="msds-capsule-tabs__tab" id="tab-cases" data-tab="cases" type="button" role="tab" aria-selected="true" aria-controls="view-cases">案例</button>
+        <button class="msds-capsule-tabs__tab" id="tab-overview" data-tab="overview" type="button" role="tab" aria-selected="false" aria-controls="view-overview" tabindex="-1">性能调优思维全景</button>
       </nav>
+      <fieldset class="theme-picker msds-choice-block" id="theme-picker">
+        <legend>界面主题</legend>
+        <div class="msds-choice-block__options">
+          <label class="msds-choice-block__option"><input type="radio" name="theme" value="calc" checked>计算</label>
+          <label class="msds-choice-block__option"><input type="radio" name="theme" value="chase">追光</label>
+        </div>
+      </fieldset>
     </div>
   </header>
   <main>
     <section class="workspace" id="view-overview" role="tabpanel" aria-labelledby="tab-overview" hidden>
-      <aside class="sidebar" aria-label="图谱导航">
-        <nav id="direction-list" aria-labelledby="direction-title">
-          <h2 id="direction-title">定位方向</h2>
-          <button class="direction" type="button" data-direction="" aria-pressed="true">全部方向</button>
+      <aside class="sidebar msds-panel msds-panel--borderless" aria-labelledby="direction-title">
+        <header class="msds-panel__header">
+          <h2 class="msds-panel-title" id="direction-title">定位方向</h2>
+        </header>
+        <nav class="msds-panel__body msds-scrollbar" id="direction-list" aria-labelledby="direction-title">
+          <button class="direction msds-mini-tabs__tab" type="button" data-direction="" aria-pressed="true">全部方向</button>
         </nav>
       </aside>
       <div class="graph-slot" id="overview-graph"></div>
-      <aside class="detail-pane" aria-labelledby="overview-details-title">
-        <h2 id="overview-details-title">取证链路索引</h2>
-        <div class="detail-scroll" id="overview-details" tabindex="0" role="region" aria-labelledby="overview-details-title">
+      <aside class="detail-pane msds-panel msds-panel--borderless" aria-labelledby="overview-details-title">
+        <header class="msds-panel__header">
+          <h2 class="msds-panel-title" id="overview-details-title">取证链路索引</h2>
+        </header>
+        <div class="msds-panel__body msds-scrollbar" id="overview-details" tabindex="0" role="region" aria-labelledby="overview-details-title">
           <section class="route-index" id="route-index" aria-label="取证链路列表">
             <p>「流程明示」引用仓库明确描述的后续检查。「证据衔接」按前序产物、诉求和数据覆盖继续取证。</p>
             <ul id="route-list"></ul>
@@ -247,59 +317,87 @@
       </aside>
     </section>
     <section class="workspace" id="view-cases" role="tabpanel" aria-labelledby="tab-cases">
-      <aside class="sidebar" aria-labelledby="cases-controls-title">
-        <h2 id="cases-controls-title">案例高亮</h2>
-        <div class="cases">
+      <aside class="sidebar msds-panel msds-panel--borderless" id="cases-controls" aria-labelledby="cases-controls-title">
+        <header class="msds-panel__header">
+          <h2 class="msds-panel-title" id="cases-controls-title">分析设置</h2>
+        </header>
+        <div class="cases msds-panel__body msds-scrollbar">
           <fieldset class="case-options" id="sample">
-            <legend>分析样例</legend>
+            <legend>案例</legend>
             <div class="case-options-grid">
-              <label class="case-option"><input type="radio" name="sample" value="cluster" checked><span>多卡训练交付件</span></label>
-              <label class="case-option"><input type="radio" name="sample" value="rank"><span>单卡 Profiler DB</span></label>
-              <label class="case-option"><input type="radio" name="sample" value="memory"><span>显存事件 CSV</span></label>
-              <label class="case-option"><input type="radio" name="sample" value="host"><span>推理服务 TTFT 抖动</span></label>
-              <label class="case-option"><input type="radio" name="sample" value="operator"><span>单算子流水调优</span></label>
-              <label class="case-option"><input type="radio" name="sample" value="deploy"><span>vLLM 部署验证</span></label>
-              <label class="case-option"><input type="radio" name="sample" value="quant"><span>W8A8 量化验收</span></label>
+              <label class="case-option msds-choice-card"><input type="radio" name="sample" value="cluster" checked><span class="msds-choice-card__name">多卡训练交付件</span></label>
+              <label class="case-option msds-choice-card"><input type="radio" name="sample" value="rank"><span class="msds-choice-card__name">单卡 Profiler DB</span></label>
+              <label class="case-option msds-choice-card"><input type="radio" name="sample" value="fusion"><span class="msds-choice-card__name">带栈 RMSNorm 融合</span></label>
+              <label class="case-option msds-choice-card"><input type="radio" name="sample" value="memory"><span class="msds-choice-card__name">显存事件 CSV</span></label>
+              <label class="case-option msds-choice-card"><input type="radio" name="sample" value="host"><span class="msds-choice-card__name">推理服务 TTFT 抖动</span></label>
+              <label class="case-option msds-choice-card"><input type="radio" name="sample" value="operator"><span class="msds-choice-card__name">单算子流水调优</span></label>
+              <label class="case-option msds-choice-card"><input type="radio" name="sample" value="deploy"><span class="msds-choice-card__name">vLLM 部署验证</span></label>
+              <label class="case-option msds-choice-card"><input type="radio" name="sample" value="quant"><span class="msds-choice-card__name">W8A8 量化验收</span></label>
             </div>
           </fieldset>
           <fieldset class="case-options" id="intent">
             <legend>用户诉求</legend>
             <div class="case-options-grid" id="intent-options"></div>
           </fieldset>
-          <div class="actions">
-            <button id="replay" class="primary" type="button">重播</button>
-            <button id="case-answer" type="button" disabled>案例结论</button>
-          </div>
-          <p class="case-status" id="case-status" role="status"></p>
         </div>
       </aside>
       <div class="graph-slot" id="cases-graph">
         <section class="graph-panel" id="graph-panel" aria-label="性能调优拓扑">
           <div class="controls">
-            <label class="zoom">缩放 <input id="zoom" type="range" min="30" max="350" step="5" value="100"><output id="zoom-value" for="zoom">100%</output></label>
-            <label class="search-control">
-              <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-                <circle cx="8.5" cy="8.5" r="5"/><path d="m12.2 12.2 3.8 3.8"/>
-              </svg>
-              <input id="search" type="search" aria-label="查找手段、工具或 Skill" placeholder="例如 AllReduce、MFU、绑核">
-            </label>
+            <div class="graph-scale-controls">
+              <fieldset class="graph-view-tabs msds-choice-block" id="graph-view-tabs">
+                <legend>拓扑视图</legend>
+                <div class="msds-choice-block__options">
+                  <label class="msds-choice-block__option"><input type="radio" name="graph-view" value="detail" checked>详情版</label>
+                  <label class="msds-choice-block__option"><input type="radio" name="graph-view" value="compact">缩略版</label>
+                </div>
+              </fieldset>
+              <div class="zoom msds-slider-input" data-variant="value-only">
+                <label class="msds-slider-input__label" for="zoom">缩放</label>
+                <div class="msds-slider-input__slider"><input class="msds-slider-input__range" id="zoom" type="range" min="30" max="350" step="5" value="100"></div>
+                <div class="msds-slider-input__controls"><output class="msds-slider-input__output" id="zoom-value" for="zoom" aria-hidden="true">100%</output></div>
+              </div>
+            </div>
+            <div class="graph-filters">
+              <div class="core-setting" id="core-setting">
+                <label for="core-toggle">核心问题高亮</label>
+                <button class="msds-switch" id="core-toggle" type="button" role="switch" aria-checked="true" disabled></button>
+              </div>
+              <label class="search-control">
+                <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                  <circle cx="8.5" cy="8.5" r="5"/><path d="m12.2 12.2 3.8 3.8"/>
+                </svg>
+                <input id="search" type="search" aria-label="查找手段、工具或 Skill" placeholder="搜索节点、工具或 Skill">
+              </label>
+              <button id="replay" class="msds-button msds-button--primary" type="button">重播</button>
+            </div>
           </div>
-          <div class="graph-scroll" id="graph-scroll" tabindex="0" role="region" aria-label="横向拓扑，放大后可滚动浏览">
-            <svg class="graph" id="graph" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="从分析输入到调优结论的多层拓扑"></svg>
+          <div class="graph-scroll msds-scrollbar" id="graph-scroll" tabindex="0" role="region" aria-label="横向拓扑，可用滚轮缩放，放大后可滚动浏览">
+            <div class="graph-frame" id="graph-frame">
+              <svg class="graph" id="graph" data-view="detail" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="从分析输入到调优结论与后续行动的多层拓扑"></svg>
+              <button class="graph-expand msds-button msds-button--compact" id="graph-expand" type="button" aria-label="切回详情版" title="切回详情版">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.75 6V2.75H6m4 0h3.25V6m0 4v3.25H10m-4 0H2.75V10"/>
+                </svg>
+              </button>
+            </div>
           </div>
           <div class="legend" aria-label="图例">
-            <span>主分析路径</span><span class="conditional">按条件衔接的取证路径</span><span class="highlight">当前定位</span>
+            <span>分析</span><span class="conditional" id="evidence-legend">深度取证</span>
+            <span class="core-key" id="core-legend" hidden>核心瓶颈</span>
             <p class="status" id="status" role="status"></p>
           </div>
         </section>
       </div>
-      <aside class="detail-pane" aria-labelledby="cases-details-title">
-        <h2 id="cases-details-title">案例过程</h2>
-        <div class="detail-scroll" id="cases-details" tabindex="0" role="region" aria-labelledby="cases-details-title">
+      <aside class="detail-pane msds-panel msds-panel--borderless" id="cases-pane" aria-labelledby="cases-details-title">
+        <header class="msds-panel__header">
+          <h2 class="msds-panel-title" id="cases-details-title">案例过程</h2>
+        </header>
+        <div class="msds-panel__body msds-scrollbar" id="cases-details" tabindex="0" role="region" aria-labelledby="cases-details-title">
           <section class="inspector" id="inspector" aria-labelledby="detail-title" hidden>
             <div class="inspector-heading">
               <h3 id="detail-title" tabindex="-1"></h3>
-              <button id="close" type="button" aria-label="关闭节点详情">关闭</button>
+              <button class="inspector-close msds-button" id="close" type="button" aria-label="关闭节点详情"><span aria-hidden="true">×</span></button>
             </div>
             <div id="detail"></div>
           </section>
@@ -359,7 +457,7 @@
       { title: "训练与 NPU 诊断", directions: [
         { title: "全局拆解与集群", methods: [
           m("overview", "全局瓶颈与 Advisor", "按计算、通信、空闲拆解，识别环境变量、数据加载、内存申请释放和性能异常；支持 Kernel/API 标杆比对。",
-            ["msprof_analyze_advisor", "msprof-analyze advisor all", "advisor computation", "advisor schedule"], advisorDoc, mcp),
+            ["msprof-analyze advisor all", "msprof-analyze advisor computation", "msprof-analyze advisor schedule"], advisorDoc),
           m("breakdown", "训练、推理与 RL 阶段拆解", "按框架和任务识别阶段及单次执行边界。输出阶段、Step、Rank 的真实耗时和缺失数据。",
             ["decompose.py", "db_query.py", "compare_runs.py"], p("msagent-profiler-breakdown")),
           m("rank", "快慢卡与集群异常", "对齐同角色 Rank 的 Step，识别计算型、通信型、Host 下发型慢卡及负载不均衡。",
@@ -375,7 +473,7 @@
           m("sequence", "算子序列、依赖与转换", "按同 Stream 检查算子序列、Cast、TransData、Transpose、短 Vector 算子及显式等待边，识别冗余与融合机会。",
             ["Timeline", "get_flow_data", "PerfettoSQL"], computeDoc, mcp),
           m("fusion", "融合算子识别与替换", "定位 RMSNorm、SwiGLU、RoPE、Attention 和高频序列，使用 torch_npu 接口替换并逐项校验精度与性能。",
-            ["torch_npu", "query_torch_npu_api.py", "merge_jsonl.py"], p("ascend-fusion-op-replace")),
+            ["ascend-fusion-op-replace", "torch_npu", "query_torch_npu_api.py", "merge_jsonl.py"], p("ascend-fusion-op-replace")),
           m("mfu", "FLOPs 与 MFU 计算、实测", "根据算子形状、FLOPs、实际耗时与设备峰值计算 MFU。可从可运行程序采集并输出 TFLOPS、MFU。",
             ["torch_npu.profiler with_flops", "msprof-analyze --agent -m operator_mfu", "OperatorMFU", "ModuleMFU"], p("op-mfu-calculator"), p("op-mfu-profiler"))
         ] },
@@ -496,6 +594,7 @@
       e("validate", "capture", "采集窗口、活动类型或关键交付件缺失时，核对配置并补采。", p("ascend-profiler-data-validation")),
       e("overview", "rank", "多卡全局诊断找到异常 Rank 后按 Rank 下钻。", prompt("Profiler")),
       e("overview", "compute", "计算占比或 Advisor 算子指标异常，检查计算明细。", advisorDoc),
+      e("overview", "sequence", "Advisor 报告列出亲和 API 或可融合序列时，沿同一次调用的 Timeline 和 Flow 核对序列与调用位置。", advisorDoc, false),
       e("overview", "comm-summary", "通信或慢链路异常，选择同组同次 HCCL 实例。", advisorDoc),
       e("overview", "dispatch", "Free、调度或下发问题，沿 CANN 到 Device 核验。", advisorDoc),
       e("overview", "mem-defect", "发现异常内存申请释放且可补采显存事件，查分配器。", advisorDoc, false),
@@ -504,6 +603,8 @@
       e("breakdown", "dispatch", "阶段中存在空闲，按相同执行边界查任务与下发。", p("msagent-profiler-breakdown"), false),
       e("rank", "dispatch", "Device Free 偏离，比较快慢 Rank 的下发及同步 API。", clusterDoc),
       e("rank", "compute", "Compute Time 或算子时长偏离，比较计数和平均时长。", clusterDoc),
+      e("compute", "kernel", "对累计耗时高的算子按 Shape、dtype 和单次耗时下钻。", computeDoc),
+      e("compute", "sequence", "短 Cast 聚集在热点路径时，用同 Stream 和调用链核对转换是否冗余。", computeDoc, false),
       e("rank", "comm-summary", "通信时间、带宽或链路异常，用通信证据辅助定性。", clusterDoc),
       e("cluster-detail", "compute", "AI Core 降频或专家负载异常，检查对应 Rank 的计算统计。", advisorDoc),
       e("cluster-detail", "comm-summary", "集群汇总揭示慢链路、HCCL 异常，继续检查通信分组或链路。", clusterDoc),
@@ -577,9 +678,24 @@
 
     const byId = (id) => document.getElementById(id);
     const graph = byId("graph");
+    const graphFrame = byId("graph-frame");
     const viewport = byId("graph-scroll");
+    const coreToggle = byId("core-toggle");
     const directionList = byId("direction-list");
     const pageTabs = [...byId("page-tabs").querySelectorAll('[role="tab"]')];
+    const themePicker = byId("theme-picker");
+    for (const option of themePicker.querySelectorAll('input[name="theme"]')) {
+      option.checked = option.value === document.documentElement.dataset.msTheme;
+    }
+    themePicker.addEventListener("change", (event) => {
+      const theme = event.target.value;
+      document.documentElement.dataset.msTheme = theme;
+      try {
+        localStorage.setItem(themeStorageKey, theme);
+      } catch {
+        // The selected theme is still active for this document.
+      }
+    });
     const inspector = byId("inspector");
     const directionButtons = new Map([["", directionList.querySelector("button")]]);
     const methods = new Map();
@@ -589,15 +705,19 @@
     const targets = new Set(evidenceRoutes.map(({ to }) => to));
     const viewStates = Object.fromEntries(pageTabs.map(({ dataset }) => [dataset.tab, {
       selected: null, route: null, direction: "", query: "", scenario: null,
-      zoom: "100", pan: { left: 0, top: 0 }, detailTop: 0, returnFocus: null
+      sample: "cluster", intent: "overview",
+      zoom: { detail: "100", compact: "100" }, pan: { left: 0, top: 0 }, detailTop: 0, returnFocus: null
     }]));
     let activeTab = "cases";
     let state = viewStates[activeTab];
-    const svgWidth = 1405;
+    const svgWidth = 1120;
+    const compactGraphWidth = 380;
+    const compactRowSpacing = .5;
     const centerX = 67;
     const rowHeight = 16;
-    const rings = { domain: 142, direction: 270, method: 565, target: 955 };
-    const ringTitles = { domain: "能力域", direction: "分析方向", method: "分析与调优手段", target: "条件取证目标" };
+    const actionRingOffset = 133;
+    const rings = { domain: 126, direction: 270, method: 434, target: 719 };
+    const ringTitles = { domain: "能力域", direction: "分析方向", method: "分析与调优手段", target: "条件取证目标", action: "后续行动" };
     const firstRow = 84;
     let cursor = firstRow;
 
@@ -631,7 +751,7 @@
         }
         layout.set(direction.id, { laneY: (top + cursor - rowHeight) / 2, type: "direction", data: direction });
         cursor += 8;
-        const button = html("button", direction.title, "direction");
+        const button = html("button", direction.title, "direction msds-mini-tabs__tab");
         button.type = "button";
         button.dataset.direction = direction.id;
         button.setAttribute("aria-pressed", "false");
@@ -649,56 +769,80 @@
     graph.setAttribute("width", svgWidth);
     graph.setAttribute("height", svgHeight);
     layout.set("input", { x: centerX, y: middle, type: "root", data: { title: "诉求与交付件" } });
-    layout.set("report", { x: 1339, y: middle, type: "root", data: { title: "结论与复测" } });
+    layout.set("report", { x: 1040, y: middle, type: "root", data: { title: "结论与复测" } });
 
     function thinkingArtwork() {
       const definitions = svg("defs");
+      const gradient = svg("linearGradient", { id: "core-gradient", gradientUnits: "userSpaceOnUse", x1: centerX + rings.domain, x2: 1160 });
+      gradient.append(svg("stop", { offset: "0%", "stop-color": "#e69857", "stop-opacity": .65 }),
+        svg("stop", { offset: "100%", "stop-color": "#c14c35", "stop-opacity": .83 }));
       const orb = svg("symbol", { id: "thinking-artwork", viewBox: "-25 -25 50 50", fill: "none", "stroke-linecap": "round" });
-      orb.append(svg("path", { class: "thinking-outline", stroke: "#167e88", d: "M -19 -3 A 19 19 0 0 1 11 -16" }),
-        svg("path", { class: "thinking-outline", stroke: "#3966aa", d: "M 19 3 A 19 19 0 0 1 -11 16" }));
+      orb.append(svg("path", { class: "thinking-outline", stroke: "var(--brand-green)", d: "M -19 -3 A 19 19 0 0 1 11 -16" }),
+        svg("path", { class: "thinking-outline", stroke: "var(--brand-blue)", d: "M 19 3 A 19 19 0 0 1 -11 16" }));
       const flows = [
-        ["#087f8a", "M -18 7 C -12 15 -6 10 0 3 S 11 -12 18 -5", "-.27s"],
-        ["#3669ba", "M 18 8 C 12 14 6 8 0 -1 S -12 -12 -18 -6", "-1.05s"]
+        ["var(--brand-green)", "M -18 7 C -12 15 -6 10 0 3 S 11 -12 18 -5", "-.27s"],
+        ["var(--brand-blue)", "M 18 8 C 12 14 6 8 0 -1 S -12 -12 -18 -6", "-1.05s"]
       ];
       for (const [stroke, d, delay] of flows) {
         orb.append(svg("path", { class: "thinking-track", stroke, d }),
           svg("path", { class: "thinking-flow", stroke, d, pathLength: 100, style: "--delay:" + delay }));
       }
-      definitions.append(orb);
+      definitions.append(gradient, orb);
       return definitions;
     }
 
     const guides = svg("g", { class: "overview-guides", "aria-hidden": "true" });
+    const compactGuides = svg("g", { class: "overview-guides", "data-compact": "", "aria-hidden": "true" });
     const caseGuides = svg("g", { class: "case-guides", "aria-hidden": "true" });
     const linksLayer = svg("g", { "aria-hidden": "true" });
+    const coreLayer = svg("g", { class: "core-layer", "aria-hidden": "true" });
+    const coreRoute = svg("path", { class: "core-line" });
+    const mutedCoreRoute = svg("path", { class: "core-line", "data-active": "false" });
+    coreLayer.append(mutedCoreRoute, coreRoute);
     const traceLayer = svg("g", { class: "trace-layer", "aria-hidden": "true" });
     const nodesLayer = svg("g");
-    graph.append(thinkingArtwork(), guides, caseGuides, linksLayer, traceLayer, nodesLayer);
+    graph.append(thinkingArtwork(), guides, compactGuides, caseGuides, linksLayer, coreLayer, traceLayer, nodesLayer);
+
+    const compactOverviewBounds = { y: middle * compactRowSpacing - 20, width: svgWidth, height: svgHeight * compactRowSpacing + 40 };
+
+    function compactOverviewPoint(entry) {
+      const offset = (entry.y - middle) * compactRowSpacing;
+      const radius = rings[entry.type];
+      const x = radius ? centerX + Math.sqrt(radius ** 2 - offset ** 2) : entry.x;
+      return { ...entry, x, y: middle + offset };
+    }
 
     function placeOnRing(entries, kind) {
       const radius = rings[kind];
-      const ratio = kind === "target" ? 1 : radius / rings.method;
+      const ratio = kind === "target" ? 1 : radius / Math.max(565, (lastRow - firstRow) / 1.8);
       for (const entry of entries) {
         entry.y = middle + (entry.laneY - middle) * ratio;
         entry.x = centerX + Math.sqrt(radius ** 2 - (entry.y - middle) ** 2);
       }
+      appendOverviewGuide(guides, entries, kind, 25, 42);
+      if (kind !== "target") appendOverviewGuide(compactGuides, entries.map(compactOverviewPoint), kind, compactOverviewBounds.y + 25, 21);
+    }
+
+    function appendOverviewGuide(container, entries, kind, labelY, padding) {
+      const radius = rings[kind];
       const title = ringTitles[kind];
       const angles = entries.map(({ y }) => Math.asin((y - middle) / radius));
-      const extension = 42 / radius;
+      const extension = padding / radius;
       const point = (angle) => ({ x: centerX + radius * Math.cos(angle), y: middle + radius * Math.sin(angle) });
       const start = point(Math.min(...angles) - extension);
       const end = point(Math.max(...angles) + extension);
       const arc = "M " + start.x + " " + start.y + " A " + radius + " " + radius + " 0 0 1 " + end.x + " " + end.y;
       const width = title.length * 12 + 15;
       const elbowX = start.x + 5;
-      const underline = "M " + (start.x + width) + " 35 H " + elbowX;
-      const leader = "M " + elbowX + " 35 Q " + start.x + " 35 " + start.x + " 40 V " + start.y;
+      const underlineY = labelY + 10;
+      const underline = "M " + (start.x + width) + " " + underlineY + " H " + elbowX;
+      const leader = "M " + elbowX + " " + underlineY + " Q " + start.x + " " + underlineY + " " + start.x + " " + (underlineY + 5) + " V " + start.y;
       const marker = svg("g", { "data-ring": kind });
       marker.append(svg("path", { class: "guide", "data-guide": kind, d: arc }),
         svg("path", { class: "guide", "data-ring-label": kind, d: leader }),
         svg("path", { class: "guide stage-underline", d: underline }),
-        svg("text", { class: "stage-name", x: start.x + width / 2, y: 25, "text-anchor": "middle" }, title));
-      guides.append(marker);
+        svg("text", { class: "stage-name", x: start.x + width / 2, y: labelY, "text-anchor": "middle" }, title));
+      container.append(marker);
     }
 
     for (const kind of ["domain", "direction", "method"]) {
@@ -730,8 +874,8 @@
       connect("input", domain.id, layout.get("input"), layout.get(domain.id), "route");
       for (const direction of domain.directions) {
         const directionNode = layout.get(direction.id);
-        const merge = { x: 807, y: directionNode.laneY, port: 0 };
-        const evidenceMerge = { x: 1098, y: directionNode.laneY, port: 0 };
+        const merge = { x: centerX + rings.method + 150, y: directionNode.laneY, port: 0 };
+        const evidenceMerge = { x: centerX + rings.target + 80, y: directionNode.laneY, port: 0 };
         const report = layout.get("report");
         connect(domain.id, direction.id, layout.get(domain.id), directionNode, "route");
         for (const method of direction.methods) {
@@ -781,7 +925,7 @@
       }, name);
       link.append(caption);
       // Give the text an interactive hit area without covering the wires.
-      const textWidth = Math.max(28, name.length * 12 + radius + 12);
+      const textWidth = Math.max(28, name.length * (type === "action" ? 16 : 12) + radius + 12);
       const hit = svg("rect", { x: isRoot ? x - 36 : type === "target" ? x - textWidth : x - (radius || 5),
         y: y - (isRoot ? radius : 15), width: isRoot ? 72 : textWidth + (type === "target" ? 6 : 0),
         height: isRoot ? 50 : 19, fill: "transparent" });
@@ -799,9 +943,9 @@
     for (const [id, entry] of layout) addNode(id, entry);
     for (const [id, entry] of aliases) addNode(id, entry);
 
-    const ringKinds = Object.keys(rings);
+    const ringKinds = Object.keys(ringTitles);
     const targetRingIndex = ringKinds.indexOf("target");
-    const caseRingPitch = { domain: 102, direction: 76, method: 64, target: 58 };
+    const caseRingPitch = { domain: 102, direction: 76, method: 84, target: 82, action: 45 };
     const caseRingMarkers = new Map(ringKinds.map((kind) => {
       const marker = svg("g", { "data-case-ring": kind });
       marker.append(svg("path", { class: "guide" }), svg("path", { class: "guide" }),
@@ -834,50 +978,67 @@
       for (const entry of [edge.start, edge.end]) {
         if (!entry.type) continue;
         disclosure.shown.add(entry);
-        const next = entry.type === "target" || disclosure.targetSources.has(entry) ? ringKinds.length :
+        const next = entry.type === "action" ? ringKinds.length :
+          entry.type === "target" || disclosure.targetSources.has(entry) ? targetRingIndex + 1 :
           Math.min(targetRingIndex, ringKinds.indexOf(entry.type) + 2);
         disclosure.ready = Math.max(disclosure.ready, next);
       }
       disclosure.dirty = true;
     }
 
-    function caseRingPoint(kind, angle) {
-      return { x: centerX + rings[kind] * Math.cos(angle), y: middle + rings[kind] * Math.sin(angle) };
+    function caseRingRadius(kind, reportX) {
+      return kind === "action" ? reportX + actionRingOffset - centerX : rings[kind];
+    }
+
+    function caseRingPoint(radius, angle) {
+      return { x: centerX + radius * Math.cos(angle), y: middle + radius * Math.sin(angle) };
     }
 
     function caseGeometry(disclosure) {
       const positions = new Map();
       const ringHeights = new Map();
+      const compact = graph.dataset.view === "compact";
+      const spacing = compact ? compactRowSpacing : 1;
       const maxNodeAngle = .68;
       const ringEndPadding = 42;
-      let halfHeight = rings.domain * Math.sin(.46);
+      let halfHeight = rings.domain * Math.sin(.46) * spacing;
       let previousCount = 0;
       let right = 380;
-      let top = middle - 101;
-      let bottom = middle + 103;
+      let top = middle - 101 * spacing;
+      let bottom = middle + 103 * spacing;
+      const report = layout.get("report");
+      const showTargets = !compact && disclosure.targetSources.size > 0;
+      const reportX = showTargets && disclosure.ready > targetRingIndex ? report.x : centerX + rings.method + 205;
       for (const [index, kind] of ringKinds.entries()) {
         const entries = [...disclosure.slots].filter((entry) => entry.type === kind).sort((a, b) => a.laneY - b.laneY);
-        const radius = rings[kind];
+        if ((kind === "action" && (compact || !entries.length)) || (kind === "target" && !showTargets)) continue;
+        const radius = caseRingRadius(kind, reportX);
         const half = (entries.length - 1) / 2;
         const pitch = Math.min(caseRingPitch[kind] / radius, maxNodeAngle / Math.max(1, half));
-        entries.forEach((entry, i) => positions.set(entry, caseRingPoint(kind, pitch * (i - half))));
+        entries.forEach((entry, i) => {
+          const angle = pitch * (i - half);
+          const positionedAngle = compact ? Math.asin(Math.sin(angle) * spacing) : angle;
+          positions.set(entry, caseRingPoint(radius, positionedAngle));
+        });
         if (index >= disclosure.ready) continue;
-        const needed = radius * Math.sin(pitch * Math.max(0, half) + ringEndPadding / radius);
-        const heightLimit = radius * Math.sin(maxNodeAngle + ringEndPadding / radius);
-        const extra = index === 0 ? 0 : Math.max(0, entries.length - previousCount) * 12;
-        halfHeight = Math.max(needed, Math.min(heightLimit, halfHeight + extra));
+        const needed = radius * Math.sin(pitch * Math.max(0, half) + ringEndPadding / radius) * spacing;
+        const heightLimit = radius * Math.sin(maxNodeAngle + ringEndPadding / radius) * spacing;
+        const extra = index === 0 ? 0 : Math.max(0, entries.length - previousCount) * 12 * spacing;
+        const referenceHeight = kind === "action" ? ringHeights.get("target") : undefined;
+        const guideHeight = referenceHeight ?? (halfHeight + extra);
+        halfHeight = Math.max(needed, Math.min(heightLimit, guideHeight));
         previousCount = entries.length;
         ringHeights.set(kind, halfHeight);
         top = Math.min(top, middle - halfHeight);
         bottom = Math.max(bottom, middle + halfHeight + 16);
         right = Math.max(right, centerX + radius + ringTitles[kind].length * 12 + 26);
       }
-      const report = layout.get("report");
-      const reportX = ringHeights.has("target") ? report.x : centerX + rings.method + 240;
       for (const entry of disclosure.slots) {
         if (entry.type === "root") positions.set(entry, entry === report ? { ...entry, x: reportX } : entry);
         const point = positions.get(entry);
-        right = Math.max(right, point.x + (entry.type === "target" ? 20 : Math.max(60, entry.data.title.length * 12 + 16)));
+        if (!point) continue;
+        const labelWidth = entry.data.title.length * (entry.type === "action" ? 16 : 12) + 16;
+        right = Math.max(right, point.x + (entry.type === "target" ? 20 : Math.max(60, labelWidth)));
       }
       return { positions, ringHeights, bounds: { y: top - 50, width: right + 18, height: bottom - top + 70 } };
     }
@@ -896,10 +1057,10 @@
         const halfHeight = ringHeights.get(kind);
         marker.style.display = halfHeight === undefined ? "none" : "";
         if (halfHeight === undefined) continue;
-        const radius = rings[kind];
+        const radius = caseRingRadius(kind, positions.get(layout.get("report"))?.x);
         const arc = Math.asin(halfHeight / radius);
-        const start = caseRingPoint(kind, -arc);
-        const end = caseRingPoint(kind, arc);
+        const start = caseRingPoint(radius, -arc);
+        const end = caseRingPoint(radius, arc);
         const width = ringTitles[kind].length * 12 + 15;
         const labelY = bounds.y + 26;
         const [guide, leader, underline, label] = marker.children;
@@ -912,6 +1073,7 @@
       }
       for (const entry of disclosure.slots) {
         const point = positions.get(entry);
+        if (!point) continue;
         entry.link.setAttribute("transform", "translate(" + (point.x - entry.x) + " " + (point.y - entry.y) + ")");
       }
       for (const edge of disclosure.traced) {
@@ -925,6 +1087,7 @@
           if (trace.progress !== undefined) paintTrace(edge.path, trace, trace.progress);
         }
       }
+      paintCoreRoute();
       setGraphBounds(bounds);
     }
 
@@ -955,7 +1118,7 @@
         }));
         const lastReadyHeight = [...before.ringHeights.values()].at(-1);
         const ringHeights = new Map([...next.ringHeights].map(([kind, height]) =>
-          [kind, lerp(before.ringHeights.get(kind) ?? lastReadyHeight, height)]));
+          [kind, lerp(before.ringHeights.get(kind) ?? (kind === "action" ? height : lastReadyHeight), height)]));
         const bounds = Object.fromEntries(Object.entries(next.bounds).map(([key, value]) => [key, lerp(before.bounds[key], value)]));
         paintCaseGeometry(disclosure, { positions, ringHeights, bounds });
         if (progress < 1) layoutFrame = requestAnimationFrame(frame);
@@ -966,10 +1129,24 @@
     function restoreOverviewGraph() {
       cancelAnimationFrame(layoutFrame);
       paintedCase = null;
+      coreRoute.removeAttribute("d");
+      mutedCoreRoute.removeAttribute("d");
+      byId("core-legend").hidden = true;
+      syncEvidenceCards(null);
       delete graph.dataset.progressive;
-      for (const entry of [...layout.values(), ...aliases.values()]) entry.link.removeAttribute("transform");
-      for (const { path, fullPath } of lines) path.setAttribute("d", fullPath);
-      setGraphBounds({ y: 0, width: svgWidth, height: svgHeight });
+      const compact = graph.dataset.view === "compact";
+      for (const entry of [...layout.values(), ...aliases.values()]) {
+        if (compact) {
+          const point = compactOverviewPoint(entry);
+          entry.link.setAttribute("transform", "translate(" + (point.x - entry.x) + " " + (point.y - entry.y) + ")");
+        } else {
+          entry.link.removeAttribute("transform");
+        }
+      }
+      for (const { path, fullPath, start, end, lead } of lines) {
+        path.setAttribute("d", compact ? connectionPath(compactOverviewPoint(start), compactOverviewPoint(end), lead) : fullPath);
+      }
+      setGraphBounds(compact ? compactOverviewBounds : { y: 0, width: svgWidth, height: svgHeight });
     }
 
     const methodIds = [...methods.keys()];
@@ -994,16 +1171,16 @@
       cluster: {
         title: "多卡训练交付件",
         file: "training_step120/",
-        input: "包含 8 个 Rank 的 Profiler DB、集群汇总库、采集配置和 Rank 6 的显存事件。各 Rank 有对齐的 Step 120。",
+        input: "包含 8 个 Rank 的 Profiler DB、集群汇总库、采集配置、Rank 6 的带栈时间线和显存事件。各 Rank 有对齐的 Step 120。",
         files: ["cluster_analysis_output/cluster_analysis.db", "rank_{0…7}/ASCEND_PROFILER_OUTPUT/ascend_pytorch_profiler_*.db",
-          "rank_{0…7}/profiler_info_*.json", "memscope_dump_rank6.csv"],
+          "rank_{0…7}/profiler_info_*.json", "rank_6/ASCEND_PROFILER_OUTPUT/trace_view.json", "train_step.py", "memscope_dump_rank6.csv"],
         branches: {
           slow: {
             rank: "Rank 6 的 Step 120 为 224 ms，Rank 2 为 200 ms。差出的 24 ms 落在 Device Free。",
-            dispatch: "Rank 6 的 Host launch 在 88–112 ms 出现 24 ms 空窗，同期没有设备任务。具体触发原因待补采 Host 调度证据。"
+            dispatch: "Rank 6 的 Host launch 在 88–112 ms 出现 24 ms 空窗，同期没有设备任务。模拟 Timeline 中 89–108 ms 的同步与 train_step.py:154 每步为日志读取 loss.item() 关联，需用同口径复测验证收益。"
           },
           comm: {
-            "comm-summary": "选中 Step 120、dp_group_0 的 hcom_allReduce__123_0_1 做同实例对齐。",
+            "comm-summary": "在 ClusterCommunicationMatrix 按 Step 和通信组筛查 Rank 对，选中 Step 120、dp_group_0 的 hcom_allReduce__123_0_1 做同实例对齐。",
             "comm-wait": "Rank 6 于 140 ms 开始，Rank 2 于 122 ms 开始，均在 180 ms 结束。Rank 2 等待 20 ms，Rank 6 等待 2 ms，额外等待 18 ms 与到达差一致。"
           },
           compute: hotspot,
@@ -1015,14 +1192,41 @@
       rank: {
         title: "单卡 Profiler DB",
         file: "rank0_ascend_pt/",
-        input: "Rank 0 的 PyTorch Profiler DB 及采集配置已落盘，含算子耗时、计数与形状。",
-        files: ["ASCEND_PROFILER_OUTPUT/ascend_pytorch_profiler_0.db", "profiler_info_0.json"],
-        branches: { compute: hotspot },
+        input: "Rank 0 的 PyTorch Profiler DB 含算子耗时、计数与形状，同时保留同窗口带栈 Timeline 和对应模型代码。",
+        files: ["ASCEND_PROFILER_OUTPUT/ascend_pytorch_profiler_0.db", "ASCEND_PROFILER_OUTPUT/trace_view.json", "profiler_info_0.json", "model/layers.py"],
+        branches: { compute: { ...hotspot,
+          sequence: "在同 Stream 上对齐 Cast 序列和调用栈。model/layers.py:124 把 BF16 输入转成 FP32 后立即转回 BF16，中间没有计算或其他消费者。720 次转换合计约 36 ms，是本例已定位的可消除开销。"
+        } },
         gaps: {
           slow: "缺少至少两个 Rank 的同一步记录。",
           comm: "本样例无可对齐的 HCCL 记录。",
           memory: "本交付件缺少可重建显存曲线的事件。"
         }
+      },
+      fusion: {
+        title: "带栈 RMSNorm 融合",
+        file: "rms_norm_with_stack/",
+        input: "模拟的单卡 PyTorch 训练。采集时开启 with_stack，并保留与 trace 对应的模型源码和 Advisor 明细。",
+        files: ["rank_0_ascend_pt/ASCEND_PROFILER_OUTPUT/trace_view.json", "rank_0_ascend_pt/profiler_info_0.json",
+          "advisor/mstt_advisor_<timestamp>.xlsx", "model/layers.py"],
+        intents: {
+          overview: caseIntent("给出融合改法", "结合调用栈定位 RMSNorm 热点，给出替换方案和复测标准。", ["fusion"],
+            "model/layers.py:86 的手写 RMSNorm 命中亲和 API 规则，适合做单点替换实验。精度与收益待复测。")
+        },
+        directions: { fusion: ["亲和 API 与源码核对", "有带栈 Timeline、Advisor 报告和相同版本的模型代码。"] },
+        branches: { fusion: {
+          overview: "模拟 Advisor 的 Affinity API Issues 明细命中 torch_npu.npu_rms_norm。建议、Code stacks 和 Stack called counts 指向同一候选。",
+          sequence: "在 Rank 0、Step 120 的 trace 中核对同一处调用的 pow → mean → add → rsqrt → mul，Call stack 指向 model/layers.py:86；用 Flow 对照相关设备任务。",
+          fusion: "融合识别报告定位 model/layers.py:86 的归一化逻辑。先核对归一化维度、epsilon、权重和 dtype，再给出 torch_npu.npu_rms_norm 的条件替换示例。"
+        } },
+        steps: {
+          overview: ["提取亲和 API 候选", "从 Advisor 明细读取推荐接口、调用栈和命中次数。",
+            { command: "msprof-analyze advisor schedule -d rank_0_ascend_pt/ -o advisor/" }],
+          sequence: ["把候选追到算子序列和源码", "用堆栈找调用点，沿 Timeline 和 Flow 核对同窗算子。", "execute_sql_query · get_flow_data"],
+          fusion: ["核对接口并写入识别报告", "检查本机 API 签名和模型语义，保留原实现作为回退分支。", "ascend-fusion-op-replace · query_torch_npu_api.py"]
+        },
+        phases: [["overview"], ["sequence"], ["fusion"]],
+        routes: ["overview:sequence", "sequence:fusion"]
       },
       memory: {
         title: "显存事件 CSV",
@@ -1155,7 +1359,7 @@
       quant: {
         title: "W8A8 量化验收",
         file: "w8a8_regression_check/",
-        input: "同一 LLM 的 BF16 基线与 W8A8 候选。验收要求 GSM8K 降幅 ≤ 1.0 个百分点，同时比较相同业务负载下的生成吞吐和峰值显存。",
+        input: "同一 LLM 的 BF16 基线与 W8A8 候选。验收要求 GSM8K 降幅 ≤ 1.0 个百分点，单卡显存预算为 56 GiB，同时比较同负载生成吞吐。",
         files: ["practice.yaml", "evaluation.yaml", "accuracy/gsm8k_results.json", "benchmark/service_metrics.json",
           "memory/bf16/memscope_dump.csv", "memory/w8a8/memscope_dump.csv"],
         intents: {
@@ -1195,6 +1399,212 @@
       }
     };
 
+    const followUp = (id, title, status, evidence, tool, locator, next, source) =>
+      ({ id: "action-" + id, title, status, evidence, tool, locator, next, source });
+    const hotspotFollowUp = followUp("matmul-shape", "按形状验证 MatMul", "待补证", ["kernel", "compute"],
+      "ascend-computation-analysis · execute_sql", "MatMul 分组统计 → 输入形状、调用次数和累计耗时 → Rank 0 的 Profiler DB。",
+      "用固定 Shape 的对照核验开销来自单次计算还是调用次数。确认热点可独立运行后，再进入单算子调优。", computeDoc);
+    const memoryFollowUp = followUp("activation", "用激活重计算降低峰值", "待试改与复测", ["mem-peak"],
+      "memory-analysis · aggregate_dump.py", "Step 120 峰值时间戳 → 仍存活的激活分配和 owner → msMemScope 事件 CSV。",
+      "先按 owner 找到前向末段占用最大的模块，试开该模块的 activation checkpointing。保持有效 Batch 不变，对比峰值显存、Step 耗时和 Loss。", memoryDoc);
+    const scenarioFollowUps = {
+      cluster: [
+        followUp("host-gap", "移出热路径的日志同步", "待试改与复测", ["dispatch", "rank"],
+          "ascend-schedule-analysis · compare_api_stats.py", "Step 120 的 Device Free → 88–112 ms 下发空窗 → CANN 同步事件和 Timeline 调用栈 → train_step.py:154。",
+          "仅当 loss 值用于日志时，将每步 loss.item() 改为日志周期内聚合后统一读取。同配置复测下发空窗、Device Free 和整步耗时。", dispatchDoc),
+        followUp("allreduce-arrival", "追查 AllReduce 晚到侧", "待补证", ["comm-wait", "comm-summary"],
+          "ascend-communication-analysis · collect_wait_evidence.py", "等待差 18 ms → dp_group_0 的同次 AllReduce → ClusterCommunicationTime。",
+          "沿 Rank 6 的前序计算、拷贝及下发检查到达延迟。保持通信组和输入口径一致，再测到达差与等待。", commDoc),
+        hotspotFollowUp, memoryFollowUp
+      ],
+      rank: [followUp("remove-casts", "移除往返 dtype 转换", "待试改与复测", ["sequence", "compute"],
+        "ascend-computation-analysis · execute_sql_query", "Cast 聚集 → 同 Stream 的算子序列 → Timeline 调用栈与 model/layers.py:124。",
+        "核对中间 FP32 值没有计算或其他消费者后，直接沿用 BF16。固定 Shape 和 dtype 对比精度、Cast 次数和端到端耗时。", computeDoc), hotspotFollowUp],
+      memory: [memoryFollowUp],
+      fusion: [
+        followUp("rmsnorm-replace", "替换 RMSNorm 调用", "待实施", ["fusion", "sequence", "overview"],
+          "ascend-fusion-op-replace · query_torch_npu_api.py", "Markdown 识别报告 → model/layers.py:86 → Trace Call stack → Advisor 的 Affinity API Issues 条目。",
+          "在确认归一化维度、epsilon 与 dtype 等价后，通过开关接入 torch_npu.npu_rms_norm，保留原实现用于回退。", p("ascend-fusion-op-replace")),
+        followUp("rmsnorm-verify", "验证融合精度和耗时", "待复测", ["fusion"],
+          "ascend-fusion-op-replace · merge_jsonl.py", "识别报告中的 RMSNorm 候选 → 同一调用点的原始代码与替换示例。",
+          "先比较同 Shape/dtype 的算子输出，再在同一训练配置下对照 Loss 和 Step 耗时。通过精度门槛后再判断收益。", p("ascend-fusion-op-replace"))
+      ],
+      host: [
+        followUp("worker-affinity", "落地并复核 worker 绑核", "方案已给出 · 生产待验证", ["bind-plan", "host-audit", "cpu-binding"],
+          "msagent-perf-cpu-bind-tune · hostcpu_plan_*.json", "绑核计划、回滚和验证脚本 → worker 有效 cpuset、角色和 NUMA 拓扑。",
+          "应用方案后核对每个 worker 的实际核集，保留回滚配置，并在相同负载下复测 TTFT 与排队时间。", h("msagent-perf-cpu-bind-tune")),
+        followUp("worker-plan", "生成可回滚的绑核方案", "待出方案", ["cpu-binding", "host-audit"],
+          "msagent-perf-cpu-bind-tune", "有效 cpuset 的重叠和可用本地核 → worker affinity 与 NUMA 快照。",
+          "输入 worker 与 NPU 的映射，生成按角色的核集分配、命令和回滚步骤。", h("msagent-perf-cpu-bind-tune"))
+      ],
+      operator: [
+        followUp("tile-buffer", "调整双缓冲槽位交接", "优化实验", ["pipeline", "op-profile"],
+          "msprof-op-simulator-pipeline-analysis", "同步等待位置 → simulator/trace.json 的重复 tile → kernel.cpp 的搬运和计算交接。",
+          "先验证只改变跨 tile 调度顺序能否缩短等待，按原精度用例和同口径上板基线记录收益。综合样例已模拟该实验。", o("msprof-op-simulator-pipeline-analysis")),
+        followUp("tile-verify", "核验同步与性能收益", "已有模拟复测", ["op-tune", "sanitize"],
+          "ops-performance-tuning · msSanitizer", "前后版本耗时、精度和同步检查 → baseline/result.json 与 optimized/result.json。",
+          "保留单点改动，复查完整正确性用例和耗时分布；收益落在测量波动内时用原版本复核。", opDoc)
+      ],
+      deploy: [
+        followUp("deployment-trial", "压测两种部署配置", "待实测", ["model-throughput"],
+          "msmodeling optix", "吞吐规划 → 两组 TP4 聚合与 4+4 P/D 分离 → 相同硬件和输入长度假设。",
+          "用相同请求分布比较两种配置的 TTFT、TPOT 和生成吞吐，核实仿真排序。", b("msmodeling-optix-param-recommend")),
+        followUp("deployment-canary", "核对上线服务指标", "待小流量验证", ["serving", "optix"],
+          "prometheus-metrics-analyzer", "模拟压测时延和吞吐 → 两套部署配置及相同负载窗口。",
+          "小流量期间核对 TTFT、TPOT、排队和输入输出长度分布，确认达标仍成立。", p("prometheus-metrics-analyzer"))
+      ],
+      quant: [
+        followUp("quant-adopt", "采用通过精度门槛的 W8A8", "待上线复验", ["quant-eval", "mem-peak", "serving"],
+          "quant-tuning-evaluate · memory-analysis", "BF16 与 W8A8 的显存峰值和 GSM8K 对照 → 同配置评测、事件 CSV 和服务压测记录。",
+          "在同负载小流量部署 W8A8，复验 56 GiB 的显存预算、GSM8K 门槛和服务吞吐，保留 BF16 权重供回退。", q("quant-tuning-evaluate")),
+        followUp("quant-acceptance", "复核 W8A8 精度门槛", "待同口径复验", ["quant-eval"],
+          "quant-tuning-evaluate · AISBench", "GSM8K 差 0.5 个百分点 → 两侧同口径的评测结果和模板。",
+          "用相同任务、模板和解码设置复跑，确认精度下降仍在预算内。", q("quant-tuning-evaluate")),
+        followUp("quant-retest", "用 W8A8 验证显存余量", "待同负载复验", ["serving", "mem-peak"],
+          "prometheus-metrics-analyzer · memory-analysis", "生成吞吐和显存峰值 → BF16/W8A8 对照窗口。",
+          "固定拓扑、并发、请求长度和采样窗口，同时核对吞吐、显存峰值与服务时延。", p("prometheus-metrics-analyzer"))
+      ]
+    };
+
+    for (const action of Object.values(scenarioFollowUps).flat()) {
+      if (layout.has(action.id)) continue;
+      const report = layout.get("report");
+      const entry = { x: report.x + actionRingOffset, y: middle, laneY: layout.size, type: "action", data: action };
+      layout.set(action.id, entry);
+      addNode(action.id, entry);
+      connect("report", action.id, report, entry, "action");
+      caseLines.push(lines.at(-1));
+    }
+
+    const coreIssue = (action, problem, method, target) => ({ action: "action-" + action, problem, method, target });
+    const hostGap = coreIssue("host-gap", "Rank 6 的下发空窗多出 24 ms Device Free", "rank", "dispatch");
+    const activationPeak = coreIssue("activation", "前向末段激活达 28.1 GiB，推高 61.4 GiB 峰值", "mem-peak");
+    const castIssue = coreIssue("remove-casts", "往返 dtype 转换造成约 36 ms 的可消除开销", "compute", "sequence");
+    const workerOverlap = coreIssue("worker-affinity", "worker 核集重叠，TTFT P95 上升 720 ms", "host-audit", "bind-plan");
+    const deploymentLatency = coreIssue("deployment-canary", "聚合部署的 TTFT P95 为 1.71 s，超过 1.5 s 门槛", "optix", "serving");
+    const caseCoreIssues = {
+      cluster: {
+        overview: hostGap, slow: hostGap, memory: activationPeak,
+        comm: coreIssue("allreduce-arrival", "Rank 6 晚到导致同次 AllReduce 额外等待 18 ms", "comm-summary", "comm-wait"),
+        compute: coreIssue("matmul-shape", "MatMul 占计算统计口径的 38%，开销集中在大矩阵组", "compute", "kernel")
+      },
+      rank: { overview: castIssue, compute: castIssue },
+      fusion: { overview: coreIssue("rmsnorm-replace", "手写 RMSNorm 反复发出短算子序列", "sequence", "fusion") },
+      memory: { overview: activationPeak, memory: activationPeak },
+      host: {
+        overview: workerOverlap, affinity: workerOverlap,
+        ttft: coreIssue("worker-plan", "有效 cpuset 重叠，排队 P95 上升 638 ms", "cpu-binding", "host-audit")
+      },
+      operator: {
+        overview: coreIssue("tile-buffer", "双缓冲交接让搬运与计算串行，基线慢 7.5 μs", "pipeline", "op-tune"),
+        bubbles: coreIssue("tile-buffer", "双缓冲同步边让重复 tile 空等", "op-profile", "pipeline"),
+        retest: coreIssue("tile-verify", "同步改动需保住正确性和 7.5 μs 的模拟收益", "op-tune", "sanitize")
+      },
+      deploy: {
+        overview: deploymentLatency, online: deploymentLatency,
+        plan: coreIssue("deployment-trial", "聚合配置的估算吞吐低于 4+4 P/D 分离", "model-env", "model-throughput")
+      },
+      quant: {
+        overview: coreIssue("quant-adopt", "BF16 峰值 53.8 GiB，离预算只剩 2.2 GiB", "quant-run", "mem-peak"),
+        precision: coreIssue("quant-acceptance", "W8A8 通过评测，精度余量为 0.5 个百分点", "quant-eval"),
+        performance: coreIssue("quant-retest", "同负载 BF16 比 W8A8 多占 14.2 GiB 显存", "mem-peak")
+      }
+    };
+
+    function paintCoreRoute() {
+      const run = state.scenario;
+      const activeSegments = [];
+      const mutedSegments = [];
+      if (graph.dataset.view !== "compact" && run?.finished && run.core && coreToggle.getAttribute("aria-checked") === "true") {
+        const method = layout.get(run.core.method);
+        const direction = method.data.direction;
+        const entries = [layout.get(direction.domain.id), layout.get(direction.id), method];
+        if (run.core.target) entries.push(aliases.get(run.core.target));
+        entries.push(layout.get("report"), layout.get(run.core.action));
+        const edges = entries.slice(1).map((end, i) =>
+          [...run.disclosure.edges].find((edge) => edge.start === entries[i] && edge.end === end));
+        if (edges.every(Boolean)) {
+          const actionFocused = graph.hasAttribute("data-action-focus");
+          for (const { path } of edges) {
+            const segments = actionFocused && path.dataset.active === "false" ? mutedSegments : activeSegments;
+            segments.push(path.getAttribute("d"));
+          }
+        }
+      }
+      coreRoute.setAttribute("d", activeSegments.join(" "));
+      mutedCoreRoute.setAttribute("d", mutedSegments.join(" "));
+      byId("core-legend").hidden = !activeSegments.length;
+    }
+
+    const captureViews = {
+      overview: ["总览", "overview.png"], timeline: ["Timeline", "timeline.png"],
+      memory: ["内存堆栈", "内存.png"], communication: ["通信", "通信.png"],
+      matrix: ["通信热力", "通信热力.png"], operator: ["算子", "算子.png"]
+    };
+    const evidenceViews = {
+      rank: ["overview"], dispatch: ["timeline", "operator"],
+      "comm-summary": ["communication", "matrix"], "comm-wait": ["communication", "timeline"],
+      compute: ["operator"], kernel: ["operator"], "mem-peak": ["memory"],
+      overview: ["overview", "timeline"], sequence: ["timeline", "operator"], fusion: ["timeline", "operator"],
+      serving: ["overview"], "host-triage": ["overview", "timeline"], "cpu-binding": ["overview"],
+      "host-audit": ["overview"], "bind-plan": ["overview"],
+      "op-profile": ["timeline", "operator"], pipeline: ["timeline", "operator"], "op-tune": ["operator"], sanitize: ["operator"],
+      "model-env": ["overview"], "model-point": ["overview"], "model-throughput": ["overview"], optix: ["overview"],
+      "quant-plan": ["overview"], "quant-run": ["overview", "memory"], "quant-eval": ["overview"]
+    };
+
+    function viewsForEvidence(run, id) {
+      return run?.findings[id] ? (evidenceViews[id] || []).map((view) => captureViews[view]) : [];
+    }
+
+    function syncEvidenceCards(run) {
+      for (const [id, elements] of nodeLinks) {
+        const views = viewsForEvidence(run, id);
+        for (const link of elements) {
+          link.querySelector(".evidence-thumbnails")?.remove();
+          if (Object.hasOwn(evidenceViews, id)) link.firstElementChild.setAttribute("height", views.length ? 75 : 19);
+          if (!views.length) continue;
+          const caption = link.querySelector("text");
+          const endAligned = caption.getAttribute("text-anchor") === "end";
+          const width = views.length * 36 - 4;
+          const x = Number(caption.getAttribute("x"));
+          const y = Number(caption.getAttribute("y")) + 6;
+          const group = svg("g", { class: "evidence-thumbnails", transform: "translate(" + x + " " + y + ")" });
+          const strip = svg("g", { class: "evidence-thumbnail-strip" });
+          views.forEach(([title, file], i) => {
+            const offset = i * 36 - (endAligned ? width : 0);
+            const card = svg("g", { class: "evidence-thumbnail", transform: "translate(" + offset + " 0)" });
+            card.append(svg("title", {}, title + " · 视图示意"),
+              svg("rect", { x: 0.5, y: 0.5, width: 31, height: 31, rx: 4 }),
+              svg("image", { x: 2, y: 2, width: 28, height: 28, href: "../pic/" + file }));
+            strip.append(card);
+          });
+          group.append(strip);
+          link.append(group);
+        }
+      }
+    }
+
+    function renderEvidenceCards(run, id, container) {
+      const views = viewsForEvidence(run, id);
+      if (!views.length) return;
+      const grid = html("div", null, "evidence-cards");
+      grid.setAttribute("role", "group");
+      grid.setAttribute("aria-label", "采集视图示意");
+      for (const [title, file] of views) {
+        const card = html("figure", null, "evidence-card");
+        card.title = title + " · 视图示意";
+        const media = html("div", null, "evidence-media");
+        const img = html("img");
+        img.src = "../pic/" + file;
+        img.alt = "";
+        media.append(img);
+        card.append(media, html("figcaption", title));
+        grid.append(card);
+      }
+      container.append(grid);
+    }
+
     function createScenario(sampleId, intentId) {
       const sample = scenarioSamples[sampleId];
       const intent = (sample.intents || scenarioIntents)[intentId];
@@ -1203,21 +1613,28 @@
       const scope = new Set(intent.branches || (overview ? Object.keys(directions) : [intentId]));
       const findings = Object.assign({}, ...[...scope].map((branch) =>
         overview && branch === "compute" && sample.overviewCompute ? sample.overviewCompute : sample.branches[branch]));
-      const stageOrder = sample.phases || [["rank", "comm-summary", "compute", "mem-peak"], ["dispatch", "comm-wait", "kernel"]];
+      const stageOrder = sample.phases || [["rank", "comm-summary", "compute", "mem-peak"], ["dispatch", "comm-wait", "kernel", "sequence"]];
       const inputNode = sample.intents ? "input" : "validate";
       const phases = [[inputNode], ...stageOrder.map((phase) => phase.filter((id) => findings[id])), ["report"]]
         .filter((phase) => phase.length);
+      const reportPhase = phases.length - 1;
       const gap = sample.gaps?.[intentId];
+      const actions = gap ? [] : (scenarioFollowUps[sampleId] || []).filter((action) =>
+        action.evidence.every((id) => findings[id]) &&
+        (action.id !== "action-worker-plan" || !findings["bind-plan"]) &&
+        (action.id !== "action-deployment-trial" || !findings.serving));
+      if (actions.length) phases.push(actions.map(({ id }) => id));
+      const core = caseCoreIssues[sampleId]?.[intentId];
       const results = gap ? [gap] : Object.values(findings);
       const summary = intent.summary || (sampleId === "cluster" && overview ?
-        "优先排查 Rank 6 的 Host 下发。下发空窗与 Device Free 重合，随后 Rank 6 晚到 AllReduce。显存峰值单独记录。" : "");
+        "优先移出 Rank 6 下发热路径的日志同步。下发空窗与 Device Free 重合，随后 Rank 6 晚到 AllReduce。" : "");
       if (summary) results.unshift(summary);
       const verification = intent.verification || (findings.dispatch ?
-        "为 Rank 6 与基线 Rank 2 补采 Host 线程调度、下发／同步 API 和设备时间线。保持模型、Batch 和并行配置一致，每侧取 10 个稳态 Step，复测下发空窗、Device Free、整步耗时" +
+        "修改后为 Rank 6 与基线 Rank 2 重采 Host 调度、下发／同步 API 和设备时间线。固定模型、Batch 和并行配置，每侧取 10 个稳态 Step，复测下发空窗、Device Free、整步耗时" +
         (findings["comm-wait"] ? "与同次 AllReduce 等待。" : "。") : "");
-      const routeKeys = new Set(sample.routes || ["rank:dispatch", "comm-summary:comm-wait", "comm-wait:dispatch"]);
-      return { sample, intent: intent.prompt, intentId, directions, scope, inputNode, findings, phases, results, summary,
-        verification, gap, routeKeys, step: phases.length - 1 };
+      const routeKeys = new Set(sample.routes || ["rank:dispatch", "comm-summary:comm-wait", "comm-wait:dispatch", "compute:kernel", "compute:sequence"]);
+      return { sample, intent: intent.prompt, intentId, directions, scope, inputNode, findings, phases, reportPhase, results, summary,
+        verification, gap, actions, routeKeys, core: actions.some(({ id }) => id === core?.action) ? core : null, step: phases.length - 1 };
     }
 
     const scenarioDirections = {
@@ -1235,8 +1652,9 @@
         "ascend-communication-analysis/scripts/collect_wait_evidence.py"],
       dispatch: ["沿 Device Free 反查 Host 下发", "把同窗的 launch 调用和设备任务摆在一起。只有调用间隙与设备空闲重合，才把排查方向转向 Host。",
         "compare_api_stats.py · create_dispatch_view"],
-      compute: ["按累计耗时排算子热点", "结合调用次数和单次耗时排出热点，确定值得拆解输入形状的算子。", "analyze_op_statistic"],
-      kernel: ["把 MatMul 热点按形状拆开", "按输入形状重新分组，保留开销集中的大矩阵组供后续验证。", "get_operator_details"],
+      compute: ["按累计耗时排算子热点", "结合调用次数和单次耗时排出热点，确定值得拆解输入形状的算子。", "execute_sql · COMPUTE_TASK_INFO / TASK"],
+      kernel: ["把 MatMul 热点按形状拆开", "按输入形状重新分组，保留开销集中的大矩阵组供后续验证。", "execute_sql · COMPUTE_TASK_INFO / STRING_IDS"],
+      sequence: ["用同 Stream 和调用栈核对 Cast", "把往返 dtype 的序列对应到源码，核实中间值的消费者。", "execute_sql_query · get_flow_data"],
       "mem-peak": ["先找峰值，再拆当时的存活分配", "从分配释放事件重建曲线，确认峰值处于哪个阶段，再按峰值时间戳统计模块占用。",
         "aggregate_dump.py · --curve / --peak / --at-timestamp"]
     };
@@ -1271,13 +1689,59 @@
       return wrapper;
     }
 
+    function actionDetails(action) {
+      const body = html("div");
+      const tool = html("p");
+      tool.append("工具或 Skill · ", html("code", action.tool));
+      body.append(html("p", action.status, "action-status"), html("p", action.next), tool,
+        html("p", "证据位置 · " + action.locator));
+      return body;
+    }
+
+    function storyTool(tool) {
+      if (typeof tool === "string") {
+        const line = html("p");
+        line.append("工具 · ", html("code", tool));
+        return line;
+      }
+      const snippet = html("div", null, "command-snippet");
+      const pre = html("pre");
+      pre.append(html("code", tool.command));
+      const copy = html("button", null, "command-copy msds-button msds-button--compact");
+      copy.type = "button";
+      copy.setAttribute("aria-label", "复制代码");
+      copy.title = "复制代码";
+      const icon = svg("svg", { width: 16, height: 16, viewBox: "0 0 16 16", fill: "none", stroke: "currentColor", "aria-hidden": "true" });
+      icon.append(svg("rect", { x: 5, y: 5, width: 8, height: 8, rx: 1 }), svg("path", { d: "M 3 10 V 3 H 10" }));
+      copy.append(icon);
+      const status = html("p", null, "command-copy-status");
+      status.setAttribute("role", "status");
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(tool.command);
+          status.textContent = "已复制";
+        } catch {
+          status.textContent = "复制失败，请选中命令手动复制。";
+        }
+      });
+      snippet.append(pre, copy, status);
+      return snippet;
+    }
+
+    function coreIssueNote(run) {
+      const block = html("div", null, "core-case-note");
+      block.append(html("p", "TOP 1 · " + run.core.problem),
+        html("p", "建议 · " + layout.get(run.core.action).data.title));
+      return block;
+    }
+
     function renderScenarioStory(run) {
       const story = byId("case-story");
       const list = byId("story-steps");
       story.hidden = false;
       list.replaceChildren();
       byId("story-title").textContent = run.sample.title;
-      byId("story-request").textContent = "模拟请求 · “" + run.intent + "”";
+      byId("story-request").textContent = "预置任务 · “" + run.intent + "”";
 
       function step(id, phase, title, ...items) {
         const row = html("li", null, "story-step");
@@ -1314,29 +1778,31 @@
         for (const id of ids) {
           if (!run.findings[id]) continue;
           const [title, work, tool] = id === "compute" && compareCompute ?
-            ["用算子耗时验证慢卡是否由计算拖累", "只比较同角色的两个 Rank 在同一个 Step 里的计算开销。", "analyze_kernel_details"] :
+            ["用算子耗时验证慢卡是否由计算拖累", "只比较同角色的两个 Rank 在同一个 Step 里的计算开销。", "compare_op_stats.py"] :
             (run.sample.steps || scenarioSteps)[id];
-          const toolLine = html("p");
-          toolLine.append("工具 · ", html("code", tool));
-          step(id, phase, title, html("p", work), toolLine, html("p", run.findings[id]));
+          step(id, phase, title, html("p", work), storyTool(tool), html("p", run.findings[id]));
         }
       }
 
-      const result = run.gap || run.summary || (
-        run.findings.dispatch ? "已将慢卡的优先排查点收敛到 Host 下发空窗。" :
-        run.findings["comm-wait"] ? "这次 AllReduce 的额外耗时来自晚到导致的跨 Rank 等待。" :
-        run.findings.kernel ? "优先验证大矩阵形状组的 MatMul；这是该 Rank 的主要算子热点。" :
-        "显存优化先排查 Step 120 前向末段的激活占用。");
-      const report = step("report", run.phases.length - 1, run.gap ? "说明采集缺口" : "汇总判断与后续验证", html("p", result));
+      const report = step("report", run.reportPhase, "案例结论");
+      const summary = run.gap || run.summary;
+      if (summary) report.append(html("p", summary));
+      if (run.core) report.append(coreIssueNote(run));
+      addList(report, "诊断依据", run.results.filter((result) => result !== summary).map((result) => html("span", result)));
       const evidence = scenarioEvidenceTable(run);
       if (evidence) report.append(evidence);
       if (run.verification) report.append(html("p", run.verification));
+      addList(report, "后续行动", run.actions.map((action) => {
+        const details = html("details");
+        details.append(html("summary", action.title), actionDetails(action), sourceLink(action.source));
+        return details;
+      }));
     }
 
     function updateScenarioStory(run) {
       for (const row of byId("story-steps").children) {
         const { link } = layout.get(row.dataset.node);
-        row.hidden = !link.hasAttribute("data-disclosed");
+        row.hidden = !link.hasAttribute("data-disclosed") || (row.dataset.node === "report" && !run.finished);
         if (row.hidden) continue;
         const done = !run.thinking || Number(row.dataset.phase) < run.step;
         const awaiting = !done && link.dataset.awaiting === "true";
@@ -1385,6 +1851,20 @@
         }
       }
       return { active, targets, targetDirections, relations };
+    }
+
+    function actionHighlights(action, caseRelations) {
+      const evidence = new Set(action.evidence);
+      const upstream = new Set();
+      // Newly added sources are visited in turn, following only this replay's evidence links.
+      for (const target of evidence) {
+        for (const relation of caseRelations) {
+          if (relation.to !== target) continue;
+          upstream.add(relation);
+          evidence.add(relation.from);
+        }
+      }
+      return graphHighlights(new Set(["input", "report", action.id, ...evidence]), upstream);
     }
 
     function graphCounts(domainCount, directionCount, methodCount, routeCount, crossCount) {
@@ -1439,7 +1919,7 @@
             awaiting = incoming.length > 0 && (link.dataset.key === "report" ? !incoming.every(arrived) : !incoming.some(arrived));
             if (!awaiting) thinking.started.set(link, scenario.step);
           }
-          if (!awaiting) {
+          if (!awaiting && link.dataset.key !== "report") {
             const outgoing = thinking.outgoing.get(link);
             // The case's future connections count too, even when their targets belong to later phases.
             pending = outgoing?.length ? outgoing.some((path) => !thinking.connected.has(path)) :
@@ -1450,7 +1930,7 @@
         else delete link.dataset.awaiting;
         if (pending) link.dataset.thinking = "true";
         else delete link.dataset.thinking;
-        const complete = disclosed && !awaiting && !pending;
+        const complete = disclosed && link.dataset.kind !== "action" && !awaiting && !pending;
         if (complete !== link.hasAttribute("data-complete")) {
           link.toggleAttribute("data-complete", complete);
           if (complete) link.setAttribute("aria-description", "已完成");
@@ -1463,7 +1943,7 @@
     const replayPhaseTime = 2000;
     const replayTraceTime = replayPhaseTime * .86;
     const traceDrawShare = 1 / 3;
-    const dispatchSpacing = { route: 150, evidence: 230, merge: 115, handoff: 175 };
+    const dispatchSpacing = { route: 150, evidence: 230, merge: 115, handoff: 175, action: 135 };
     const arrivalPause = { domain: 105, direction: 150, method: 205, target: 125 };
     const traces = new Map();
     let traceFrame = 0;
@@ -1566,7 +2046,7 @@
         const { path } = edge;
         const arrival = (delay + duration) * pace;
         const drawTime = duration * pace * traceDrawShare;
-        const group = svg("g", { visibility: "hidden" });
+        const group = svg("g", { visibility: "hidden", "data-active": path.dataset.active, "data-type": edge.type });
         const clipId = "replay-clip-" + ++traceClipId;
         const clip = svg("clipPath", { id: clipId });
         const clipRect = svg("rect", { width: 0, height: svgHeight });
@@ -1597,9 +2077,13 @@
       const { selected, route, query, direction, scenario } = state;
       const matching = searchMatches();
       const caseFocus = Boolean(scenario && !route && !direction && !query.trim());
+      const action = caseFocus ? scenario.actions.find(({ id }) => selected === id) : null;
+      const phaseSeeds = scenario ? caseSeeds(scenario, scenario.step) : null;
+      const phaseRelations = scenario ? caseRelations(scenario, phaseSeeds) : null;
+      const phaseHighlights = scenario ? graphHighlights(phaseSeeds, phaseRelations) : null;
       if (!scenario) clearTraces();
       const focused = Boolean(selected || direction || query.trim() || caseFocus);
-      const seeds = caseFocus ? caseSeeds(scenario, scenario.step) : query.trim() ? matching : new Set();
+      const seeds = query.trim() ? matching : new Set();
       const focusId = direction || (!caseFocus && selected);
       if (focusId) {
         seeds.add(focusId);
@@ -1607,23 +2091,25 @@
         for (const method of data.methods || []) seeds.add(method.id);
         for (const direction of data.directions || []) for (const method of direction.methods) seeds.add(method.id);
       }
-      const relations = caseFocus ? caseRelations(scenario, seeds) : new Set(route ? [route] : focusId ?
+      const relations = new Set(route ? [route] : focusId ?
         evidenceRoutes.filter(({ from, to }) => seeds.has(from) || seeds.has(to)) : []);
-      const highlights = graphHighlights(seeds, relations);
+      const highlights = action ? actionHighlights(action, phaseRelations) : caseFocus ? phaseHighlights : graphHighlights(seeds, relations);
       const { active, targets } = highlights;
-      const phaseSeeds = scenario ? caseSeeds(scenario, scenario.step) : null;
-      const phaseHighlights = caseFocus ? highlights : scenario ? graphHighlights(phaseSeeds, caseRelations(scenario, phaseSeeds)) : null;
+      const provenance = new Set(action?.evidence);
       if (!caseFocus && focused && active.size) {
         active.add("input");
         active.add("report");
       }
 
       graph.dataset.focus = String(focused);
+      graph.toggleAttribute("data-action-focus", Boolean(action));
       graph.dataset.case = String(caseFocus);
       for (const [id, button] of directionButtons) button.setAttribute("aria-pressed", String(direction === id));
       for (const [id, elements] of nodeLinks) for (const link of elements) {
         const isTarget = link.dataset.kind === "target";
-        link.dataset.active = String(isTarget && caseFocus ? targets.has(id) : active.has(id));
+        const highlighted = isTarget && caseFocus ? targets.has(id) : active.has(id);
+        link.dataset.active = String(highlighted);
+        link.toggleAttribute("data-provenance", highlighted && provenance.has(id));
         if (id === selected) link.setAttribute("aria-current", "true");
         else link.removeAttribute("aria-current");
       }
@@ -1639,8 +2125,14 @@
           }
         }
         edge.path.dataset.active = String(highlighted);
+        const trace = traces.get(edge.path);
+        if (trace) trace.group.dataset.active = edge.path.dataset.active;
+        edge.path.toggleAttribute("data-provenance", Boolean(action && highlighted));
       }
-      if (scenario) refreshCaseDiagram(scenario.disclosure, animate);
+      if (scenario) {
+        refreshCaseDiagram(scenario.disclosure, animate);
+        paintCoreRoute();
+      }
       const traceTime = animateTraces(edgesToAnimate, scenario, phaseHighlights);
       updateCaseProgress(scenario);
       const totals = scenario?.counts || overviewCounts;
@@ -1700,13 +2192,18 @@
       const run = state.scenario;
       if (!run) return;
       if (id === "input" || id === "validate") {
-        detail.append(html("h3", "模拟案例输入"), html("p", run.intent), html("p", run.sample.file + " · " + run.sample.input));
+        detail.append(html("h3", "模拟案例输入"),
+          html("p", run.intent), html("p", run.sample.file + " · " + run.sample.input));
         addList(detail, "采集交付件", run.sample.files.map((file) => html("code", file)));
       } else if (id === "report") {
+        if (run.finished && run.core) detail.append(coreIssueNote(run));
         addList(detail, run.gap ? "案例采集缺口" : "案例结论", run.results.map((text) => html("span", text)));
         if (run.verification) detail.append(html("h3", "调优与复测"), html("p", run.verification));
+        addList(detail, "后续行动", run.actions.map(({ id, title }) => jump(id, title)));
       } else if (run.findings[id]) {
-        detail.append(html("h3", "案例证据"), html("p", run.findings[id]));
+        detail.append(html("h3", "案例证据"));
+        renderEvidenceCards(run, id, detail);
+        detail.append(html("p", run.findings[id]));
       }
     }
 
@@ -1716,7 +2213,7 @@
       updateFocus();
       renderInspector();
       if (focusFrom && !inspector.contains(focusFrom)) state.returnFocus = focusFrom;
-      byId(activeTab + "-details").scrollTop = 0;
+      detailScroll(activeTab).scrollTop = 0;
       byId("detail-title").focus({ preventScroll: true });
       inspector.scrollIntoView({ block: "nearest", inline: "nearest" });
     }
@@ -1733,7 +2230,14 @@
       detail.replaceChildren();
       if (route) {
         detail.append(html("p", describeRoute(route)));
+        addScenarioDetail(detail, id);
         addList(detail, "链路依据", [sourceLink(route.source)], "source-list");
+      } else if (entry.type === "action") {
+        const action = entry.data;
+        if (state.scenario?.finished && state.scenario.core?.action === id) detail.append(coreIssueNote(state.scenario));
+        detail.append(actionDetails(action));
+        addList(detail, "回溯本案例的取证与工具", action.evidence.map((id) => jump(id, layout.get(id).data.title)));
+        addList(detail, "仓库依据", [sourceLink(action.source)], "source-list");
       } else if (entry.type === "method") {
         const method = entry.data;
         detail.append(html("p", method.direction.domain.title + " / " + method.direction.title));
@@ -1756,37 +2260,50 @@
       }
     }
 
-    function applyZoom(keepCenter = false) {
+    function applyZoom(anchor) {
       const slider = byId("zoom");
       const zoom = Number(slider.value);
-      const before = graph.getBoundingClientRect();
-      const bounds = viewport.getBoundingClientRect();
+      const before = anchor && graph.getBoundingClientRect();
       const style = getComputedStyle(viewport);
       const availableWidth = viewport.offsetWidth - parseFloat(style.borderLeftWidth) - parseFloat(style.borderRightWidth);
       const availableHeight = viewport.offsetHeight - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth);
       const boundsWidth = graph.viewBox.baseVal.width;
       const boundsHeight = graph.viewBox.baseVal.height;
-      const fitWidth = Math.floor(Math.min(availableWidth, availableHeight * boundsWidth / boundsHeight));
+      const compact = graph.dataset.view === "compact";
+      const fitWidth = compact ? compactGraphWidth : Math.floor(Math.min(availableWidth, availableHeight * boundsWidth / boundsHeight));
       const width = fitWidth * zoom / 100;
-      graph.style.width = width + "px";
-      graph.style.marginTop = Math.max(0, (viewport.clientHeight - width * boundsHeight / boundsWidth) / 2) + "px";
+      graphFrame.style.width = width + "px";
+      if (compact) {
+        graphFrame.style.setProperty("--compact-zoom", String(zoom / 100));
+        const frameStyle = getComputedStyle(graphFrame);
+        const contentHeight = graphFrame.clientHeight - parseFloat(frameStyle.paddingTop) - parseFloat(frameStyle.paddingBottom);
+        const heightFitWidth = Math.floor(Math.max(0, contentHeight) * boundsWidth / boundsHeight);
+        graph.style.maxWidth = heightFitWidth + "px";
+      } else {
+        graph.style.removeProperty("max-width");
+      }
+      if (fitWidth > 0) graph.style.setProperty("--evidence-scale", Math.min(1.7, boundsWidth / fitWidth));
+      const height = compact ? graphFrame.getBoundingClientRect().height : width * boundsHeight / boundsWidth;
+      graphFrame.style.marginTop = Math.max(0, (viewport.clientHeight - height) / 2) + "px";
       byId("zoom-value").value = zoom + "%";
-      slider.setAttribute("aria-valuetext", zoom === 100 ? "100%，适配窗口" : zoom + "%");
-      if (keepCenter && before.width) {
+      slider.closest(".msds-slider-input").style.setProperty("--msds-slider-input-progress",
+        (100 * (zoom - Number(slider.min)) / (Number(slider.max) - Number(slider.min))) + "%");
+      slider.setAttribute("aria-valuetext", zoom === 100 ? (compact ? "100%，适配缩略框" : "100%，适配窗口") : zoom + "%");
+      if (before?.width && before.height) {
         const after = graph.getBoundingClientRect();
-        const centerX = bounds.left + viewport.clientWidth / 2;
-        const centerY = bounds.top + viewport.clientHeight / 2;
-        viewport.scrollLeft += after.left + (centerX - before.left) * after.width / before.width - centerX;
-        viewport.scrollTop += after.top + (centerY - before.top) * after.height / before.height - centerY;
+        viewport.scrollLeft += after.left + (anchor.x - before.left) * after.width / before.width - anchor.x;
+        viewport.scrollTop += after.top + (anchor.y - before.top) * after.height / before.height - anchor.y;
       }
     }
 
     function scrollToNode(id) {
-      const node = nodeLinks.get(id)[0].getBoundingClientRect();
+      const link = nodeLinks.get(id)[0];
+      if (!link.getClientRects().length) return;
+      const node = link.getBoundingClientRect();
       const bounds = viewport.getBoundingClientRect();
       viewport.scrollTo({
-        left: Math.max(0, viewport.scrollLeft + node.left - bounds.left - viewport.clientWidth * .32),
-        top: Math.max(0, viewport.scrollTop + node.top - bounds.top - viewport.clientHeight * .42),
+        left: viewport.scrollLeft + node.left - bounds.left - viewport.clientWidth * .32,
+        top: viewport.scrollTop + node.top - bounds.top - viewport.clientHeight * .42,
         behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"
       });
     }
@@ -1799,19 +2316,33 @@
       state.returnFocus?.focus({ preventScroll: true });
     }
 
+    function detailScroll(tab) {
+      return byId(tab === "overview" ? "overview-details" : "cases-details");
+    }
+
     function switchTab(name) {
       if (name === activeTab) return;
       const previous = byId("view-" + activeTab);
       const current = byId("view-" + name);
-      state.zoom = byId("zoom").value;
+      state.zoom[graph.dataset.view] = byId("zoom").value;
+      wheelDelta = 0;
       state.pan = { left: viewport.scrollLeft, top: viewport.scrollTop };
-      state.detailTop = byId(activeTab + "-details").scrollTop;
+      state.detailTop = detailScroll(activeTab).scrollTop;
+      if (state.scenario) {
+        clearTimeout(caseTimer);
+        state.scenario.step = state.scenario.phases.length - 1;
+        state.scenario.thinking = null;
+      }
       clearTraces();
       activeTab = name;
       state = viewStates[name];
       current.hidden = false;
       byId(name + "-graph").append(byId("graph-panel"));
-      byId(name + "-details").prepend(inspector);
+      if (name !== "overview") {
+        current.prepend(byId("cases-controls"));
+        current.append(byId("cases-pane"));
+      }
+      detailScroll(name).prepend(inspector);
       previous.hidden = true;
 
       for (const tab of pageTabs) {
@@ -1820,12 +2351,25 @@
         tab.tabIndex = selected ? 0 : -1;
       }
       byId("search").value = state.query;
-      byId("zoom").value = state.zoom;
-      if (name === "overview") restoreOverviewGraph();
+      byId("zoom").value = state.zoom[graph.dataset.view];
+      byId("core-setting").hidden = name === "overview";
+      byId("replay").hidden = name === "overview";
+      if (name === "overview") {
+        restoreOverviewGraph();
+        updateFocus();
+      } else {
+        for (const input of byId("sample").querySelectorAll("input")) input.checked = input.value === state.sample;
+        renderScenarioIntents(state.intent);
+        if (!state.scenario) runScenario();
+        else {
+          syncEvidenceCards(state.scenario);
+          renderScenarioStory(state.scenario);
+          updateCaseControls(state.scenario, true);
+          updateFocus(false, true);
+        }
+      }
       renderInspector();
-      byId(name + "-details").scrollTop = state.detailTop;
-      if (name === "cases" && !state.scenario) runScenario();
-      else updateFocus(false, true);
+      detailScroll(name).scrollTop = state.detailTop;
       viewport.scrollTo({ ...state.pan, behavior: "instant" });
     }
 
@@ -1833,8 +2377,10 @@
     byId("page-tabs").addEventListener("keydown", (event) => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
       event.preventDefault();
+      const current = pageTabs.findIndex((item) => item.dataset.tab === activeTab);
+      const offset = event.key === "ArrowLeft" ? -1 : 1;
       const tab = event.key === "Home" ? pageTabs[0] : event.key === "End" ? pageTabs.at(-1) :
-        pageTabs.find((item) => item.dataset.tab !== activeTab);
+        pageTabs[(current + offset + pageTabs.length) % pageTabs.length];
       switchTab(tab.dataset.tab);
       tab.focus({ preventScroll: true });
     });
@@ -1872,7 +2418,53 @@
       updateFocus();
       if (state.direction) scrollToNode(state.direction);
     });
-    byId("zoom").addEventListener("input", () => applyZoom(true));
+    const zoomSlider = byId("zoom");
+    let wheelDelta = 0;
+    const graphViewTabs = byId("graph-view-tabs");
+    const detailViewOption = graphViewTabs.querySelector('input[value="detail"]');
+    byId("graph-expand").addEventListener("click", () => {
+      detailViewOption.click();
+      detailViewOption.focus({ preventScroll: true });
+    });
+    graphViewTabs.addEventListener("change", (event) => {
+      const view = event.target.value;
+      if (view === graph.dataset.view) return;
+      state.zoom[graph.dataset.view] = zoomSlider.value;
+      graph.dataset.view = view;
+      zoomSlider.value = state.zoom[view];
+      wheelDelta = 0;
+      byId("evidence-legend").hidden = view === "compact";
+      if (state.scenario) {
+        state.scenario.disclosure.dirty = true;
+        refreshCaseDiagram(state.scenario.disclosure);
+      } else {
+        restoreOverviewGraph();
+      }
+      viewport.scrollTo({ left: 0, top: 0, behavior: "instant" });
+    });
+    zoomSlider.addEventListener("input", () => {
+      wheelDelta = 0;
+      const bounds = viewport.getBoundingClientRect();
+      applyZoom({ x: bounds.left + viewport.clientWidth / 2, y: bounds.top + viewport.clientHeight / 2 });
+    });
+    viewport.addEventListener("wheel", (event) => {
+      const mode = event.deltaMode;
+      if (event.ctrlKey || event.metaKey || event.shiftKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      event.preventDefault();
+      const delta = -event.deltaY * (mode === 1 ? 16 : mode === 2 ? 120 : 1);
+      if (wheelDelta * delta < 0) wheelDelta = 0;
+      wheelDelta += delta;
+      const pixelsPerStep = 40;
+      const steps = Math.trunc(wheelDelta / pixelsPerStep);
+      if (!steps) return;
+      wheelDelta -= steps * pixelsPerStep;
+
+      const previous = Number(zoomSlider.value);
+      const zoom = Math.min(Number(zoomSlider.max), Math.max(Number(zoomSlider.min), previous + steps * Number(zoomSlider.step)));
+      if (zoom === previous) return;
+      zoomSlider.value = zoom;
+      applyZoom({ x: event.clientX, y: event.clientY });
+    }, { passive: false });
 
     for (const route of evidenceRoutes) {
       const row = html("li");
@@ -1884,35 +2476,40 @@
       return byId(id).querySelector("input:checked")?.value || "";
     }
 
-    function renderScenarioIntents() {
+    function renderScenarioIntents(previous = checkedCaseOption("intent")) {
       const options = scenarioSamples[checkedCaseOption("sample")]?.intents || scenarioIntents;
-      const previous = checkedCaseOption("intent");
       const selected = Object.hasOwn(options, previous) ? previous : "overview";
       byId("intent-options").replaceChildren(...Object.entries(options).map(([id, choice]) => {
-        const label = html("label", null, "case-option");
+        const label = html("label", null, "case-option msds-choice-card");
         const input = html("input");
         input.type = "radio";
         input.name = "intent";
         input.value = id;
         input.checked = id === selected;
-        label.append(input, html("span", choice.label));
+        label.append(input, html("span", choice.label, "msds-choice-card__name"));
         return label;
       }));
     }
 
     let caseTimer;
+    function updateCaseControls(run, finished) {
+      run.finished = finished;
+      coreToggle.disabled = !finished || !run.core;
+    }
+
     function runScenario() {
-      if (activeTab !== "cases") return;
+      if (activeTab === "overview") return;
       clearTimeout(caseTimer);
       clearTraces();
-      const run = createScenario(checkedCaseOption("sample"), checkedCaseOption("intent"));
+      state.sample = checkedCaseOption("sample");
+      state.intent = checkedCaseOption("intent");
+      const run = createScenario(state.sample, state.intent);
       const finalSeeds = caseSeeds(run, run.phases.length - 1);
       const highlights = graphHighlights(finalSeeds, caseRelations(run, finalSeeds));
       run.disclosure = createDisclosure(highlights.relations);
       run.counts = caseCounts(highlights);
-      const status = byId("case-status");
-      const answer = byId("case-answer");
       state.scenario = run;
+      syncEvidenceCards(run);
       state.direction = "";
       state.query = "";
       state.selected = null;
@@ -1929,10 +2526,8 @@
         for (const { path } of lines) delete path.dataset.active;
       }
       function updateReplay(finished, drawLines) {
-        status.textContent = run.sample.file + " · " + (finished ? (run.gap ? "采集证据不足" : "分析已汇总") :
-          "演示中 " + (run.step + 1) + " / " + run.phases.length);
-        answer.disabled = !finished;
-        return activeTab === "cases" ? updateFocus(drawLines) : 0;
+        updateCaseControls(run, finished);
+        return updateFocus(drawLines);
       }
       function advance() {
         const lastPhase = run.step === run.phases.length - 1;
@@ -1941,7 +2536,7 @@
           caseTimer = setTimeout(() => { run.step++; advance(); }, Math.max(replayPhaseTime, traceTime + 120));
         } else if (animateReplay) {
           caseTimer = setTimeout(() => {
-            if (activeTab === "cases") clearTraces();
+            clearTraces();
             run.thinking = null;
             updateReplay(true, false);
           }, Math.max(500, traceTime + 380));
@@ -1954,13 +2549,12 @@
       renderScenarioIntents();
       runScenario();
     });
-    byId("intent").addEventListener("change", runScenario);
+    byId("intent").addEventListener("change", () => runScenario());
     byId("replay").addEventListener("click", runScenario);
-    byId("case-answer").addEventListener("click", (event) => {
-      scrollToNode("report");
-      select("report", null, event.target);
+    coreToggle.addEventListener("click", () => {
+      coreToggle.setAttribute("aria-checked", String(coreToggle.getAttribute("aria-checked") !== "true"));
+      paintCoreRoute();
     });
-
     new ResizeObserver(() => applyZoom()).observe(viewport);
     renderScenarioIntents();
     runScenario();

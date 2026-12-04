@@ -1,0 +1,42 @@
+.msds-switch {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  inline-size: 36px;
+  block-size: 20px;
+  padding: 2px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--divider-strong);
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.msds-switch::before {
+  content: "";
+  box-sizing: border-box;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+
+.msds-switch[aria-checked="true"] { background: var(--brand-blue); }
+.msds-switch[aria-checked="true"]::before { translate: 16px 0; }
+.msds-switch[aria-checked="true"]:dir(rtl)::before { translate: -16px 0; }
+.msds-switch:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+.msds-switch:disabled { opacity: var(--button-disabled-opacity); cursor: default; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .msds-switch { transition: background-color 150ms ease; }
+  .msds-switch::before { transition: translate 150ms ease; }
+}
+
+@media (forced-colors: active) {
+  .msds-switch { outline: 1px solid ButtonText; }
+  .msds-switch:focus-visible { outline: 2px solid Highlight; }
+  .msds-switch::before { background: ButtonText; }
+}

@@ -1,0 +1,26 @@
+.msds-panel {
+  box-sizing: border-box;
+  border: 1px solid var(--divider-strong);
+  border-radius: 16px;
+  background: var(--surface-1);
+}
+
+.msds-panel--borderless { border: 0; }
+
+.msds-panel__header {
+  display: flex;
+  align-items: center;
+  min-block-size: 56px;
+  padding-inline: 16px;
+}
+
+.msds-panel__header > .msds-panel-title {
+  margin: 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+
+.msds-panel__body {
+  padding: 4px 16px 16px;
+  font-size: 14px;
+}

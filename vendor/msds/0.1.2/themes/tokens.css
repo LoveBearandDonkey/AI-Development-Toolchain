@@ -12,6 +12,13 @@
   font-weight: 500;
 }
 
+@font-face {
+  font-family: "HarmonyOS Sans";
+  src: local("HarmonyOS Sans SC Bold"), local("HarmonyOS_Sans_SC_Bold");
+  font-style: normal;
+  font-weight: 700;
+}
+
 /* 新无限是 token 基线。各应用通过 data-ms-theme 声明主题范围。 */
 :where([data-ms-theme]) {
   color-scheme: light;
@@ -54,6 +61,7 @@
   --font-serif: "Times New Roman", serif;
   --font-weight-medium: 500;
   --font-size-control-sm: 12px;
+  --font-size-search: 14px;
 
   --ide-frame-icon-stroke: var(--foreground);
   --icon-outline-filter: none;
@@ -109,4 +117,11 @@
   --msds-brand-on-fill: #fff;
   --msds-danger-ink: var(--danger);
   --msds-danger-on-fill: #fff;
+}
+
+.msds-panel-title { font-weight: 700; }
+
+input:is([type="search"], [role="searchbox"]):where([data-ms-theme], [data-ms-theme] *),
+input:is([type="search"], [role="searchbox"]):where([data-ms-theme], [data-ms-theme] *)::placeholder {
+  font-size: var(--font-size-search);
 }

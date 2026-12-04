@@ -1,0 +1,35 @@
+.msds-scrollbar { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--divider-strong) transparent; }
+@supports selector(::-webkit-scrollbar) {
+  .msds-scrollbar { scrollbar-width: auto; scrollbar-color: auto; }
+  .msds-scrollbar::-webkit-scrollbar { width: 8px; height: 8px; }
+  .msds-scrollbar::-webkit-scrollbar-track, .msds-scrollbar::-webkit-scrollbar-corner { background: transparent; }
+  .msds-scrollbar::-webkit-scrollbar-thumb { background: var(--divider-strong); border-radius: 6px; }
+  .msds-scrollbar::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+}
+.msds-overlay-scrollbar { position: relative; }
+.msds-overlay-scrollbar[data-msds-overlay-ready] > .msds-overlay-scrollbar__viewport {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+  overflow: auto;
+}
+.msds-overlay-scrollbar[data-msds-overlay-ready] > .msds-overlay-scrollbar__viewport::-webkit-scrollbar {
+  display: none; width: 0; height: 0;
+}
+.msds-overlay-scrollbar__track {
+  position: absolute;
+  inset-inline-end: 0;
+  inline-size: 8px;
+  opacity: 0;
+  pointer-events: none;
+}
+.msds-overlay-scrollbar__track.is-visible { opacity: 1; }
+.msds-overlay-scrollbar__thumb {
+  position: absolute;
+  inset-inline-start: 1px;
+  inline-size: 6px;
+  border-radius: 6px;
+  background: var(--divider-strong);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .msds-overlay-scrollbar__track { transition: opacity 160ms ease-out; }
+}
