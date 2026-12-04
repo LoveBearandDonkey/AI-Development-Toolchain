@@ -30,7 +30,7 @@
       --workspace-max: 1920px; --workspace-gutter: 16px; --header-height: 64px;
       --graph-ink: var(--foreground); --graph-label: var(--foreground-secondary);
       --graph-guide: color-mix(in srgb, var(--foreground) 28%, var(--surface-1));
-      --graph-wire: var(--foreground-secondary);
+      --graph-wire: var(--foreground-placeholder);
       color: var(--foreground); background: var(--surface-1);
       font-family: var(--font-sans);
     }
@@ -101,14 +101,19 @@
     .case-options-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .case-options-grid .msds-choice-card { min-height: 36px; padding: 4px 8px; font-size: inherit; }
     .graph-frame { position: relative; margin-inline: auto; }
-    .graph-frame:has(> .graph[data-view="compact"]) {
+    .graph-frame:has(.graph[data-view="compact"]) {
       --compact-zoom: 1;
       aspect-ratio: 380 / 200; overflow: hidden; align-content: safe center;
       padding: calc(16px * var(--compact-zoom)) calc(8px * var(--compact-zoom));
-      border: 1px solid var(--divider-strong); border-radius: calc(16px * var(--compact-zoom)); background: var(--canvas-background);
+      border-radius: calc(16px * var(--compact-zoom)); background: var(--card-neutral-bg);
     }
-    .graph-expand { display: none; position: absolute; inset-block-start: 8px; inset-inline-end: 8px; width: 28px; padding: 0; }
-    .graph[data-view="compact"] + .graph-expand { display: inline-flex; }
+    .graph-expand {
+      display: none; position: absolute; inset: 0; align-items: flex-start; justify-content: flex-end;
+      width: 100%; padding: 8px; border: 0; border-radius: inherit; background: transparent;
+    }
+    .graph-frame:has(.graph[data-view="compact"]) > .graph-expand { display: flex; }
+    .graph-expand:focus-visible { outline-offset: -2px; }
+    .graph-expand .msds-button { width: 28px; padding: 0; }
     .graph { display: block; width: 100%; height: auto; margin-inline: auto; font-size: 13px; }
     .case-guides { display: none; }
     .graph[data-progressive="true"] .overview-guides { display: none; }
@@ -193,7 +198,7 @@
       height: 7px; transform: translateY(11px);
     }
     .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 8px 16px; color: var(--foreground-secondary); font-size: 12px; }
-    .legend span::before { display: inline-block; width: 20px; margin-right: 8px; vertical-align: 3px; border-top: 1px solid; content: ""; }
+    .legend span::before { display: inline-block; width: 20px; margin-right: 8px; vertical-align: 3px; border-top: 1px solid var(--graph-wire); content: ""; }
     .legend .conditional::before { border-top-style: dashed; }
     .legend .core-key::before { border: 0; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #e69857, #c14c35); }
     .core-case-note { margin-block: 8px; padding-inline-start: 8px; border-inline-start: 3px solid #bd6245; }
@@ -374,11 +379,15 @@
           </div>
           <div class="graph-scroll msds-scrollbar" id="graph-scroll" tabindex="0" role="region" aria-label="横向拓扑，可用滚轮缩放，放大后可滚动浏览">
             <div class="graph-frame" id="graph-frame">
-              <svg class="graph" id="graph" data-view="detail" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="从分析输入到调优结论与后续行动的多层拓扑"></svg>
-              <button class="graph-expand msds-button msds-button--compact" id="graph-expand" type="button" aria-label="切回详情版" title="切回详情版">
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M2.75 6V2.75H6m4 0h3.25V6m0 4v3.25H10m-4 0H2.75V10"/>
-                </svg>
+              <div id="graph-content">
+                <svg class="graph" id="graph" data-view="detail" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="从分析输入到调优结论与后续行动的多层拓扑"></svg>
+              </div>
+              <button class="graph-expand" id="graph-expand" type="button" aria-label="切回详情版" title="切回详情版">
+                <span class="msds-button msds-button--compact" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2.75 6V2.75H6m4 0h3.25V6m0 4v3.25H10m-4 0H2.75V10"/>
+                  </svg>
+                </span>
               </button>
             </div>
           </div>
@@ -2431,6 +2440,7 @@
       if (view === graph.dataset.view) return;
       state.zoom[graph.dataset.view] = zoomSlider.value;
       graph.dataset.view = view;
+      byId("graph-content").inert = view === "compact";
       zoomSlider.value = state.zoom[view];
       wheelDelta = 0;
       byId("evidence-legend").hidden = view === "compact";
