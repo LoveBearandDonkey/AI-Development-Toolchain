@@ -1,0 +1,1774 @@
+<!doctype html>
+<html lang="zh-CN" data-ms-theme="chase">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>性能分析体验设计支撑架构</title>
+  <link rel="stylesheet" href="../../catalog/site-header.css">
+  <link rel="stylesheet" href="../../vendor/msds/themes/tokens.css">
+  <link rel="stylesheet" href="../../vendor/msds/themes/chase.css">
+  <link rel="stylesheet" href="../../vendor/msds/components/underline-tabs/styles.css">
+  <style>
+    /* MS Tools Design System 0.1.3 · ad8e5922 · theme tokens used by this page */
+    @font-face {
+      font-family: "HarmonyOS Sans";
+      src: local("HarmonyOS Sans SC Regular"), local("HarmonyOS Sans SC"), local("HarmonyOS_Sans_SC");
+      font-weight: 400;
+    }
+    @font-face {
+      font-family: "HarmonyOS Sans";
+      src: local("HarmonyOS Sans SC Medium"), local("HarmonyOS_Sans_SC_Medium");
+      font-weight: 500;
+    }
+    :where([data-ms-theme]) {
+      color-scheme: light;
+      font-family: var(--font-sans);
+      font-synthesis-weight: none;
+      --font-sans: "HarmonyOS Sans", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --font-weight-medium: 500;
+      --surface-1: #fff;
+      --foreground: #191919;
+      --foreground-secondary: #777;
+      --divider-strong: #dfdfdf;
+      --brand-blue: #0a59f7;
+      --surface-2: #f2f2f2;
+      --button-radius: 8px;
+      --button-secondary-bg: color-mix(in srgb, var(--surface-1) 92%, var(--surface-2));
+      --button-secondary-bg-press: var(--surface-2);
+      --button-secondary-border: var(--divider-strong);
+      --button-secondary-fg: var(--foreground);
+      --button-disabled-opacity: .42;
+    }
+    :where([data-ms-theme="calc"]) {
+      --foreground: #000;
+      --foreground-secondary: #4e5865;
+      --divider-strong: #dfe5ef;
+      --brand-blue: #0077ff;
+    }
+    :where([data-ms-theme="chase"]) {
+      color-scheme: dark;
+      --surface-1: #03072c;
+      --foreground: #e6e6e6;
+      --foreground-secondary: #b3b3b3;
+      --divider-strong: rgb(255 255 255 / 10%);
+      --brand-blue: #317af7;
+      --surface-2: #1c1c1c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      --editor-width: min(360px, 100vw);
+      margin: 0;
+      min-height: 100svh;
+      background-color: var(--surface-1);
+      background-image: var(--background-grain, none);
+      color: var(--foreground);
+    }
+
+    [data-ms-theme="chase"] body {
+      isolation: isolate;
+      background: #000;
+    }
+
+    [data-ms-theme="chase"] body::before {
+      content: "";
+      position: fixed;
+      inset: auto 0 0;
+      height: calc(100svh / 3);
+      z-index: -1;
+      pointer-events: none;
+      opacity: .6;
+      background-image:
+        radial-gradient(ellipse 37% 101% at 4% 106%, #bddfff, #6aabf5 24%, #2b65c5 49%, transparent 91%),
+        radial-gradient(ellipse 57% 94% at 34% 113%, #2552cf, #143b92 47%, transparent 95%),
+        radial-gradient(ellipse 36% 112% at 72% 116%, #559bfa, #285ebc 39%, transparent 90%),
+        radial-gradient(ellipse 29% 77% at 102% 103%, #4384d8, #173b86 48%, transparent 92%),
+        linear-gradient(180deg, transparent 19%, #050e2a 55%, #0a1a4a);
+      background-repeat: no-repeat;
+    }
+
+    [data-ms-theme="chase"] body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: .6;
+      background-image: var(--background-grain, none);
+    }
+
+    main {
+      --page-gutter: clamp(20px, 4vw, 64px);
+      max-width: 1536px;
+      margin-inline: auto;
+      padding: clamp(12px, 2vw, 24px) var(--page-gutter) 24px;
+    }
+
+    .performance-intro {
+      align-self: center;
+      min-width: 0;
+      container-type: inline-size;
+    }
+
+    h1, h2, h3, p, ul { margin: 0; }
+
+    .performance-title {
+      max-inline-size: 5.2em;
+      font-family: "HarmonyOS Sans Header", var(--font-sans);
+      font-size: clamp(40px, 19cqi, 94px);
+      line-height: 1.08;
+      font-weight: 700;
+      letter-spacing: -.045em;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    [data-ms-theme="chase"] .performance-title {
+      background: linear-gradient(155deg, #fff 12%, #e5edff 50%, #9cb7ef 100%);
+      background-clip: text;
+      color: transparent;
+    }
+
+    .performance-intro > .msds-button { margin-top: 26px; }
+
+    .diagram-viewport {
+      --diagram-width: 1272;
+      --diagram-height: 822;
+      --diagram-top: 44;
+      --diagram-zoom: .75;
+      display: grid;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      align-items: safe center;
+      justify-items: safe end;
+      overflow: clip;
+      scrollbar-width: thin;
+      scrollbar-color: var(--foreground-secondary) transparent;
+    }
+    .diagram-viewport.is-scrollable { overflow: auto; }
+
+    .diagram {
+      position: relative;
+      width: calc(var(--diagram-fit-width, 100%) * var(--diagram-zoom));
+      aspect-ratio: var(--diagram-width) / var(--diagram-height);
+      container-type: inline-size;
+    }
+
+    .diagram-zoom { display: flex; align-items: center; gap: 4px; }
+    .view-tabs { display: inline-flex; gap: 3px; padding: 2px; border: 1px solid var(--divider-strong); border-radius: 9px; }
+    .view-tabs .msds-button { min-height: 28px; border-color: transparent; background: transparent; color: var(--foreground-secondary); white-space: nowrap; }
+    .view-tabs .msds-button[aria-selected="true"] { color: var(--foreground); background: color-mix(in srgb, var(--brand-blue) 20%, var(--surface-1)); }
+    .view-switch { display: flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
+    .editor-view-controls { display: grid; gap: 12px; padding-block: 8px 12px; }
+    .editor-control-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    .msds-switch {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      flex: none;
+      inline-size: 36px;
+      block-size: 20px;
+      padding: 2px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--divider-strong);
+      cursor: pointer;
+    }
+
+    .msds-switch::before {
+      content: "";
+      inline-size: 16px;
+      block-size: 16px;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+    }
+
+    .msds-switch[aria-checked="true"] { background: var(--brand-blue); }
+    .msds-switch[aria-checked="true"]::before { translate: 16px 0; }
+    .msds-switch[aria-checked="true"]:dir(rtl)::before { translate: -16px 0; }
+    .msds-switch:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .msds-switch { transition: background-color 150ms ease; }
+      .msds-switch::before { transition: translate 150ms ease; }
+    }
+
+    @media (forced-colors: active) {
+      .msds-switch { outline: 1px solid ButtonText; }
+      .msds-switch:focus-visible { outline: 2px solid Highlight; }
+      .msds-switch::before { background: ButtonText; }
+    }
+
+    .msds-button {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 32px;
+      min-height: 32px;
+      padding: 0 8px;
+      border: 1px solid var(--button-secondary-border);
+      border-radius: var(--button-radius);
+      background: var(--button-secondary-bg);
+      color: var(--button-secondary-fg);
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .msds-button:hover:enabled, .msds-button:focus-visible:enabled { border-color: var(--brand-blue); color: var(--brand-blue); }
+    .msds-button:active:enabled { background: var(--button-secondary-bg-press); }
+    .msds-button:disabled { opacity: var(--button-disabled-opacity); cursor: default; }
+    .msds-button:focus-visible, .diagram-viewport:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+    [data-zoom="reset"] { min-width: 64px; font-variant-numeric: tabular-nums; }
+
+    .msds-panel {
+      border: 1px solid var(--divider-strong);
+      border-radius: 16px;
+      background: var(--surface-1);
+    }
+
+    .msds-panel--borderless { border: 0; }
+    .msds-panel__header { display: flex; align-items: center; min-height: 56px; padding-inline: 16px; }
+    .msds-panel__header > .msds-panel-title { font-size: 16px; line-height: 1.5; font-weight: 700; }
+    .msds-panel__body { padding: 4px 16px 16px; font-size: 14px; }
+
+    .editor-panel:not([hidden]) {
+      position: fixed;
+      z-index: 20;
+      inset: 0 0 0 auto;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      width: var(--editor-width);
+      border-inline-start: 1px solid var(--divider-strong);
+      border-radius: 0;
+    }
+
+    .editor-panel .msds-panel__header { justify-content: space-between; gap: 16px; }
+    .editor-panel .msds-panel__body { overflow: auto; scrollbar-width: thin; }
+    .editor-panel details { padding-block: 4px; }
+    .editor-panel summary { padding: 8px 0; cursor: pointer; overflow-wrap: anywhere; }
+    .editor-panel summary::marker { color: var(--foreground-secondary); }
+    .editor-panel summary:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+    .editor-count { float: inline-end; padding-inline-start: 8px; color: var(--foreground-secondary); font-size: 12px; }
+    .editor-fields { display: grid; gap: 12px; padding: 4px 0 12px; }
+    .editor-metrics { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; margin: 0; padding-block: 8px 12px; }
+    .editor-metrics dt { color: var(--foreground-secondary); }
+    .editor-metrics dd { margin: 0; font-variant-numeric: tabular-nums; }
+    .editor-field, .editor-node-list { display: grid; gap: 8px; }
+    .editor-field > span { color: var(--foreground-secondary); font-size: 12px; }
+    .editor-node { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+
+    .editor-panel input {
+      width: 100%;
+      min-height: 32px;
+      padding: 4px 8px;
+      border: 1px solid var(--divider-strong);
+      border-radius: var(--button-radius);
+      background: var(--button-secondary-bg);
+      color: var(--foreground);
+      font: inherit;
+    }
+
+    .editor-panel input:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 1px; }
+    .editor-fields > .msds-button { justify-self: start; }
+    .editor-footer { display: grid; gap: 8px; padding: 12px 16px 16px; border-block-start: 1px solid var(--divider-strong); }
+    .editor-footer p { min-height: 18px; color: var(--foreground-secondary); font-size: 12px; line-height: 1.5; }
+    .editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .editor-actions > :first-child { margin-inline-end: auto; }
+
+    @media (min-width: 1050px) {
+      body:has(.editor-panel:not([hidden])) main {
+        --page-gutter: clamp(24px, 3vw, 48px);
+        --diagram-right-gap: var(--page-gutter);
+        margin-inline-end: var(--editor-width);
+      }
+    }
+
+    .artwork { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    canvas { display: block; width: 100%; height: auto; }
+
+    .curvature-overlay {
+      --curvature-ink: #633414;
+      --curvature-surface: #fffbec;
+      --curvature-line: #95621f;
+      --curvature-tangent: #21687b;
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      pointer-events: none;
+      color: var(--curvature-ink);
+    }
+
+    [data-ms-theme="chase"] .curvature-overlay {
+      --curvature-ink: #ffdfa0;
+      --curvature-surface: #252118;
+      --curvature-line: #f2bc68;
+      --curvature-tangent: #a6e2ee;
+    }
+
+    .curvature-label {
+      position: absolute;
+      z-index: 1;
+      display: grid;
+      left: calc(var(--x) / var(--diagram-width) * 100%);
+      top: calc((var(--y) - var(--diagram-top)) / var(--diagram-height) * 100%);
+      transform: translate(-50%, -50%);
+      padding: 4px 6px;
+      border: 1px solid color-mix(in srgb, var(--curvature-line) 56%, transparent);
+      border-radius: 4px;
+      background: var(--curvature-surface);
+      font-size: 12px;
+      line-height: 1.25;
+      font-weight: var(--font-weight-medium);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+
+    .curvature-label strong { font-weight: 700; }
+    .curvature-details { color: var(--curvature-tangent); }
+
+    .curvature-leader {
+      position: absolute;
+      height: 1px;
+      opacity: .68;
+      background: var(--curvature-line);
+      transform-origin: left center;
+    }
+
+    .curvature-legend {
+      position: absolute;
+      top: 9.2%;
+      right: 2%;
+      font-size: 1.48cqw;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.5;
+      text-align: right;
+    }
+
+    .diagnosis { --ring-accent: #4963ec; }
+    .closure { --ring-accent: #773eeb; }
+    .capture { --ring-accent: #cbb9f7; }
+
+    .ring-heading, .point {
+      position: absolute;
+      left: calc(var(--x) / var(--diagram-width) * 100%);
+      top: calc((var(--y) - var(--diagram-top)) / var(--diagram-height) * 100%);
+      white-space: nowrap;
+    }
+
+    .diagram .point.is-highlighted, .diagram .point:hover { opacity: 1; }
+
+    .ring-heading {
+      transform: translate(-50%, -50%);
+      color: #f7fbff;
+      font-size: clamp(16px, 2.04cqw, 26px);
+      line-height: 1.25;
+      font-weight: var(--font-weight-medium);
+    }
+
+    .points { list-style: none; padding: 0; }
+
+    @media (min-width: 901px) {
+      .has-ribbon-text [data-ribbon] { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    }
+
+    .point {
+      transform: translateY(-50%);
+      font-size: 1.48cqw;
+      line-height: 1.35;
+      opacity: .5;
+    }
+    [data-ms-theme="chase"] .point { opacity: .75; }
+
+    .point.is-edited {
+      max-width: min(24cqw, calc((var(--diagram-width) - var(--x)) / var(--diagram-width) * 100%));
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+
+    .point.is-edited[data-align="end"] { max-width: min(24cqw, calc(var(--x) / var(--diagram-width) * 100%)); }
+    .point.is-edited[data-align="middle"] { max-width: 24cqw; }
+
+    .point[data-align="end"] { transform: translate(-100%, -50%); }
+    .point[data-align="middle"] { transform: translate(-50%, -50%); }
+
+    @media (min-width: 901px) {
+      main {
+        --diagram-right-gap: 80px;
+        --site-header-height: 96px;
+        max-width: none;
+        height: calc(100svh - var(--site-header-height));
+        display: grid;
+        grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr);
+        column-gap: clamp(16px, 2vw, 32px);
+        padding-block: 0 var(--site-header-height);
+      }
+
+      .diagram-viewport { margin-inline-end: calc(var(--diagram-right-gap) - var(--page-gutter)); }
+    }
+
+    @media (max-width: 900px) {
+      .performance-intro { padding-block: 20px 12px; }
+      .performance-title { font-size: clamp(38px, 10vw, 62px); }
+      .performance-intro > .msds-button { margin-top: 18px; }
+      .diagram-zoom { display: none; }
+      .curvature-control { display: none; }
+      .diagram-viewport, .diagram-viewport.is-scrollable { display: block; aspect-ratio: auto; overflow: visible; }
+      .diagram { width: 100%; aspect-ratio: auto; padding-top: 0; }
+      .artwork { position: relative; aspect-ratio: 1000 / 740; }
+      canvas {
+        position: absolute;
+        width: calc(100% * var(--diagram-width) / 1000);
+        left: calc(-100% * 145 / 1000);
+        top: calc(-100% * (110 - var(--diagram-top)) / 740);
+      }
+      .rings { display: grid; gap: 24px; }
+      .ring { padding: 0 0 0 16px; border-inline-start: 3px solid var(--ring-accent); }
+      .ring-heading, .point, .point[data-align] {
+        position: static;
+        transform: none;
+        color: inherit;
+        white-space: normal;
+      }
+      .ring-heading { font-size: 20px; }
+      .points { display: flex; flex-wrap: wrap; column-gap: 16px; row-gap: 4px; margin-top: 8px; }
+      .point { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Shared site header: start -->
+  <header class="cann-topbar">
+    <div class="cann-primary">
+      <div class="cann-brand">
+        <strong class="cann-name">AI 开发工具链</strong>
+      </div>
+      <nav class="msds-underline-tabs" aria-label="站点导航" data-ms-theme="chase">
+        <a class="msds-underline-tabs__tab" href="../../catalog.html">业务案例</a>
+        <a class="msds-underline-tabs__tab" href="https://lovebearanddonkey.github.io/AI-Development-Toolchain/msInsight/performance-analysis-architecture/%E6%80%A7%E8%83%BD%E5%88%86%E6%9E%90%E4%BD%93%E9%AA%8C%E8%AE%BE%E8%AE%A1%E6%94%AF%E6%92%91%E6%9E%B6%E6%9E%84.html" aria-current="page">性能专区</a>
+        <a class="msds-underline-tabs__tab" href="https://lovebearanddonkey.github.io/MS-Tools-DesignSystem/">设计系统</a>
+        <a class="msds-underline-tabs__tab" href="https://lovebearanddonkey.github.io/MS-Tools-DesignSystem/preview/symbol.html">symbol</a>
+      </nav>
+    </div>
+  </header>
+  <!-- Shared site header: end -->
+
+  <main>
+    <section class="performance-intro" aria-labelledby="performance-title">
+      <h1 class="performance-title" id="performance-title">性能调优<wbr>全链路体验</h1>
+      <button class="msds-button" type="button" id="editor-toggle" aria-controls="diagram-editor" aria-expanded="false">编辑图形</button>
+    </section>
+
+    <div class="diagram-viewport" id="diagram-panel" role="tabpanel" aria-labelledby="view-ribbon" tabindex="0">
+    <div class="diagram" id="architecture-diagram" aria-label="性能分析体验设计三环架构">
+      <div class="artwork" aria-hidden="true"><canvas></canvas></div>
+      <div class="curvature-overlay" id="curvature-overlay" hidden>
+        <p class="curvature-legend">坐标 (x, y) · px · 向右 / 向下<br>曲率 κ · 10⁻³ px⁻¹<br>切线 θ · 向右为 0°，顺时针为正<br>过渡长度 L · px</p>
+      </div>
+      <div class="rings">
+        <section class="ring diagnosis" aria-labelledby="diagnosis-heading">
+          <h2 class="ring-heading" id="diagnosis-heading" data-ribbon="diagnosis" style="--x: 856; --y: 300">诊断</h2>
+          <ul class="points" data-guide="diagnosis">
+            <li class="point" data-align="end" data-node="666,191" style="--x: 648; --y: 183">平滑接入工作流</li>
+            <li class="point" data-align="end" data-node="740,130" style="--x: 723; --y: 118">原子内容引用</li>
+            <li class="point" data-align="end" data-node="817,89" style="--x: 804; --y: 70">场景化引用</li>
+            <li class="point" data-node="935,71" style="--x: 952; --y: 60">多通道引用</li>
+            <li class="point" data-node="1062,165" style="--x: 1080; --y: 155">价值可感知</li>
+            <li class="point" data-node="1068,316" style="--x: 1086; --y: 322">思维链可视化</li>
+          </ul>
+        </section>
+
+        <section class="ring capture" aria-labelledby="capture-heading">
+          <h2 class="ring-heading" id="capture-heading" data-ribbon="collection" style="--x: 916; --y: 653">采集</h2>
+          <ul class="points" data-guide="collection">
+            <li class="point" data-node="1038,459" style="--x: 1054; --y: 447">0门槛0依赖上手</li>
+            <li class="point" data-align="middle" data-node="1147,590" style="--x: 1196; --y: 567">Agent协助采集</li>
+            <li class="point" data-node="1142,724" style="--x: 1160; --y: 728">动态采集</li>
+            <li class="point" data-align="middle" data-node="981,835" style="--x: 981; --y: 854">分布式采集</li>
+          </ul>
+        </section>
+
+        <section class="ring closure" aria-labelledby="closure-heading">
+          <h2 class="ring-heading" id="closure-heading" data-ribbon="closure" style="--x: 419; --y: 627">闭环</h2>
+          <ul class="points" data-guide="closure">
+            <li class="point" data-align="end" data-node="365,429" style="--x: 350; --y: 410">经验飞轮</li>
+            <li class="point" data-align="end" data-node="250,487" style="--x: 232; --y: 477">案例归档</li>
+            <li class="point" data-align="end" data-node="154,572" style="--x: 136; --y: 568">对比验证</li>
+            <li class="point" data-align="end" data-node="119,712" style="--x: 104; --y: 716">闭环到代码</li>
+            <li class="point" data-align="middle" data-node="283,825" style="--x: 283; --y: 848">定位可视化元素</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+    </div>
+  </main>
+
+  <aside class="msds-panel msds-panel--borderless editor-panel" id="diagram-editor" aria-labelledby="editor-title" hidden>
+    <header class="msds-panel__header">
+      <h2 class="msds-panel-title" id="editor-title">编辑图形</h2>
+      <button class="msds-button" type="button" id="editor-close">关闭</button>
+    </header>
+    <div class="msds-panel__body">
+      <div class="editor-view-controls">
+        <div class="editor-control-row">
+          <span>彩带样式</span>
+          <div class="view-tabs" role="tablist" aria-label="彩带样式">
+            <button type="button" class="msds-button" role="tab" id="view-ribbon" data-diagram-view="ribbon" aria-selected="true" aria-controls="diagram-panel">粗线版</button>
+            <button type="button" class="msds-button" role="tab" id="view-line" data-diagram-view="line" aria-selected="false" aria-controls="diagram-panel" tabindex="-1">细线版</button>
+          </div>
+        </div>
+        <div class="editor-control-row view-switch">
+          <label for="grain-toggle">噪点</label>
+          <button class="msds-switch" id="grain-toggle" type="button" role="switch" aria-checked="true"></button>
+        </div>
+        <div class="editor-control-row view-switch curvature-control">
+          <label for="curvature-toggle">曲率辅助</label>
+          <button class="msds-switch" id="curvature-toggle" type="button" role="switch" aria-checked="false" aria-controls="curvature-overlay"></button>
+        </div>
+        <div class="editor-control-row diagram-zoom">
+          <span>图形缩放</span>
+          <div class="diagram-zoom" role="group" aria-label="图形缩放">
+            <button class="msds-button" type="button" data-zoom="out" aria-controls="architecture-diagram" aria-label="缩小图形" title="缩小">−</button>
+            <button class="msds-button" type="button" data-zoom="reset" aria-controls="architecture-diagram" aria-label="当前 75%，恢复默认缩放" title="恢复默认缩放">75%</button>
+            <button class="msds-button" type="button" data-zoom="in" aria-controls="architecture-diagram" aria-label="放大图形" title="放大">+</button>
+          </div>
+        </div>
+      </div>
+      <dl class="editor-metrics">
+        <dt>彩带宽度</dt><dd id="editor-ribbon-width"></dd>
+        <dt>细线宽度</dt><dd id="editor-thin-width"></dd>
+        <dt>灰色引导线距离</dt><dd id="editor-guide-gap"></dd>
+      </dl>
+      <details open>
+        <summary>页面标题</summary>
+        <div class="editor-fields">
+          <label class="editor-field"><span>标题</span><input type="text" data-page-text="#performance-title"></label>
+        </div>
+      </details>
+      <div id="editor-groups"></div>
+    </div>
+    <footer class="editor-footer">
+      <p role="status" id="editor-status">编辑仅用于当前页面预览。</p>
+      <div class="editor-actions">
+        <button class="msds-button" type="button" id="editor-reset" disabled>恢复原图</button>
+        <button class="msds-button" type="button" id="editor-copy" disabled>复制变更</button>
+        <button class="msds-button" type="button" id="editor-download" disabled>导出 Markdown</button>
+      </div>
+    </footer>
+  </aside>
+
+  <script>
+    const themes = ['calc', 'infinite', 'chase'];
+    const requestedTheme = new URLSearchParams(location.search).get('theme');
+    if (themes.includes(requestedTheme)) document.documentElement.dataset.msTheme = requestedTheme;
+
+    const canvas = document.querySelector('canvas');
+    const context = canvas.getContext('2d');
+    const diagram = document.querySelector('.diagram');
+    const viewport = document.querySelector('.diagram-viewport');
+    const page = viewport.parentElement;
+    const siteHeader = document.querySelector('.cann-topbar');
+    const diagramStyle = getComputedStyle(diagram);
+    const width = Number(diagramStyle.getPropertyValue('--diagram-width'));
+    const height = Number(diagramStyle.getPropertyValue('--diagram-height'));
+    const cropTop = Number(diagramStyle.getPropertyValue('--diagram-top'));
+    const compact = matchMedia('(max-width: 900px)');
+    const turn = 2 * Math.PI;
+
+    const segmentColors = [
+      [0, '#3036a8'], [0.22, '#515bd8'], [0.48, '#7546e0'], [0.69, '#9071fd'],
+      [0.83, '#cdaafa'], [0.94, '#e4d1ff'], [1, '#ecddff'],
+    ].map(([stop, hex]) => [stop, ...[1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16))]);
+
+    const referenceScale = 1.72;
+    const ribbonWidth = 60;
+    const ribbonWidthScale = ribbonWidth / (30 * referenceScale);
+    const thinLineWidth = 6;
+    const guideGap = 28 * 1.5;
+    const arrowLength = 60;
+    const coordinateOrigin = { x: 48, y: cropTop + 48 };
+    // The ribbon outlines are copied from pic/组合 13.svg and aligned to pic/组合 14.png.
+    const referenceArcs = [
+      { // 椭圆 29
+        matrix: [0.696652, -0.717409, 0.717409, 0.696652, 1.24902, 123.394],
+        outline: 'M6.1884 310.596Q-2.03937 288.115 -8.66385 241.769Q-15 197.44 -15 167.293Q-15 131.645 -7.89921 98.988Q-0.953599 67.0442 11.8483 42.1411Q25.168 16.2308 42.9945 1.56349Q63.1256 -15 86 -15Q108.874 -15 129.006 1.56349Q146.832 16.2308 160.152 42.1411Q172.954 67.0442 179.899 98.988Q187 131.645 187 167.293Q187 201.338 178.274 233.132Q167.653 271.83 145.039 303.146L120.718 285.582Q140.158 258.662 149.344 225.192Q157 197.296 157 167.293Q157 134.869 150.584 105.362Q144.474 77.2619 133.471 55.8569Q122.985 35.4591 109.945 24.7299Q98.119 15 86 15Q73.881 15 62.0553 24.7299Q49.0152 35.4591 38.5293 55.8569Q27.5257 77.2618 21.4158 105.362Q15 134.869 15 167.293Q15 195.307 21.0343 237.524Q27.2138 280.757 34.3609 300.285L6.1884 310.596Z',
+      },
+      { // 椭圆 31
+        matrix: [-0.41807, -0.908415, 0.908415, -0.41807, 74.3525, 450.479],
+        outline: 'M97.2535 314.91Q75.7241 309.338 56.2466 296.55Q35.6508 283.027 20.2326 263.252Q3.58647 241.901 -5.35179 215.306Q-15 186.599 -15 153.594Q-15 120.536 -7.58147 90.2407Q-0.320555 60.5893 13.0638 37.4711Q26.9536 13.4797 45.4619 -0.0418339Q65.9366 -15 88.9237 -15Q111.911 -15 132.385 -0.0418243Q150.894 13.4797 164.784 37.4711Q178.168 60.5893 185.429 90.2407Q192.847 120.536 192.847 153.594Q192.847 179.388 184.337 216.744Q177.976 244.67 167.578 276.309L139.077 266.942Q149.037 236.638 155.087 210.081Q162.847 176.014 162.847 153.594Q162.847 124.155 156.29 97.3762Q150.051 71.9002 138.821 52.5023Q128.096 33.9775 114.688 24.1822Q102.12 15 88.9237 15Q75.7278 15 63.1592 24.1822Q49.7515 33.9775 39.0265 52.5023Q27.7961 71.9002 21.5576 97.3762Q15 124.155 15 153.594Q15 181.692 23.0851 205.749Q30.3927 227.492 43.8915 244.806Q56.261 260.671 72.712 271.472Q88.0428 281.538 104.769 285.866L97.2535 314.91Z',
+      },
+      { // 椭圆 30
+        matrix: [0.152633, -0.988283, 0.988283, 0.152633, 232.211, 336.451],
+        outline: 'M155.454 -0.601257Q169.645 51.9434 169.645 112.445Q169.645 153.86 163.367 191.772Q157.241 228.768 145.965 257.569Q134.23 287.544 118.428 304.616Q99.609 324.948 77.3225 324.948Q55.036 324.948 36.2169 304.616Q20.4149 287.544 8.67952 257.569Q-2.59593 228.768 -8.72211 191.772Q-15 153.86 -15 112.445Q-15 53.5189 0.510415 -3.91101L29.4727 3.91101Q15 57.4987 15 112.445Q15 151.393 20.8749 186.871Q26.4869 220.762 36.615 246.632Q46.2831 271.327 58.2332 284.238Q68.1465 294.948 77.3225 294.948Q86.4985 294.948 96.4118 284.238Q108.362 271.327 118.03 246.632Q128.158 220.762 133.77 186.871Q139.645 151.393 139.645 112.445Q139.645 55.9233 126.492 7.22076L155.454 -0.601257Z',
+      },
+    ];
+
+    const ribbon = {
+      closure: {
+        end: [490, 217], guide: [[337, 382], [291, 240]],
+        glints: [0.39, 0.66],
+      },
+      collection: {
+        end: [377, 269], guide: [[590, 245], [480, 395]],
+        glints: [0.37, 0.62],
+      },
+      diagnosis: {
+        end: [483, 315], guide: [[418, 127], [597, 182]],
+        glints: [0.28, 0.64],
+      },
+    };
+
+    const referenceAngle = -7.65 * Math.PI / 180;
+
+    function layoutPoint([x, y]) {
+      return [width / 2 + (x - 403) * referenceScale, 70 + y * referenceScale];
+    }
+
+    function referencePoint([x, y]) {
+      const dx = 280 - x;
+      const dy = y - 225;
+      const cos = Math.cos(referenceAngle);
+      const sin = Math.sin(referenceAngle);
+      return layoutPoint([400.8 + dx * cos - dy * sin, 243.5 + dx * sin + dy * cos]);
+    }
+
+    function lerpPoint([ax, ay], [bx, by], t) {
+      return [ax + (bx - ax) * t, ay + (by - ay) * t];
+    }
+
+    function quadraticChain(path) {
+      const [origin, ...commands] = path.split('Q').map((command) => command.trim().split(/\s+/).map(Number));
+      let start = origin;
+      return commands.map(([cx, cy, x, y]) => {
+        const end = [x, y];
+        const segment = [start, [cx, cy], end];
+        start = end;
+        return segment;
+      });
+    }
+
+    function quadraticPoint([a, b, c], t) {
+      return lerpPoint(lerpPoint(a, b, t), lerpPoint(b, c, t), t);
+    }
+
+    function quadraticFrame([a, b, c], t) {
+      const before = lerpPoint(a, b, t);
+      const after = lerpPoint(b, c, t);
+      const vx = after[0] - before[0];
+      const vy = after[1] - before[1];
+      const speed = Math.hypot(vx, vy);
+      const ax = c[0] - 2 * b[0] + a[0];
+      const ay = c[1] - 2 * b[1] + a[1];
+      const [x, y] = lerpPoint(before, after, t);
+      return { x, y, dx: vx / speed, dy: vy / speed, curvature: (vx * ay - vy * ax) / (2 * speed ** 3) };
+    }
+
+    function sampleReferenceArc({ outline, matrix: [a, b, c, d, e, f] }) {
+      const [outer, inner] = outline.slice(1).split('L');
+      const left = quadraticChain(outer);
+      const right = quadraticChain(inner).reverse().map((segment) => segment.reverse());
+      const transform = ([x, y]) => referencePoint([a * x + c * y + e, b * x + d * y + f]);
+      const samples = [];
+      left.forEach((segment, index) => {
+        const leftEdge = segment.map(transform);
+        const rightEdge = right[index].map(transform);
+        // The SVG stores the two sides of each quadratic in opposite directions.
+        const center = leftEdge.map((point, i) => lerpPoint(point, rightEdge[i], 0.5));
+        const [start, control, end] = center;
+        const steps = Math.ceil((Math.hypot(control[0] - start[0], control[1] - start[1])
+          + Math.hypot(end[0] - control[0], end[1] - control[1])) / 2);
+        for (let step = 0; step <= steps; step++) {
+          if (step === steps && index < left.length - 1) continue;
+          const t = step / steps;
+          const frame = quadraticFrame(center, t);
+          const point = [frame.x, frame.y];
+          samples.push({ ...frame,
+            left: lerpPoint(point, quadraticPoint(leftEdge, t), ribbonWidthScale),
+            right: lerpPoint(point, quadraticPoint(rightEdge, t), ribbonWidthScale) });
+        }
+      });
+      return samples.reverse().map((sample) => ({ ...sample, dx: -sample.dx, dy: -sample.dy, curvature: -sample.curvature }));
+    }
+
+    const arcs = referenceArcs.map(sampleReferenceArc);
+
+    function sampleLoop() {
+      let distance = 0;
+      let previous;
+      const flowArcs = [...arcs].reverse();
+      return [...flowArcs.flatMap((arc) => arc.slice(0, -1)), flowArcs[0][0]].map((sample) => {
+        if (previous) distance += Math.hypot(sample.x - previous.x, sample.y - previous.y);
+        previous = sample;
+        return { ...sample, distance };
+      });
+    }
+    function nearestCenterlineIndex(points, [x, y]) {
+      const offset = (point) => (point.x - x) ** 2 + (point.y - y) ** 2;
+      return points.reduce((closest, point, i) => offset(point) < offset(points[closest]) ? i : closest, 0);
+    }
+
+    const loop = sampleLoop();
+    const loopLength = loop.at(-1).distance;
+    const flow = Object.keys(ribbon);
+    const breaks = flow.map((name) => {
+      const index = nearestCenterlineIndex(loop, layoutPoint(ribbon[name].end));
+      return loop[index].distance;
+    });
+
+    function pointOnLoop(distance) {
+      return centerlineAt(loop, (distance % loopLength + loopLength) % loopLength);
+    }
+
+    function sampleSection(name) {
+      const index = flow.indexOf(name);
+      const start = breaks[(index + flow.length - 1) % flow.length] - 27;
+      const end = breaks[index] < start ? breaks[index] + loopLength : breaks[index];
+      const length = end - arrowLength - start;
+      const steps = Math.ceil(length / 2);
+      const body = Array.from({ length: steps + 1 }, (_, i) => {
+        const distance = length * i / steps;
+        const { x, y, dx, dy, left, right } = pointOnLoop(start + distance);
+        const magnitude = Math.hypot(dx, dy);
+        const crossX = right[0] - left[0];
+        const crossY = right[1] - left[1];
+        return { x, y, dx: dx / magnitude, dy: dy / magnitude, distance, crossX, crossY, left, right };
+      });
+      const shoulder = body.at(-1);
+      const tip = pointOnLoop(end);
+      const wing = ribbonWidth / 2 + 29;
+      const head = [[shoulder.x + shoulder.dy * wing, shoulder.y - shoulder.dx * wing],
+        [tip.x, tip.y], [shoulder.x - shoulder.dy * wing, shoulder.y + shoulder.dx * wing]];
+      return { body, head };
+    }
+
+    const surfaces = Object.fromEntries(flow.map((name) => [name, sampleSection(name)]));
+
+    function interpolate(stops, position) {
+      const next = stops.findIndex(([stop]) => stop >= position);
+      if (next <= 0) return stops[next === 0 ? 0 : stops.length - 1].slice(1);
+      const [start, ...from] = stops[next - 1];
+      const [end, ...to] = stops[next];
+      const t = (position - start) / (end - start);
+      return from.map((value, index) => value + (to[index] - value) * t);
+    }
+
+    function polygon(points) {
+      const path = new Path2D();
+      path.moveTo(...points[0]);
+      for (const point of points.slice(1)) path.lineTo(...point);
+      path.closePath();
+      return path;
+    }
+
+    function paintEdge(point, side, along) {
+      const [x, y] = point[side];
+      const outward = side === 'left' ? -0.025 : 0.025;
+      return [x + point.dx * along + point.crossX * outward,
+        y + point.dy * along + point.crossY * outward];
+    }
+
+    function prepareSection(name) {
+      const { body, head } = surfaces[name];
+      const shoulder = body.at(-1);
+      const [tipX, tipY] = head[1];
+      const length = shoulder.distance + Math.hypot(tipX - shoulder.x, tipY - shoulder.y);
+      const colorAt = (distance) => `rgb(${interpolate(segmentColors, distance / length).join(' ')})`;
+      const outline = new Path2D();
+      outline.moveTo(...body[0].left);
+      for (const point of [
+        ...body.slice(1).map((point) => point.left),
+        ...head,
+        ...body.map((point) => point.right).reverse(),
+      ]) outline.lineTo(...point);
+      outline.closePath();
+      return { body, head, length, shoulder, outline, colorAt };
+    }
+
+    function arrowCutout(previousHead) {
+      const gap = 8;
+      const oppositeEdges = previousHead.map((_, i) => {
+        const [x1, y1] = previousHead[(i + 1) % 3];
+        const [x2, y2] = previousHead[(i + 2) % 3];
+        return Math.hypot(x2 - x1, y2 - y1);
+      });
+      const perimeter = oppositeEdges.reduce((sum, length) => sum + length, 0);
+      const centerX = previousHead.reduce((sum, [x], i) => sum + x * oppositeEdges[i], 0) / perimeter;
+      const centerY = previousHead.reduce((sum, [, y], i) => sum + y * oppositeEdges[i], 0) / perimeter;
+      const [[ax, ay], [bx, by], [cx, cy]] = previousHead;
+      const twiceArea = Math.abs((bx - ax) * (cy - ay) - (by - ay) * (cx - ax));
+      const factor = 1 + gap * perimeter / twiceArea;
+      const cutout = new Path2D();
+      cutout.rect(0, cropTop, width, height);
+      cutout.addPath(polygon(previousHead.map(([x, y]) => [centerX + (x - centerX) * factor, centerY + (y - centerY) * factor])));
+      return cutout;
+    }
+
+    function drawSection(context, { body, head, length, shoulder, outline, colorAt, cutout }) {
+      // Clip the paint to the silhouette and clear the preceding arrow's seam.
+      context.save();
+      context.clip(outline);
+      context.clip(cutout, 'evenodd');
+      context.fillStyle = colorAt(0);
+      context.fillRect(0, cropTop, width, height);
+
+      for (let i = 1; i < body.length; i++) {
+        const from = body[i - 1];
+        const to = body[i];
+        const gradient = context.createLinearGradient(from.x, from.y, to.x, to.y);
+        gradient.addColorStop(0, colorAt(from.distance));
+        gradient.addColorStop(1, colorAt(to.distance));
+        context.fillStyle = gradient;
+        context.fill(polygon([
+          paintEdge(from, 'left', -1.5), paintEdge(to, 'left', 1.5),
+          paintEdge(to, 'right', 1.5), paintEdge(from, 'right', -1.5),
+        ]));
+      }
+
+      const arrow = context.createLinearGradient(shoulder.x, shoulder.y, ...head[1]);
+      arrow.addColorStop(0, colorAt(shoulder.distance));
+      arrow.addColorStop(1, colorAt(length));
+      context.fillStyle = arrow;
+      context.fill(polygon(head.map(([x, y], index) => index === 1 ? [x, y] : [x - shoulder.dx, y - shoulder.dy])));
+      context.restore();
+    }
+
+    function shadowOnLowerRibbons(context, shape, receivers) {
+      const scale = context.getTransform().a;
+      for (const receiver of receivers) {
+        context.save();
+        context.clip(receiver.outline);
+        context.clip(receiver.cutout, 'evenodd');
+        context.clip(shape.cutout, 'evenodd');
+        context.shadowColor = 'rgb(6 15 34 / 66%)';
+        context.shadowBlur = 13 * scale;
+        context.shadowOffsetX = 4 * scale;
+        context.shadowOffsetY = 9 * scale;
+        context.fillStyle = '#0b1d38';
+        context.fill(shape.outline);
+        context.restore();
+      }
+    }
+
+    function centerlineAt(points, distance) {
+      const index = points.findIndex((point) => point.distance >= distance);
+      if (index <= 0) return index === 0 ? points[0] : points.at(-1);
+      const from = points[index - 1];
+      const to = points[index];
+      const fraction = (distance - from.distance) / (to.distance - from.distance);
+      const lerp = (first, second) => first + (second - first) * fraction;
+      return { x: lerp(from.x, to.x), y: lerp(from.y, to.y), dx: lerp(from.dx, to.dx), dy: lerp(from.dy, to.dy),
+        left: lerpPoint(from.left, to.left, fraction), right: lerpPoint(from.right, to.right, fraction) };
+    }
+
+    let highlightedAnnotation = null;
+    const annotationHits = [];
+
+    function drawRegionLabel(label) {
+      const x = Number(label.style.getPropertyValue('--x'));
+      const y = Number(label.style.getPropertyValue('--y'));
+      const font = diagramStyle.getPropertyValue('--font-sans').trim();
+      context.save();
+      context.font = '500 28px ' + font;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillStyle = '#f7f5ff';
+      context.fillText(label.textContent, x, y);
+      context.restore();
+    }
+    function createRibbonLayer(scale) {
+      const image = document.createElement('canvas');
+      image.width = width * scale;
+      image.height = height * scale;
+      const layerContext = image.getContext('2d');
+      layerContext.setTransform(scale, 0, 0, scale, 0, -cropTop * scale);
+      const shapes = Object.fromEntries(flow.map((name) => [name, prepareSection(name)]));
+      const orderedShapes = Object.values(shapes);
+      orderedShapes.forEach((shape, index) => {
+        const previous = orderedShapes[(index + orderedShapes.length - 1) % orderedShapes.length];
+        shape.cutout = arrowCutout(previous.head);
+      });
+      const receivers = [];
+      for (const name of flow) {
+        const shape = shapes[name];
+        shadowOnLowerRibbons(layerContext, shape, receivers);
+        drawSection(layerContext, shape);
+        receivers.push(shape);
+      }
+      return image;
+    }
+
+    function sampleThinSection(name, index) {
+      const start = breaks[(index + flow.length - 1) % flow.length] + 13;
+      const end = breaks[index] < start ? breaks[index] + loopLength : breaks[index];
+      const length = end - start;
+      const pointAt = (t) => pointOnLoop(start + length * t);
+      const shaftEnd = (length - 16) / length;
+      const steps = Math.ceil(length * shaftEnd / 3);
+      const points = Array.from({ length: steps + 1 }, (_, i) => pointAt(shaftEnd * i / steps));
+      const base = points.at(-1);
+      const tip = pointAt(1);
+      const chord = Math.hypot(tip.x - base.x, tip.y - base.y);
+      const dx = (tip.x - base.x) / chord;
+      const dy = (tip.y - base.y) / chord;
+      const head = [[base.x - dy * 7.5, base.y + dx * 7.5], [tip.x, tip.y],
+        [base.x + dy * 7.5, base.y - dx * 7.5]];
+      const colorAt = (t, mix) => {
+        const rgb = interpolate(segmentColors, t).map((value) => Math.round(value * (1 - mix) + 255 * mix));
+        return `rgb(${rgb.join(' ')})`;
+      };
+      return { points, head, shaftEnd, colorAt, glints: ribbon[name].glints.map((t) => ({ ...pointAt(t), t })) };
+    }
+
+    function strokeThinSections(target, sections, lineWidth, highlight) {
+      target.lineWidth = lineWidth;
+      target.lineCap = 'round';
+      target.lineJoin = 'round';
+      for (const { points, head, shaftEnd, colorAt } of sections) {
+        const last = points.length - 1;
+        for (let i = 0; i < last; i += 8) {
+          const end = Math.min(i + 8, last);
+          const from = points[i];
+          const to = points[end];
+          const gradient = target.createLinearGradient(from.x, from.y, to.x, to.y);
+          gradient.addColorStop(0, colorAt(shaftEnd * i / last, highlight));
+          gradient.addColorStop(1, colorAt(shaftEnd * end / last, highlight));
+          target.strokeStyle = gradient;
+          target.beginPath();
+          target.moveTo(from.x, from.y);
+          for (const point of points.slice(i + 1, end + 1)) target.lineTo(point.x, point.y);
+          target.stroke();
+        }
+        const base = points.at(-1);
+        const arrow = target.createLinearGradient(base.x, base.y, ...head[1]);
+        arrow.addColorStop(0, colorAt(shaftEnd, highlight));
+        arrow.addColorStop(1, colorAt(1, highlight));
+        target.fillStyle = arrow;
+        target.fill(polygon(head));
+      }
+    }
+
+    function createThinLayer(scale) {
+      const image = document.createElement('canvas');
+      image.width = width * scale;
+      image.height = height * scale;
+      const halo = document.createElement('canvas');
+      halo.width = image.width;
+      halo.height = image.height;
+      const sections = flow.map(sampleThinSection);
+      const dark = document.documentElement.dataset.msTheme === 'chase';
+      const haloStrength = 0.5;
+      const haloContext = halo.getContext('2d');
+      haloContext.setTransform(scale, 0, 0, scale, 0, -cropTop * scale);
+      strokeThinSections(haloContext, sections, 7, 0);
+
+      const layerContext = image.getContext('2d');
+      layerContext.filter = `blur(${8 * scale}px)`;
+      layerContext.globalAlpha = (dark ? 0.64 : 0.34) * haloStrength;
+      layerContext.drawImage(halo, 0, 0);
+      layerContext.filter = `blur(${2.5 * scale}px)`;
+      layerContext.globalAlpha = (dark ? 0.72 : 0.48) * haloStrength;
+      layerContext.drawImage(halo, 0, 0);
+      layerContext.filter = 'none';
+      layerContext.globalAlpha = 1;
+      layerContext.setTransform(scale, 0, 0, scale, 0, -cropTop * scale);
+      strokeThinSections(layerContext, sections, thinLineWidth, dark ? 0.26 : 0);
+
+      for (const { glints, colorAt } of sections) {
+        for (const { x, y, t } of glints) {
+          const radius = 8;
+          const glow = layerContext.createRadialGradient(x, y, 0, x, y, radius);
+          glow.addColorStop(0, colorAt(t, 0.5));
+          glow.addColorStop(1, 'transparent');
+          layerContext.fillStyle = glow;
+          layerContext.globalAlpha = haloStrength;
+          layerContext.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
+          layerContext.globalAlpha = 1;
+          layerContext.fillStyle = dark ? '#faf6ff' : colorAt(t, 0);
+          layerContext.beginPath();
+          layerContext.arc(x, y, 1.9, 0, turn);
+          layerContext.fill();
+        }
+      }
+      return image;
+    }
+
+    function sampleGuide(name) {
+      const { body } = surfaces[name];
+      const [first, last] = ribbon[name].guide.map((point) => nearestCenterlineIndex(body, layoutPoint(point)));
+      return body.slice(Math.min(first, last), Math.max(first, last) + 1)
+        .map(({ left: [x, y], dx, dy }) => [x + dy * guideGap, y - dx * guideGap]);
+    }
+
+    const guideSamples = Object.fromEntries(flow.map((name) => [name, sampleGuide(name)]));
+
+    function closestGuideIndex(guide, [nodeX, nodeY]) {
+      const offset = ([x, y]) => (x - nodeX) ** 2 + (y - nodeY) ** 2;
+      return guide.reduce((closest, next, i) => offset(next) < offset(guide[closest]) ? i : closest, 0);
+    }
+
+    function drawGuides() {
+      const dark = document.documentElement.dataset.msTheme === 'chase';
+      context.save();
+      context.lineWidth = 2.25;
+      context.lineCap = 'round';
+      context.fillStyle = getComputedStyle(document.body).backgroundColor;
+      for (const group of document.querySelectorAll('[data-guide]')) {
+        const guide = guideSamples[group.dataset.guide];
+        const annotations = [...group.querySelectorAll('[data-node]')];
+        const nodes = annotations.map((point) => point.dataset.node.split(',').map(Number));
+        const stops = nodes.map((node) => closestGuideIndex(guide, node));
+        if (!stops.length) continue;
+        const [start, ...points] = guide.slice(Math.min(...stops), Math.max(...stops) + 1);
+        context.strokeStyle = dark ? '#657180' : '#8b97a4';
+        context.globalAlpha = 0.5;
+        context.beginPath();
+        context.moveTo(...start);
+        for (const point of points) context.lineTo(...point);
+        context.stroke();
+        context.strokeStyle = dark ? '#abb9c6' : '#687788';
+        nodes.forEach(([x, y], order) => {
+          const element = annotations[order];
+          annotationHits.push({ element, x, y });
+          context.beginPath();
+          context.arc(x, y, 4.75, 0, turn);
+          context.globalAlpha = 1;
+          context.fill();
+          context.globalAlpha = element === highlightedAnnotation ? 1 : 0.5;
+          context.stroke();
+        });
+      }
+      context.restore();
+    }
+
+    function createGrainTile(strength) {
+      const tile = document.createElement('canvas');
+      tile.width = tile.height = 384;
+      const tileContext = tile.getContext('2d');
+      const pixels = tileContext.createImageData(tile.width, tile.height);
+      let seed = 0x43D2143B;
+      const sample = () => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 0x100000000;
+      };
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        const grain = sample() - sample();
+        const shade = grain > 0 ? 255 : 0;
+        pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = shade;
+        pixels.data[i + 3] = Math.round(Math.abs(grain) * strength);
+      }
+      tileContext.putImageData(pixels, 0, 0);
+      return tile;
+    }
+
+    function createGrainedRibbonLayer(ribbonLayer, scale) {
+      const image = document.createElement('canvas');
+      image.width = ribbonLayer.width;
+      image.height = ribbonLayer.height;
+      const layerContext = image.getContext('2d');
+      layerContext.drawImage(ribbonLayer, 0, 0);
+      const pattern = layerContext.createPattern(createGrainTile(50), 'repeat');
+      pattern.setTransform(new DOMMatrix().scale(scale));
+      layerContext.globalCompositeOperation = 'source-atop';
+      layerContext.fillStyle = pattern;
+      layerContext.fillRect(0, 0, image.width, image.height);
+      return image;
+    }
+
+    const grainToggle = document.querySelector('#grain-toggle');
+    const curvatureToggle = document.querySelector('#curvature-toggle');
+    const curvatureOverlay = document.querySelector('#curvature-overlay');
+    const viewTabs = [...document.querySelectorAll('[data-diagram-view]')];
+    const gridInterval = 100;
+    let diagramView = 'ribbon';
+    let ribbonLayer;
+    let grainedRibbonLayer;
+    let thinLayer;
+    let backgroundGrain;
+    let curvatureMarkers;
+    let markerLayoutWidth;
+
+    function updateEditorMetrics() {
+      const thin = diagramView === 'line';
+      const lineWidth = thin ? thinLineWidth : ribbonWidth;
+      const gap = guideGap + (ribbonWidth - lineWidth) / 2;
+      document.querySelector('#editor-guide-gap').textContent = `${Math.round(gap * 10) / 10} px`;
+    }
+
+    function selectDiagramView(tab) {
+      const view = tab.dataset.diagramView;
+      if (diagramView === view) return;
+      diagramView = view;
+      for (const option of viewTabs) {
+        const selected = option === tab;
+        option.setAttribute('aria-selected', String(selected));
+        option.tabIndex = selected ? 0 : -1;
+      }
+      viewport.setAttribute('aria-labelledby', tab.id);
+      updateEditorMetrics();
+      render();
+    }
+
+    function setGrain(enabled) {
+      grainToggle.setAttribute('aria-checked', String(enabled));
+      if (enabled) {
+        backgroundGrain ??= `url(${createGrainTile(18).toDataURL()})`;
+        document.body.style.setProperty('--background-grain', backgroundGrain);
+      } else {
+        document.body.style.removeProperty('--background-grain');
+      }
+      render();
+    }
+
+    function arcLength(samples) {
+      return samples.slice(1).reduce((length, sample, index) =>
+        length + Math.hypot(sample.x - samples[index].x, sample.y - samples[index].y), 0);
+    }
+
+    function createCurvatureMarkers() {
+      const [diagnosis, collection, closure] = arcs;
+      const near = (arc, point) => nearestCenterlineIndex(arc, referencePoint(point));
+      const peak = (arc) => arc.reduce((best, frame) =>
+        Math.abs(frame.curvature) > Math.abs(best.curvature) ? frame : best);
+      const diagnosisEntry = near(diagnosis, [301, 211]);
+      const collectionExit = near(collection, [305, 255]);
+      const collectionEntry = near(collection, [172, 214]);
+      const diagnosisTransition = arcLength(collection.slice(collectionExit)) + arcLength(diagnosis.slice(0, diagnosisEntry + 1));
+      const collectionTransition = arcLength(collection.slice(0, collectionEntry + 1));
+      const definitions = [
+        ['P01', '诊断环参考点', diagnosis[near(diagnosis, [50, 124])], [90, 3], 320, true],
+        ['P02', '诊断环最急弯点', peak(diagnosis), [74, -22]],
+        ['P03', '诊断环入弧参考点', diagnosis[diagnosisEntry], [-101, -52], diagnosisTransition],
+        ['P04', '采集环与诊断环衔接点', diagnosis[0], [-185, 29], diagnosisTransition],
+        ['P05', '采集环出弧参考点', collection[collectionExit], [-62, 57], diagnosisTransition],
+        ['P06', '采集环最急弯点', peak(collection), [-75, 58]],
+        ['P07', '采集环入弧参考点', collection[collectionEntry], [80, -57], collectionTransition],
+        ['P09', '闭环与采集环衔接点', collection[0], [-18, 71], collectionTransition],
+        ['P10', '闭环最急弯点', peak(closure), [-105, -12], 200, true],
+        ['P12', '诊断环出弧参考点', diagnosis[near(diagnosis, [98, 215])], [93, -50], 320, true],
+      ];
+      return definitions.map(([id, description, frame, [offsetX, offsetY], length, isTarget]) => {
+        const { x, y, dx, dy, curvature } = frame;
+        const label = document.createElement('span');
+        label.className = 'curvature-label';
+        label.dataset.marker = id;
+        const coordinates = `(${Math.round(x - coordinateOrigin.x)}, ${Math.round(y - coordinateOrigin.y)})`;
+        const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+        const lengthText = length === undefined ? '—' : `${Math.round(length)} px`;
+        const lengthLabel = isTarget ? '目标过渡长度' : '过渡长度';
+        const title = document.createElement('strong');
+        title.textContent = id;
+        label.append(title);
+        for (const [index, text] of [`曲率：${(curvature * 1000).toFixed(1)}`, `坐标：${coordinates}`,
+          `角度：${Math.round(angle)}°`, `${lengthLabel}：${lengthText}`].entries()) {
+          const line = document.createElement('span');
+          if (index >= 2) line.className = 'curvature-details';
+          line.textContent = text;
+          label.append(line);
+        }
+        const lengthTitle = isTarget ? `${lengthLabel} ${lengthText}` : lengthText;
+        label.title = `${id} ${description} · ${coordinates} px · κ ${(curvature * 1000).toFixed(2)} × 10⁻³ px⁻¹ · θ ${angle.toFixed(1)}° · ${lengthTitle}`;
+        const leader = document.createElement('span');
+        leader.className = 'curvature-leader';
+        leader.setAttribute('aria-hidden', 'true');
+        curvatureOverlay.append(leader, label);
+        return { x, y, offsetX, offsetY, label, leader, dx, dy };
+      });
+    }
+    function layoutCurvatureMarkers() {
+      const frame = curvatureOverlay.getBoundingClientRect();
+      if (frame.width === markerLayoutWidth) return;
+      markerLayoutWidth = frame.width;
+      const scale = frame.width / width;
+      const view = viewport.getBoundingClientRect();
+      const useMargin = frame.width < viewport.clientWidth;
+      const minX = useMargin ? view.left - frame.left : 0;
+      const maxX = useMargin ? minX + viewport.clientWidth : frame.width;
+      const minY = useMargin ? view.top - frame.top : 0;
+      const maxY = useMargin ? minY + viewport.clientHeight : frame.height;
+      const axisX = coordinateOrigin.x * scale;
+      const axisY = (coordinateOrigin.y - cropTop) * scale;
+      const legend = curvatureOverlay.querySelector('.curvature-legend').getBoundingClientRect();
+      const occupied = [{ left: legend.left - frame.left, right: legend.right - frame.left,
+        top: legend.top - frame.top, bottom: legend.bottom - frame.top },
+      { left: axisX - 22, right: frame.width - 8, top: axisY - 20, bottom: axisY + 3 },
+      { left: axisX - 25, right: axisX + 4, top: axisY, bottom: frame.height - 10 }];
+      for (const { x, y } of curvatureMarkers) {
+        const px = x * scale;
+        const py = (y - cropTop) * scale;
+        occupied.push({ left: px - 7, right: px + 7, top: py - 7, bottom: py + 7 });
+      }
+
+      const boxes = curvatureMarkers.map((marker) => {
+        const { width, height } = marker.label.getBoundingClientRect();
+        return { marker, halfWidth: width / 2 + 4, halfHeight: height / 2 + 4 };
+      }).sort((first, second) => second.halfWidth - first.halfWidth);
+      for (const { marker, halfWidth, halfHeight } of boxes) {
+        const { label, leader, x, y, offsetX, offsetY } = marker;
+        const pointX = x * scale;
+        const pointY = (y - cropTop) * scale;
+        const offsetScale = Math.max(scale, 0.72);
+        const preferredX = pointX + offsetX * offsetScale;
+        const preferredY = pointY + offsetY * offsetScale;
+        const left = minX + halfWidth + 4;
+        const top = minY + halfHeight + 4;
+        const right = maxX - halfWidth - 4;
+        const bottom = maxY - halfHeight - 4;
+        const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+        const candidatesX = [left, right, clamp(preferredX, left, right),
+          ...occupied.flatMap((rect) => [rect.left - halfWidth, rect.right + halfWidth]).filter((x) => x >= left && x <= right)];
+        const candidatesY = [top, bottom, clamp(preferredY, top, bottom),
+          ...occupied.flatMap((rect) => [rect.top - halfHeight, rect.bottom + halfHeight]).filter((y) => y >= top && y <= bottom)];
+        let best;
+        for (const cx of candidatesX) {
+          for (const cy of candidatesY) {
+            const rect = { left: cx - halfWidth, right: cx + halfWidth, top: cy - halfHeight, bottom: cy + halfHeight };
+            const overlap = occupied.reduce((area, other) => area
+              + Math.max(0, Math.min(rect.right, other.right) - Math.max(rect.left, other.left))
+              * Math.max(0, Math.min(rect.bottom, other.bottom) - Math.max(rect.top, other.top)), 0);
+            const distance = (cx - preferredX) ** 2 + (cy - preferredY) ** 2;
+            if (!best || overlap < best.overlap - 0.01 || (Math.abs(overlap - best.overlap) < 0.01 && distance < best.distance)) {
+              best = { cx, cy, rect, overlap, distance };
+            }
+          }
+        }
+        occupied.push(best.rect);
+        label.style.setProperty('--x', best.cx / scale);
+        label.style.setProperty('--y', cropTop + best.cy / scale);
+        leader.style.left = `${pointX}px`;
+        leader.style.top = `${pointY}px`;
+        leader.style.width = `${Math.hypot(best.cx - pointX, best.cy - pointY)}px`;
+        leader.style.transform = `rotate(${Math.atan2(best.cy - pointY, best.cx - pointX)}rad)`;
+      }
+    }
+
+    function drawCoordinateAxes(style) {
+      const { x, y } = coordinateOrigin;
+      const right = width - 28;
+      const bottom = cropTop + height - 30;
+      const columns = [];
+      const rows = [];
+      for (let mark = x + gridInterval; mark < right - 12; mark += gridInterval) columns.push(mark);
+      for (let mark = y + gridInterval; mark < bottom - 12; mark += gridInterval) rows.push(mark);
+
+      context.save();
+      context.strokeStyle = style.getPropertyValue('--curvature-line');
+      context.fillStyle = style.getPropertyValue('--curvature-ink');
+      context.lineWidth = 1;
+      context.globalAlpha = 0.16;
+      context.setLineDash([3, 7]);
+      context.beginPath();
+      for (const mark of columns) {
+        context.moveTo(mark, y);
+        context.lineTo(mark, bottom);
+      }
+      for (const mark of rows) {
+        context.moveTo(x, mark);
+        context.lineTo(right, mark);
+      }
+      context.stroke();
+
+      context.setLineDash([]);
+      context.globalAlpha = 0.66;
+      context.lineWidth = 1.4;
+      context.beginPath();
+      context.moveTo(right, y);
+      context.lineTo(x, y);
+      context.lineTo(x, bottom);
+      context.moveTo(right - 7, y - 4);
+      context.lineTo(right, y);
+      context.lineTo(right - 7, y + 4);
+      context.moveTo(x - 4, bottom - 7);
+      context.lineTo(x, bottom);
+      context.lineTo(x + 4, bottom - 7);
+      for (const mark of columns) {
+        context.moveTo(mark, y - 5);
+        context.lineTo(mark, y);
+      }
+      for (const mark of rows) {
+        context.moveTo(x - 5, mark);
+        context.lineTo(x, mark);
+      }
+      context.stroke();
+
+      context.font = `500 16px ${diagramStyle.getPropertyValue('--font-sans').trim()}`;
+      context.textAlign = 'center';
+      context.textBaseline = 'bottom';
+      context.fillText('(0, 0)', x, y - 8);
+      for (const mark of columns) context.fillText(mark - x, mark, y - 8);
+      context.textBaseline = 'middle';
+      context.fillText('x', right + 12, y);
+      context.fillText('y', x, bottom + 12);
+      context.textAlign = 'right';
+      for (const mark of rows) context.fillText(mark - y, x - 9, mark);
+      context.restore();
+    }
+
+    function drawCurvatureGuides() {
+      curvatureMarkers ??= createCurvatureMarkers();
+      layoutCurvatureMarkers();
+      const style = getComputedStyle(curvatureOverlay);
+      drawCoordinateAxes(style);
+      context.save();
+      context.strokeStyle = style.getPropertyValue('--curvature-line');
+      context.fillStyle = style.getPropertyValue('--curvature-surface');
+      context.lineWidth = 1.6;
+      context.globalAlpha = 0.68;
+      context.setLineDash([7, 6]);
+      context.beginPath();
+      context.moveTo(loop[0].x, loop[0].y);
+      for (const point of loop.slice(1)) context.lineTo(point.x, point.y);
+      context.stroke();
+      context.setLineDash([]);
+
+      context.globalAlpha = 1;
+      context.strokeStyle = style.getPropertyValue('--curvature-tangent');
+      context.lineWidth = 1.8;
+      for (const { x, y, dx, dy } of curvatureMarkers) {
+        const tipX = x + dx * 19;
+        const tipY = y + dy * 19;
+        context.beginPath();
+        context.moveTo(x - dx * 13, y - dy * 13);
+        context.lineTo(tipX, tipY);
+        context.moveTo(tipX - dx * 5 - dy * 3.5, tipY - dy * 5 + dx * 3.5);
+        context.lineTo(tipX, tipY);
+        context.lineTo(tipX - dx * 5 + dy * 3.5, tipY - dy * 5 - dx * 3.5);
+        context.stroke();
+      }
+
+      context.strokeStyle = style.getPropertyValue('--curvature-line');
+      context.lineWidth = 2.4;
+      for (const { x, y } of curvatureMarkers) {
+        context.beginPath();
+        context.arc(x, y, 5.5, 0, turn);
+        context.fill();
+        context.stroke();
+      }
+      context.restore();
+    }
+
+    function render() {
+      const scale = 2;
+      if (canvas.width !== width * scale || canvas.height !== height * scale) {
+        canvas.width = width * scale;
+        canvas.height = height * scale;
+      }
+      context.setTransform(scale, 0, 0, scale, 0, -cropTop * scale);
+      context.clearRect(0, cropTop, width, height);
+      annotationHits.length = 0;
+      if (!compact.matches) drawGuides();
+      let layer;
+      if (diagramView === 'line') {
+        thinLayer ??= createThinLayer(scale);
+        layer = thinLayer;
+      } else {
+        ribbonLayer ??= createRibbonLayer(scale);
+        const grainEnabled = grainToggle.getAttribute('aria-checked') === 'true';
+        if (grainEnabled) grainedRibbonLayer ??= createGrainedRibbonLayer(ribbonLayer, scale);
+        layer = grainEnabled ? grainedRibbonLayer : ribbonLayer;
+      }
+      context.drawImage(layer, 0, cropTop, width, height);
+      for (const label of document.querySelectorAll('[data-ribbon]')) {
+        drawRegionLabel(label);
+      }
+      curvatureOverlay.hidden = compact.matches || curvatureToggle.getAttribute('aria-checked') !== 'true';
+      if (!curvatureOverlay.hidden) drawCurvatureGuides();
+      diagram.classList.add('has-ribbon-text');
+    }
+
+    function highlightAnnotation(element) {
+      if (element === highlightedAnnotation) return;
+      highlightedAnnotation?.classList.remove('is-highlighted');
+      highlightedAnnotation = element;
+      highlightedAnnotation?.classList.add('is-highlighted');
+      render();
+    }
+
+    function hitAnnotation(event) {
+      const label = event.target.closest('.point');
+      if (label) return label;
+      const frame = canvas.getBoundingClientRect();
+      const x = (event.clientX - frame.left) * width / frame.width;
+      const y = cropTop + (event.clientY - frame.top) * height / frame.height;
+      return annotationHits.find((hit) => Math.hypot(x - hit.x, y - hit.y) <= 10)?.element ?? null;
+    }
+
+    const zoomControls = document.querySelector('.diagram-zoom');
+    const zoomOut = zoomControls.querySelector('[data-zoom="out"]');
+    const zoomIn = zoomControls.querySelector('[data-zoom="in"]');
+    const zoomReset = zoomControls.querySelector('[data-zoom="reset"]');
+    const minZoom = 0.5;
+    const maxZoom = 2;
+    const zoomStep = 0.25;
+    const defaultZoom = Number(getComputedStyle(viewport).getPropertyValue('--diagram-zoom'));
+    let zoom = defaultZoom;
+
+    function fitDiagram(inlineSize, blockSize) {
+      const pageStyle = getComputedStyle(page);
+      const pageGutter = parseFloat(pageStyle.paddingLeft) + parseFloat(pageStyle.paddingRight);
+      const referenceWidth = Math.min(document.documentElement.clientWidth, 1536) - pageGutter;
+      const referenceHeightLimit = Math.max(900, (window.innerHeight - 94) * width / height);
+      const availableWidth = Math.min(inlineSize, blockSize * width / height);
+      const fitWidth = Math.min(referenceWidth, referenceHeightLimit, availableWidth / defaultZoom);
+      viewport.style.setProperty('--diagram-fit-width', `${fitWidth}px`);
+      const zoomWidth = fitWidth * zoom;
+      viewport.classList.toggle('is-scrollable', !compact.matches &&
+        (zoomWidth > inlineSize + 0.5 || zoomWidth * height / width > blockSize + 0.5));
+    }
+
+    new ResizeObserver(([entry]) => {
+      page.style.setProperty('--site-header-height', `${entry.borderBoxSize[0].blockSize}px`);
+    }).observe(siteHeader, { box: 'border-box' });
+
+    new ResizeObserver(([entry]) => {
+      const { inlineSize, blockSize } = entry.borderBoxSize[0];
+      fitDiagram(inlineSize, blockSize);
+      if (context && !curvatureOverlay.hidden) render();
+    }).observe(viewport, { box: 'border-box' });
+
+    function setZoom(value, anchorX = viewport.clientWidth / 2, anchorY = viewport.clientHeight / 2) {
+      const next = Math.max(minZoom, Math.min(maxZoom, value));
+      if (next === zoom) return;
+
+      const frame = viewport.getBoundingClientRect();
+      const before = diagram.getBoundingClientRect();
+      const x = frame.left + anchorX;
+      const y = frame.top + anchorY;
+      const fractionX = (x - before.left) / before.width;
+      const fractionY = (y - before.top) / before.height;
+      zoom = next;
+      viewport.style.setProperty('--diagram-zoom', next);
+      fitDiagram(frame.width, frame.height);
+      const after = diagram.getBoundingClientRect();
+      viewport.scrollLeft += after.left + fractionX * after.width - x;
+      viewport.scrollTop += after.top + fractionY * after.height - y;
+
+      const percentage = `${Math.round(zoom * 100)}%`;
+      zoomReset.textContent = percentage;
+      zoomReset.setAttribute('aria-label', `当前 ${percentage}，恢复默认缩放`);
+      zoomOut.disabled = zoom === minZoom;
+      zoomIn.disabled = zoom === maxZoom;
+      if (context && !curvatureOverlay.hidden) render();
+    }
+
+    zoomOut.addEventListener('click', () => setZoom(zoom - zoomStep));
+    zoomIn.addEventListener('click', () => setZoom(zoom + zoomStep));
+    zoomReset.addEventListener('click', () => setZoom(defaultZoom));
+    viewport.addEventListener('wheel', (event) => {
+      if ((!event.ctrlKey && !event.metaKey) || compact.matches || event.deltaY === 0) return;
+      event.preventDefault();
+      const frame = viewport.getBoundingClientRect();
+      setZoom(zoom - Math.sign(event.deltaY) * zoomStep, event.clientX - frame.left, event.clientY - frame.top);
+    }, { passive: false });
+
+    function readAnnotationGroup(list) {
+      const name = list.dataset.guide;
+      const guide = guideSamples[name];
+      const heading = diagram.querySelector(`[data-ribbon="${name}"]`);
+      let distance = 0;
+      const distances = guide.map(([x, y], index) => {
+        if (index) distance += Math.hypot(x - guide[index - 1][0], y - guide[index - 1][1]);
+        return distance;
+      });
+      const original = [...list.children].map((element) => {
+        const node = element.dataset.node.split(',').map(Number);
+        const index = closestGuideIndex(guide, node);
+        return { text: element.textContent, node, align: element.dataset.align, index,
+          x: Number(element.style.getPropertyValue('--x')), y: Number(element.style.getPropertyValue('--y')) };
+      });
+      return { name, list, guide, distances, heading, title: heading.textContent,
+        original, nodes: original.map(({ text }) => text) };
+    }
+
+    function annotationPositions({ original, nodes, guide, distances }) {
+      const start = distances[original[0].index];
+      const end = distances[original.at(-1).index];
+      return nodes.map((_, index) => {
+        const t = nodes.length === 1 ? 0.5 : index / (nodes.length - 1);
+        const distance = start + (end - start) * t;
+        const next = distances.findIndex((value) => value >= distance);
+        const last = next < 0 ? guide.length - 1 : next;
+        const first = Math.max(0, last - 1);
+        const span = distances[last] - distances[first];
+        const fraction = span > 0 ? (distance - distances[first]) / span : 0;
+        const node = lerpPoint(guide[first], guide[last], fraction);
+        const baseline = t * (original.length - 1);
+        const from = original[Math.floor(baseline)];
+        const to = original[Math.ceil(baseline)];
+        const blend = baseline % 1;
+        const align = original[Math.round(baseline)].align;
+        const offset = (axis, coord) => {
+          const first = from[axis] - guide[from.index][coord];
+          const last = to[axis] - guide[to.index][coord];
+          return first + (last - first) * blend;
+        };
+        return { node, align, x: node[0] + offset('x', 0), y: node[1] + offset('y', 1) };
+      });
+    }
+
+    function updateAnnotationPoints(group) {
+      const positions = annotationPositions(group);
+      const points = group.nodes.map((text, index) => {
+        const { node, align, x, y } = positions[index];
+        const element = document.createElement('li');
+        element.className = 'point';
+        element.classList.toggle('is-edited', group.nodes.length !== group.original.length || text !== group.original[index]?.text);
+        if (align) element.dataset.align = align;
+        element.dataset.node = node.join(',');
+        element.style.setProperty('--x', x);
+        element.style.setProperty('--y', y);
+        element.textContent = text;
+        return element;
+      });
+      group.list.replaceChildren(...points);
+    }
+
+    function nodeListChanged(group) {
+      return group.nodes.length !== group.original.length || group.nodes.some((text, index) => text !== group.original[index].text);
+    }
+
+    function changeDescription(pageFields, groups) {
+      const lines = ['# 性能分析架构图变更', '', '源文件 `性能分析体验设计支撑架构.html`'];
+      const quoted = JSON.stringify;
+      const changes = pageFields.filter(({ input, original }) => input.value !== original);
+      if (changes.length) {
+        lines.push('', '## 页面标题', '');
+        for (const { input, original, label } of changes) lines.push(`- ${label}从 ${quoted(original)} 改为 ${quoted(input.value)}`);
+      }
+      for (const group of groups) {
+        const titleChanged = group.heading.textContent !== group.title;
+        const nodesChanged = nodeListChanged(group);
+        if (!titleChanged && !nodesChanged) continue;
+        lines.push('', `## ${group.title}（${group.name}）`, '');
+        if (titleChanged) lines.push(`- 分区名称从 ${quoted(group.title)} 改为 ${quoted(group.heading.textContent)}`);
+        if (nodesChanged) {
+          if (group.original.length !== group.nodes.length) {
+            lines.push(`- 灰线节点数量从 ${group.original.length} 调整为 ${group.nodes.length}`);
+          }
+          lines.push(`- 原节点文字（按顺序）${quoted(group.original.map(({ text }) => text))}`);
+          lines.push(`- 调整后节点文字（按顺序）${quoted(group.nodes)}`);
+        }
+      }
+      return lines.length > 3 ? `${lines.join('\n')}\n` : '';
+    }
+
+    function editorButton(text) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'msds-button';
+      button.textContent = text;
+      return button;
+    }
+
+    function mountEditor() {
+      const toggle = document.querySelector('#editor-toggle');
+      const panel = document.querySelector('#diagram-editor');
+      const close = document.querySelector('#editor-close');
+      const reset = document.querySelector('#editor-reset');
+      const copy = document.querySelector('#editor-copy');
+      const download = document.querySelector('#editor-download');
+      const status = document.querySelector('#editor-status');
+      const container = document.querySelector('#editor-groups');
+      document.querySelector('#editor-ribbon-width').textContent = `${ribbonWidth} px`;
+      document.querySelector('#editor-thin-width').textContent = `${thinLineWidth} px`;
+      updateEditorMetrics();
+      const groups = [...diagram.querySelectorAll('[data-guide]')].map(readAnnotationGroup);
+      groups.forEach(updateAnnotationPoints);
+      const pageFields = [...panel.querySelectorAll('[data-page-text]')].map((input) => {
+        const target = document.querySelector(input.dataset.pageText);
+        input.value = target.textContent;
+        return { input, target, original: input.value, originalNodes: [...target.childNodes], label: input.labels[0].textContent.trim() };
+      });
+      const defaultStatus = status.textContent;
+      const refreshGroups = [];
+      let frame = null;
+
+      function updateStatus(message = '') {
+        const dirty = Boolean(changeDescription(pageFields, groups));
+        reset.disabled = copy.disabled = download.disabled = !dirty;
+        status.textContent = message || (dirty ? '已更新当前预览。' : defaultStatus);
+      }
+
+      function refreshCanvas() {
+        if (!context || frame !== null) return;
+        frame = requestAnimationFrame(() => {
+          frame = null;
+          render();
+        });
+      }
+
+      function show(open) {
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        (open ? close : toggle).focus();
+      }
+
+      for (const { input, target, original, originalNodes } of pageFields) {
+        input.addEventListener('input', () => {
+          if (input.value === original) target.replaceChildren(...originalNodes);
+          else target.textContent = input.value;
+          updateStatus();
+        });
+      }
+
+      groups.forEach((group, groupIndex) => {
+        const details = document.createElement('details');
+        details.open = groupIndex === 0;
+        const summary = document.createElement('summary');
+        const name = document.createElement('span');
+        const count = document.createElement('span');
+        count.className = 'editor-count';
+        summary.append(count, name);
+
+        const fields = document.createElement('div');
+        fields.className = 'editor-fields';
+        const titleField = document.createElement('label');
+        titleField.className = 'editor-field';
+        const titleCaption = document.createElement('span');
+        titleCaption.textContent = '分区名称';
+        const titleInput = document.createElement('input');
+        titleInput.type = 'text';
+        titleField.append(titleCaption, titleInput);
+        const nodeList = document.createElement('div');
+        nodeList.className = 'editor-node-list';
+        nodeList.setAttribute('role', 'group');
+        nodeList.setAttribute('aria-label', `${group.title}灰线节点`);
+        const add = editorButton('添加节点');
+        fields.append(titleField, nodeList, add);
+        details.append(summary, fields);
+        container.append(details);
+
+        function writeRows() {
+          count.textContent = `${group.nodes.length} 个节点`;
+          nodeList.replaceChildren(...group.nodes.map((text, index) => {
+            const row = document.createElement('div');
+            row.className = 'editor-node';
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = text;
+            input.placeholder = '节点文字';
+            input.setAttribute('aria-label', `第 ${index + 1} 个节点文字`);
+            input.addEventListener('input', () => {
+              group.nodes[index] = input.value;
+              const point = group.list.children[index];
+              point.textContent = input.value;
+              point.classList.toggle('is-edited', group.nodes.length !== group.original.length || input.value !== group.original[index]?.text);
+              updateStatus();
+            });
+            const remove = editorButton('删除');
+            remove.setAttribute('aria-label', `删除第 ${index + 1} 个节点`);
+            remove.addEventListener('click', () => {
+              group.nodes.splice(index, 1);
+              updateNodes();
+              const remaining = nodeList.querySelectorAll('input');
+              (remaining[Math.min(index, remaining.length - 1)] ?? add).focus();
+            });
+            row.append(input, remove);
+            return row;
+          }));
+        }
+
+        function updateNodes() {
+          updateAnnotationPoints(group);
+          writeRows();
+          refreshCanvas();
+          updateStatus();
+        }
+
+        titleInput.value = name.textContent = group.title;
+        titleInput.addEventListener('input', () => {
+          group.heading.textContent = titleInput.value;
+          name.textContent = titleInput.value.trim() || group.title;
+          refreshCanvas();
+          updateStatus();
+        });
+        add.addEventListener('click', () => {
+          group.nodes.push('');
+          updateNodes();
+          nodeList.lastElementChild.querySelector('input').focus();
+        });
+        refreshGroups.push(() => {
+          group.heading.textContent = titleInput.value = name.textContent = group.title;
+          group.nodes = group.original.map(({ text }) => text);
+          updateAnnotationPoints(group);
+          writeRows();
+        });
+        writeRows();
+      });
+
+      toggle.addEventListener('click', () => show(panel.hidden));
+      close.addEventListener('click', () => show(false));
+      panel.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') show(false);
+      });
+      reset.addEventListener('click', () => {
+        for (const { input, target, original, originalNodes } of pageFields) {
+          input.value = original;
+          target.replaceChildren(...originalNodes);
+        }
+        refreshGroups.forEach((refresh) => refresh());
+        refreshCanvas();
+        updateStatus('已恢复原图。');
+        close.focus();
+      });
+      copy.addEventListener('click', async () => {
+        const description = changeDescription(pageFields, groups);
+        try {
+          await navigator.clipboard.writeText(description);
+          updateStatus('已复制变更说明。');
+        } catch {
+          const field = document.createElement('textarea');
+          field.value = description;
+          field.style.cssText = 'position:fixed;opacity:0';
+          panel.append(field);
+          field.select();
+          const copied = document.execCommand('copy');
+          field.remove();
+          copy.focus();
+          updateStatus(copied ? '已复制变更说明。' : '剪贴板不可用，可导出 Markdown。');
+        }
+      });
+      download.addEventListener('click', () => {
+        const file = new Blob([changeDescription(pageFields, groups)], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(file);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = '性能分析架构图-变更说明.md';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        updateStatus('已生成 Markdown 变更说明。');
+      });
+    }
+
+    mountEditor();
+    if (context) {
+      viewTabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => selectDiagramView(tab));
+        tab.addEventListener('keydown', (event) => {
+          const moves = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: viewTabs.length - 1 };
+          const next = moves[event.key];
+          if (next === undefined) return;
+          event.preventDefault();
+          const target = viewTabs[(next + viewTabs.length) % viewTabs.length];
+          selectDiagramView(target);
+          target.focus();
+        });
+      });
+      compact.addEventListener('change', render);
+      diagram.addEventListener('pointermove', (event) => highlightAnnotation(hitAnnotation(event)));
+      diagram.addEventListener('pointerleave', () => highlightAnnotation(null));
+      grainToggle.addEventListener('click', () => setGrain(grainToggle.getAttribute('aria-checked') !== 'true'));
+      curvatureToggle.addEventListener('click', () => {
+        curvatureToggle.setAttribute('aria-checked', String(curvatureToggle.getAttribute('aria-checked') !== 'true'));
+        render();
+      });
+      setGrain(true);
+      document.fonts.ready.then(render);
+    }
+  </script>
+</body>
+</html>
