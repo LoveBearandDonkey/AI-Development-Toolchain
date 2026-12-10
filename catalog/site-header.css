@@ -50,6 +50,26 @@
 }
 .cann-actions { display: flex; align-items: center; gap: 16px; margin-inline-start: auto; min-width: 0; }
 
+.cann-topbar a.cann-current-tab[aria-current="page"] {
+  --cann-tab-gradient: linear-gradient(90deg, var(--cann-tab-start), var(--cann-tab-end));
+  color: var(--cann-tab-start);
+}
+.cann-topbar a.cann-current-tab[aria-current="page"]::after { background: var(--cann-tab-gradient); }
+
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .cann-topbar a.cann-current-tab[aria-current="page"] {
+    background-image: var(--cann-tab-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+@media (forced-colors: active) {
+  .cann-topbar a.cann-current-tab[aria-current="page"] { color: LinkText; background-image: none; }
+  .cann-topbar a.cann-current-tab[aria-current="page"]::after { border-bottom: 2px solid LinkText; }
+}
+
 @media (max-width: 700px) {
   .cann-primary { min-height: 80px; padding: 20px 24px; gap: 12px; flex-wrap: wrap; }
   .cann-name { font-size: 16px; }

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="用仿真连接实测与理论，探索训练内存、推理性能和性能采集。">
+  <title>仿真专区 · AI 开发工具链</title>
+  <link rel="stylesheet" href="vendor/msds/themes/tokens.css">
+  <link rel="stylesheet" href="vendor/msds/themes/chase.css">
+  <link rel="stylesheet" href="vendor/msds/components/underline-tabs/styles.css">
+  <link rel="stylesheet" href="catalog/site-header.css">
+  <link rel="stylesheet" href="catalog/tool-card.css">
+  <link rel="stylesheet" href="simulation/exhibit.css">
+  <script defer src="simulation/exhibit.js"></script>
+</head>
+<body>
+  <header class="cann-topbar">
+    <div class="cann-primary">
+      <div class="cann-brand"><strong class="cann-name">AI 开发工具链</strong></div>
+      <nav class="msds-underline-tabs" aria-label="站点导航" data-ms-theme="chase">
+        <a class="msds-underline-tabs__tab" href="catalog.html">业务案例</a>
+        <a class="msds-underline-tabs__tab" href="msInsight/performance-analysis-architecture/性能分析体验设计支撑架构.html">性能专区</a>
+        <a class="msds-underline-tabs__tab cann-current-tab" href="仿真专区.html" aria-current="page">仿真专区</a>
+        <a class="msds-underline-tabs__tab" href="https://lovebearanddonkey.github.io/MS-Tools-DesignSystem/">设计系统</a>
+        <a class="msds-underline-tabs__tab" href="https://lovebearanddonkey.github.io/MS-Tools-DesignSystem/preview/symbol.html">symbol</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="exhibit">
+    <div class="intro">
+      <h1>仿真专区</h1>
+      <p>用实测校准模型，用推演指导下一次实测。</p>
+    </div>
+
+    <figure class="stage" aria-label="仿真工具围绕中间的环排列，粒子在真机实测与理论建模之间往返">
+      <canvas class="stage-canvas" aria-hidden="true"></canvas>
+      <div class="pole pole-measured">真机实测</div>
+      <div class="pole pole-theory">理论建模</div>
+      <div class="orbit-nodes" role="group" aria-label="选择仿真工具">
+        <button class="orbit-node memory is-front" type="button" aria-pressed="true">
+          <span class="orbit-label">训练内存 <small>仿真</small></span>
+        </button>
+        <button class="orbit-node inference" type="button" aria-pressed="false">
+          <span class="orbit-label">推理性能 <small>仿真</small></span>
+        </button>
+        <button class="orbit-node profiling" type="button" aria-pressed="false">
+          <span class="orbit-label">性能采集 <small>仿真</small></span>
+        </button>
+      </div>
+    </figure>
+
+    <section class="tools" aria-label="仿真工具">
+      <div class="tool-cards">
+        <article class="tool-card memory">
+          <p class="tool-name">FSDP Turbo</p>
+          <h2>训练内存</h2>
+          <p class="tool-description">模拟训练显存占用，比较重计算与 Swap 对峰值显存和步时的影响。</p>
+          <a href="FSDP%20Turbo/01-策略地图.html">体验训练内存仿真 <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="tool-card inference">
+          <p class="tool-name">msModeling</p>
+          <h2>推理性能</h2>
+          <p class="tool-description">用硬件画像模拟推理负载，比较并行策略对吞吐与时延的影响。</p>
+          <a href="msModeling/部署方案评估.html#flow=3">体验推理性能仿真 <span aria-hidden="true">↗</span></a>
+        </article>
+        <article class="tool-card profiling">
+          <p class="tool-name">MindStudio Profiler</p>
+          <h2>性能采集</h2>
+          <p class="tool-description">编排采集指令，预估采集配置对运行开销和数据体量的影响。</p>
+          <a href="msProf/性能采集实验台.html">体验采集指令沙箱 <span aria-hidden="true">↗</span></a>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
