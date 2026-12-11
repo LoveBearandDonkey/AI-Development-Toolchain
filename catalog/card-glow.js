@@ -1,9 +1,6 @@
 // Cursor-directed edge lighting, inspired by React Bits Border Glow.
 // https://reactbits.dev/components/border-glow
 (() => {
-  const grid = document.getElementById('grid');
-  if (!grid) return;
-
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const responseRange = 96;
   let activeCards = new Set();
@@ -22,7 +19,7 @@
     frame = 0;
     if (!point) return;
     const nearbyCards = new Set();
-    grid.querySelectorAll('.launch-card').forEach(card => {
+    document.querySelectorAll('[data-card-glow]:not([hidden])').forEach(card => {
       const bounds = card.getBoundingClientRect();
       if (!bounds.width || !bounds.height) return;
       const outsideX = Math.max(bounds.left - point.x, 0, point.x - bounds.right);

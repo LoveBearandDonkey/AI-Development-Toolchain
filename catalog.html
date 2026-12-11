@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AI 开发工具链 · 陈列馆</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ffffff'/%3E%3Cpath d='M17 40V24h8c4 0 7 3 7 8s-3 8-7 8h-8Zm20 0V24h10v4h-6v3h5v4h-5v5h-4Z' fill='%230f172a'/%3E%3Cpath d='M14 18h20l-5 7H14z' fill='%23e5484d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="catalog/card-effects.css">
 <link rel="stylesheet" href="catalog/catalog.css?v=20261128-black-face">
 <link rel="stylesheet" href="catalog/site-header.css">
 <link rel="stylesheet" href="vendor/msds/themes/tokens.css">
@@ -337,7 +338,7 @@ function renderCard(item) {
   const status = STATUS_META[item.status] || { label: item.status, cls: "" };
 
   return `
-    <${cardTag} class="card-demo launch-card" data-group="${item.group}" data-status="${item.status}"${cardAttrs}>
+    <${cardTag} class="card-demo launch-card" data-card-glow data-group="${item.group}" data-status="${item.status}"${cardAttrs}>
       ${hasPreview ? `<div class="card-preview">
         ${renderPreview(item)}
       </div>` : ""}

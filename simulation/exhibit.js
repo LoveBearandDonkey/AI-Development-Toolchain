@@ -32,8 +32,8 @@
   const tracksCanvas = document.createElement('canvas');
   const grain = createGrainTile();
 
-  let active = 0;
-  let rotation = 0;
+  let active = Math.max(0, nodes.findIndex(node => node.getAttribute('aria-pressed') === 'true'));
+  let rotation = active * TOOL_ANGLE;
   let turn = null;
   let nextTurnAt = PERIOD - TURN_TIME;
   let time = 0;
@@ -332,7 +332,7 @@
     else requestFrame();
   }
 
-  select(0);
+  select(active);
   stage.classList.add('is-ready');
   nodes.forEach((node, index) => node.addEventListener('click', () => choose(index)));
   motion.addEventListener('change', () => {

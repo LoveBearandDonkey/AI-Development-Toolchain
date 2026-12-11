@@ -9,9 +9,11 @@
   <link rel="stylesheet" href="vendor/msds/themes/chase.css">
   <link rel="stylesheet" href="vendor/msds/components/underline-tabs/styles.css">
   <link rel="stylesheet" href="catalog/site-header.css">
+  <link rel="stylesheet" href="catalog/card-effects.css">
   <link rel="stylesheet" href="catalog/tool-card.css">
   <link rel="stylesheet" href="simulation/exhibit.css">
   <script defer src="simulation/exhibit.js"></script>
+  <script defer src="catalog/card-glow.js"></script>
 </head>
 <body>
   <header class="cann-topbar">
@@ -38,10 +40,10 @@
       <div class="pole pole-measured">真机实测</div>
       <div class="pole pole-theory">理论建模</div>
       <div class="orbit-nodes" role="group" aria-label="选择仿真工具">
-        <button class="orbit-node memory is-front" type="button" aria-pressed="true">
+        <button class="orbit-node memory" type="button" aria-pressed="false">
           <span class="orbit-label">训练内存 <small>仿真</small></span>
         </button>
-        <button class="orbit-node inference" type="button" aria-pressed="false">
+        <button class="orbit-node inference is-front" type="button" aria-pressed="true">
           <span class="orbit-label">推理性能 <small>仿真</small></span>
         </button>
         <button class="orbit-node profiling" type="button" aria-pressed="false">
@@ -58,11 +60,18 @@
           <p class="tool-description">模拟训练显存占用，比较重计算与 Swap 对峰值显存和步时的影响。</p>
           <a href="FSDP%20Turbo/01-策略地图.html">体验训练内存仿真 <span aria-hidden="true">↗</span></a>
         </article>
-        <article class="tool-card inference">
-          <p class="tool-name">msModeling</p>
-          <h2>推理性能</h2>
-          <p class="tool-description">用硬件画像模拟推理负载，比较并行策略对吞吐与时延的影响。</p>
-          <a href="msModeling/部署方案评估.html#flow=3">体验推理性能仿真 <span aria-hidden="true">↗</span></a>
+        <article class="tool-card inference" data-card-glow>
+          <img class="tool-cover" src="assets/modeling.png" alt="">
+          <div>
+            <h2>推理性能</h2>
+            <div class="tool-body">
+              <div class="tool-details">
+                <p class="tool-description">用硬件画像比较并行策略的吞吐与时延。</p>
+                <span class="tag-chip">MS Modeling</span>
+              </div>
+              <a href="msModeling/部署方案评估.html#flow=3">体验推理性能仿真 <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
         </article>
         <article class="tool-card profiling">
           <p class="tool-name">MindStudio Profiler</p>

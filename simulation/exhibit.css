@@ -20,7 +20,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid #a1f9e6; outline-offs
 
 .exhibit {
   display: grid;
-  grid-template-columns: minmax(290px, 354px) minmax(0, 1fr);
+  grid-template-columns: clamp(290px, 29vw, 408px) minmax(0, 1fr);
   grid-template-rows: 1fr 1.16fr;
   grid-template-areas: "intro stage" "tools stage";
   column-gap: clamp(12px, 3vw, 44px);

@@ -1,0 +1,60 @@
+[data-card-glow] {
+  --glow-x: 50%;
+  --glow-y: 0%;
+  --glow-opacity: 0;
+  position: relative;
+  isolation: isolate;
+}
+
+[data-card-glow]::before,
+[data-card-glow]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(240px circle at var(--glow-x) var(--glow-y), #fff0ff, #c4a0ff 24%, #72cfff 48%, transparent 80%);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: var(--glow-opacity);
+  transition: opacity 220ms ease;
+}
+
+[data-card-glow]::before { z-index: 2; }
+[data-card-glow]::after { z-index: 0; filter: blur(9px); }
+[data-card-glow]:is(:focus-visible, :has(:focus-visible))::before { opacity: .9; }
+[data-card-glow]:is(:focus-visible, :has(:focus-visible))::after { opacity: .55; }
+
+.tag-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: #d4c4e9;
+  background: #27222e;
+  padding: 5px 9px;
+  font: 13px/1.5 var(--font-mono, "Cascadia Code", "SFMono-Regular", Consolas, "Liberation Mono", monospace);
+  letter-spacing: .01em;
+}
+
+.tag-chip::before,
+.tag-chip::after {
+  content: "";
+  position: absolute;
+  height: 50%;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  border-color: currentColor;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.tag-chip::before { top: 0; left: 0; border-width: 1px 0 0 1px; border-top-left-radius: inherit; }
+.tag-chip::after { right: 0; bottom: 0; border-width: 0 1px 1px 0; border-bottom-right-radius: inherit; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-card-glow]::before, [data-card-glow]::after { transition: none; }
+}

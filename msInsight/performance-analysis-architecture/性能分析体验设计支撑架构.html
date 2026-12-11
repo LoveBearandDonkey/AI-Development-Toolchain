@@ -8,7 +8,9 @@
   <link rel="stylesheet" href="../../vendor/msds/themes/tokens.css">
   <link rel="stylesheet" href="../../vendor/msds/themes/chase.css">
   <link rel="stylesheet" href="../../vendor/msds/components/underline-tabs/styles.css">
+  <link rel="stylesheet" href="../../catalog/card-effects.css">
   <link rel="stylesheet" href="../../catalog/tool-card.css">
+  <script defer src="../../catalog/card-glow.js"></script>
   <style>
     /* MS Tools Design System 0.1.3 · ad8e5922 · theme tokens used by this page */
     @font-face {
@@ -134,7 +136,7 @@
       color: transparent;
     }
 
-    .performance-tools { max-width: 354px; margin-top: 24px; }
+    .performance-tools { max-width: 408px; margin-top: 24px; }
     #editor-toggle { position: fixed; right: 4px; bottom: 4px; z-index: 11; }
     #editor-toggle[aria-expanded="true"] { visibility: hidden; }
 
@@ -390,7 +392,8 @@
     }
     [data-ms-theme="chase"] .point { opacity: .75; }
 
-    .diagram .point:is(.is-highlighted, .is-previewed) { color: var(--annotation-highlight); opacity: 1; }
+    .diagram .point.is-previewed,
+    .diagram:not(:has(.is-previewed)) .point.is-highlighted { color: var(--annotation-highlight); opacity: 1; }
     .point-button {
       appearance: none;
       padding: 0;
@@ -516,17 +519,31 @@
     <section class="performance-intro" aria-labelledby="performance-title">
       <h1 class="performance-title" id="performance-title">性能调优<wbr>全链路体验</h1>
       <div class="performance-tools" id="performance-tools">
-        <article class="tool-card inference" data-catalog-card="performance-analysis">
-          <p class="tool-name">MS Insight</p>
-          <h2>性能分析2.0</h2>
-          <p class="tool-description">模型训/推性能分析，Agent辅助性能调优。</p>
-          <a href="https://lovebearanddonkey.github.io/InsightChat/app/pages/chat.html">体验性能分析2.0 <span aria-hidden="true">↗</span></a>
+        <article class="tool-card inference" data-catalog-card="performance-analysis" data-card-glow>
+          <img class="tool-cover" src="../../assets/insight.png" alt="">
+          <div>
+            <h2>性能分析2.0</h2>
+            <div class="tool-body">
+              <div class="tool-details">
+                <p class="tool-description">模型训推性能分析，Agent 辅助调优。</p>
+                <span class="tag-chip">MS Insight</span>
+              </div>
+              <a href="https://lovebearanddonkey.github.io/InsightChat/app/pages/chat.html">体验性能分析2.0 <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
         </article>
-        <article class="tool-card inference" data-catalog-card="collection-sandbox" hidden>
-          <p class="tool-name">MS Profiler</p>
-          <h2>采集指令沙箱</h2>
-          <p class="tool-description">表单式、命令式采集指令编排与效果预估。</p>
-          <a href="../../msProf/性能采集实验台.html">体验采集指令沙箱 <span aria-hidden="true">↗</span></a>
+        <article class="tool-card inference" data-catalog-card="collection-sandbox" data-card-glow hidden>
+          <img class="tool-cover" src="../../assets/prof.png" alt="">
+          <div>
+            <h2>采集指令沙箱</h2>
+            <div class="tool-body">
+              <div class="tool-details">
+                <p class="tool-description">用表单或命令编排采集，预估运行开销。</p>
+                <span class="tag-chip">MS Profiler</span>
+              </div>
+              <a href="../../msProf/性能采集实验台.html">体验采集指令沙箱 <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
         </article>
       </div>
     </section>
@@ -1097,6 +1114,7 @@
     function drawGuides() {
       const dark = document.documentElement.dataset.msTheme === 'chase';
       const highlightColor = diagramStyle.getPropertyValue('--annotation-highlight');
+      const litAnnotation = previewedAnnotation?.isConnected ? previewedAnnotation : highlightedAnnotation;
       context.save();
       context.lineWidth = 2.25;
       context.lineCap = 'round';
@@ -1107,7 +1125,7 @@
         const nodes = annotations.map((point) => point.dataset.node.split(',').map(Number));
         const stops = nodes.map((node, order) => ({
           index: closestGuideIndex(guide, node),
-          lit: annotations[order] === highlightedAnnotation || annotations[order] === previewedAnnotation,
+          lit: annotations[order] === litAnnotation,
         })).sort((first, second) => first.index - second.index);
         if (!stops.length) continue;
         context.strokeStyle = dark ? '#657180' : '#8b97a4';
@@ -1121,7 +1139,6 @@
           if (start.index === end.index || (!start.lit && !end.lit)) continue;
           const gradient = context.createLinearGradient(...guide[start.index], ...guide[end.index]);
           gradient.addColorStop(0, start.lit ? highlightColor : 'transparent');
-          if (start.lit && end.lit) gradient.addColorStop(0.5, 'transparent');
           gradient.addColorStop(1, end.lit ? highlightColor : 'transparent');
           context.strokeStyle = gradient;
           strokeGuide(guide, start.index, end.index);
@@ -1129,19 +1146,19 @@
 
         context.strokeStyle = dark ? '#abb9c6' : '#687788';
         nodes.forEach(([x, y], order) => {
-          const active = annotations[order] === highlightedAnnotation;
-          const previewed = annotations[order] === previewedAnnotation;
+          const lit = annotations[order] === litAnnotation;
+          const active = lit && litAnnotation === highlightedAnnotation;
           context.beginPath();
           context.arc(x, y, active ? 6.5 : 4.75, 0, turn);
           context.globalAlpha = 1;
           context.save();
-          if (active || previewed) context.strokeStyle = highlightColor;
+          if (lit) context.strokeStyle = highlightColor;
           if (active) {
             context.fillStyle = context.shadowColor = context.strokeStyle;
             context.shadowBlur = 12;
           }
           context.fill();
-          context.globalAlpha = active || previewed ? 1 : 0.5;
+          context.globalAlpha = lit ? 1 : 0.5;
           context.stroke();
           context.restore();
         });
@@ -1487,19 +1504,32 @@
       if (element === highlightedAnnotation) return;
       if (highlightedAnnotation) {
         highlightedAnnotation.classList.remove('is-highlighted');
-        highlightedAnnotation.firstElementChild.setAttribute('aria-pressed', 'false');
+        highlightedAnnotation.querySelector('.point-button')?.setAttribute('aria-pressed', 'false');
       }
       highlightedAnnotation = element;
       if (element) {
         element.classList.add('is-highlighted');
-        element.firstElementChild.setAttribute('aria-pressed', 'true');
+        element.querySelector('.point-button')?.setAttribute('aria-pressed', 'true');
       }
-      const selectedCard = cards.get(element?.dataset.catalogCard ?? 'performance-analysis');
-      for (const card of cards.values()) card.hidden = card !== selectedCard;
+      const selectedCard = cards.get(element ? element.dataset.catalogCard : 'performance-analysis');
+      if (selectedCard) {
+        for (const card of cards.values()) card.hidden = card !== selectedCard;
+      }
       if (context) render();
     }
 
-    const availableAnnotations = () => [...diagram.querySelectorAll('.point[data-catalog-card]')];
+    function annotationsInFlowOrder() {
+      const first = flow.indexOf('diagnosis');
+      const sections = [...flow.slice(first), ...flow.slice(0, first)];
+      return sections.flatMap((name) => {
+        const guide = guideSamples[name];
+        const points = diagram.querySelectorAll(`[data-guide="${name}"] .point[data-node]`);
+        return Array.from(points, (point) => ({
+          point,
+          index: closestGuideIndex(guide, point.dataset.node.split(',').map(Number)),
+        })).sort((a, b) => a.index - b.index).map(({ point }) => point);
+      });
+    }
 
     function mountAnnotationCarousel() {
       const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1513,9 +1543,10 @@
         clearTimeout(timer);
         if (motion.matches || document.hidden) return;
         timer = setTimeout(() => {
+          if (motion.matches || document.hidden) return;
           if (!hoveredPoint?.isConnected && !keyboardPoint() &&
               !tools.matches(':hover, :focus-within')) {
-            const points = availableAnnotations();
+            const points = annotationsInFlowOrder();
             if (points.length) highlightAnnotation(points[(points.indexOf(highlightedAnnotation) + 1) % points.length]);
           }
           schedule();
@@ -1537,15 +1568,14 @@
       }
 
       function updateInteraction() {
-        const point = hoveredPoint ?? keyboardPoint();
-        const preview = point?.dataset.catalogCard ? point : null;
+        const preview = hoveredPoint ?? keyboardPoint();
         if (preview !== previewedAnnotation) {
           previewedAnnotation?.classList.remove('is-previewed');
           previewedAnnotation = preview;
           previewedAnnotation?.classList.add('is-previewed');
           if (context) render();
         }
-        updateTip(point);
+        updateTip(preview);
         schedule();
       }
 
@@ -1580,7 +1610,7 @@
       window.addEventListener('resize', () => updateTip(null));
       motion.addEventListener('change', schedule);
       document.addEventListener('visibilitychange', schedule);
-      highlightAnnotation(availableAnnotations()[0]);
+      highlightAnnotation(annotationsInFlowOrder()[0]);
       schedule();
     }
 
@@ -1802,7 +1832,7 @@
         if (!context || frame !== null) return;
         frame = requestAnimationFrame(() => {
           frame = null;
-          if (highlightedAnnotation && !highlightedAnnotation.isConnected) highlightAnnotation(availableAnnotations()[0]);
+          if (highlightedAnnotation && !highlightedAnnotation.isConnected) highlightAnnotation(annotationsInFlowOrder()[0]);
           else render();
         });
       }

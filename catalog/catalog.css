@@ -96,11 +96,6 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   --card-radius: 24px;
   --card-padding: 30px;
   --cover-inset: 10px;
-  --glow-x: 50%;
-  --glow-y: 0%;
-  --glow-opacity: 0;
-  position: relative;
-  isolation: isolate;
   min-width: 0;
   min-height: 310px;
   display: flex;
@@ -112,27 +107,6 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   cursor: pointer;
   transition: background-color 180ms ease;
 }
-.launch-card::before,
-.launch-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  padding: 1.5px;
-  border-radius: inherit;
-  pointer-events: none;
-  background:
-    radial-gradient(240px circle at var(--glow-x) var(--glow-y), #fff0ff, #c4a0ff 24%, #72cfff 48%, transparent 80%);
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  opacity: var(--glow-opacity);
-  transition: opacity 220ms ease;
-}
-.launch-card::before { z-index: 2; }
-.launch-card::after { z-index: 0; filter: blur(9px); }
-.launch-card:focus-visible::before { opacity: .9; }
-.launch-card:focus-visible::after { opacity: .55; }
 .launch-card:hover { background: var(--surface-hover); }
 .launch-card:not([href]) { cursor: default; }
 .card-demo-header { flex: 1; min-width: 0; }
@@ -147,11 +121,6 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .card-demo-description { color: var(--secondary); font-size: 16px; line-height: 1.85; overflow-wrap: anywhere; }
 .tag-row:empty { display: none; }
 .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-.tag-chip { position: relative; display: inline-flex; align-items: center; color: #d4c4e9; background: #27222e; padding: 5px 9px; border-radius: 0; font: 13px/1.5 var(--font-mono); letter-spacing: .01em; }
-.tag-chip::before,
-.tag-chip::after { content: ""; position: absolute; height: 50%; aspect-ratio: 1; box-sizing: border-box; border-color: currentColor; border-style: solid; pointer-events: none; }
-.tag-chip::before { top: 0; left: 0; border-width: 1px 0 0 1px; border-top-left-radius: inherit; }
-.tag-chip::after { right: 0; bottom: 0; border-width: 0 1px 1px 0; border-bottom-right-radius: inherit; }
 .btn {
   display: inline-flex;
   align-items: center;
