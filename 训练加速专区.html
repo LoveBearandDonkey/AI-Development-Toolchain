@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="比较训练显存策略，选择 FSDPTurbo 或 MindSpeed 训练路径，并用短跑实测复验。">
+  <title>训练加速专区 · AI 开发工具链</title>
+  <link rel="stylesheet" href="vendor/msds/themes/tokens.css">
+  <link rel="stylesheet" href="vendor/msds/themes/chase.css">
+  <link rel="stylesheet" href="vendor/msds/components/underline-tabs/styles.css">
+  <link rel="stylesheet" href="catalog/site-header.css">
+  <link rel="stylesheet" href="catalog/card-effects.css">
+  <link rel="stylesheet" href="catalog/tool-card.css">
+  <link rel="stylesheet" href="training-acceleration/zone.css">
+  <script defer src="catalog/card-glow.js"></script>
+  <script defer src="training-acceleration/flow.js"></script>
+</head>
+<body>
+  <header class="cann-topbar">
+    <div class="cann-primary">
+      <div class="cann-brand"><strong class="cann-name">AI 开发工具链</strong></div>
+      <nav class="msds-underline-tabs" aria-label="站点导航" data-ms-theme="chase">
+        <a class="msds-underline-tabs__tab" href="catalog.html">业务案例</a>
+        <a class="msds-underline-tabs__tab" href="msInsight/performance-analysis-architecture/性能分析体验设计支撑架构.html">性能专区</a>
+        <a class="msds-underline-tabs__tab" href="仿真专区.html">仿真专区</a>
+        <a class="msds-underline-tabs__tab cann-current-tab" href="训练加速专区.html" aria-current="page">训练加速</a>
+        <a class="msds-underline-tabs__tab" href="https://lovebearanddonkey.github.io/MS-Tools-DesignSystem/">设计系统</a>
+        <a class="msds-underline-tabs__tab" href="https://lovebearanddonkey.github.io/MS-Tools-DesignSystem/preview/symbol.html">symbol</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="training-zone">
+    <div class="training-intro">
+      <h1>训练加速<span>专区</span></h1>
+      <p>先用策略地图，低成本核验「训练的配置」相互无冲突、不超显存峰值、步时可接受，再流转至紧张的真机集群开训。</p>
+      <button class="training-entry-note training-entry-note-fsdp" type="button" data-branch="fsdp" aria-pressed="true">自己的 PyTorch 模型单卡装不下时，<strong>FSDPTurbo</strong> 帮你沿用现有训练代码扩到多卡。</button>
+      <button class="training-entry-note training-entry-note-mind" type="button" data-branch="mind" aria-pressed="false">已有 Megatron-LM 工程时，<strong>MindSpeed Core</strong> 让你复用训练流程和并行配置，减少迁到昇腾时重写代码的工作。</button>
+    </div>
+
+    <section class="training-flow" aria-label="训练加速流程">
+      <div class="flow-cycle">
+        <svg class="flow-return flow-return-rsi" viewBox="0 0 760 520" preserveAspectRatio="none" aria-hidden="true">
+          <path class="wire" d="M159.6 520H44Q24 520 24 500V20Q24 0 44 0H159.6"/>
+        </svg>
+        <p class="flow-return-label flow-return-label-rsi">用实测更新案例和工作流，生成下一轮候选</p>
+
+        <div class="flow-attempt">
+          <svg class="flow-return flow-return-manual" viewBox="0 0 760 520" preserveAspectRatio="none" aria-hidden="true">
+            <path class="wire" d="M600.4 520H716Q736 520 736 500V20Q736 0 716 0H600.4"/>
+          </svg>
+          <p class="flow-return-label flow-return-label-manual">人工回填证据</p>
+
+          <div class="flow-strategy">
+            <article class="tool-card memory" data-card-glow>
+              <img class="tool-cover" src="assets/fsdp.png" alt="">
+              <div>
+                <h2>策略地图</h2>
+                <div class="tool-body">
+                  <div class="tool-details">
+                    <p class="tool-description">对比重计算与 Swap 的显存峰值和步时。</p>
+                    <span class="tag-chip">FSDP Turbo</span>
+                  </div>
+                  <a href="FSDP%20Turbo/01-策略地图.html">打开策略地图 <span aria-hidden="true">↗</span></a>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="flow-handoff">
+            <strong id="flow-engines-title">按训练框架和启动脚本分流</strong>
+            <span>人工把候选策略写入对应配置</span>
+          </div>
+
+          <div class="flow-execution" role="group" aria-labelledby="flow-engines-title" data-active-branch="fsdp">
+            <div class="flow-fork" aria-hidden="true">
+              <svg class="flow-junction" viewBox="0 0 760 36" preserveAspectRatio="none">
+                <path class="wire wire-fsdp" d="M380 0V4C380 27 207 7 207 31"/>
+                <path class="wire wire-mind" d="M380 0V4C380 27 553 7 553 31"/>
+              </svg>
+            </div>
+            <div class="flow-engines">
+              <article class="flow-card flow-engine flow-fsdp-card" data-branch="fsdp">
+                <h2>FSDPTurbo</h2>
+                <p class="flow-description">用自己的 PyTorch 脚本（如 <code>train.py</code>）启动多卡训练，继续沿用原来的训练代码。</p>
+                <a class="flow-link" aria-label="查看仓库 · FSDPTurbo" href="https://gitcode.com/Ascend/FSDPTurbo">查看仓库 <span aria-hidden="true">↗</span></a>
+              </article>
+              <article class="flow-card flow-engine flow-mind-card" data-branch="mind">
+                <h2>MindSpeed</h2>
+                <p class="flow-description">用 Megatron-LM 的 <code>pretrain_gpt.py</code> 在昇腾上开训，继续复用已有的训练流程和并行配置。</p>
+                <a class="flow-link" aria-label="查看仓库 · MindSpeed" href="https://gitcode.com/Ascend/MindSpeed">查看仓库 <span aria-hidden="true">↗</span></a>
+              </article>
+            </div>
+            <div class="flow-merge" aria-hidden="true">
+              <svg class="flow-junction" viewBox="0 0 760 38" preserveAspectRatio="none">
+                <path class="wire wire-fsdp" d="M207 0C207 27 380 10 380 31"/>
+                <path class="wire wire-mind" d="M553 0C553 27 380 10 380 31"/>
+              </svg>
+            </div>
+          </div>
+
+          <article class="flow-card flow-verification">
+            <h2>真机训练</h2>
+            <ul class="flow-card-details">
+              <li><strong>短跑复验</strong><span>对比基线与候选的显存峰值、稳态步时和精度。</span></li>
+              <li><strong>正式训练</strong><span>用确认后的配置在真机集群启动正式作业。</span></li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="flow-rsi-connector" aria-hidden="true"></div>
+        <article class="flow-card flow-rsi">
+          <div class="flow-card-heading">
+            <h2><abbr title="Recursive Self-Improvement">RSI</abbr> 递归自我改进</h2>
+            <a href="https://gitcode.com/jin-yongxu/MindSpeed-Agent/blob/master/rsi/README.md">查看规划 <span aria-hidden="true">↗</span></a>
+          </div>
+          <ol class="flow-card-details">
+            <li><strong>对照基线，筛选候选</strong><span>MindSpeed-Agent 已支持</span></li>
+            <li><strong>更新经验，生成下一轮候选</strong><span>案例整理与工作流回归 · 规划中</span></li>
+          </ol>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

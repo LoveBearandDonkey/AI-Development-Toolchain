@@ -23,6 +23,7 @@
         <a class="msds-underline-tabs__tab" href="catalog.html">业务案例</a>
         <a class="msds-underline-tabs__tab" href="msInsight/performance-analysis-architecture/性能分析体验设计支撑架构.html">性能专区</a>
         <a class="msds-underline-tabs__tab cann-current-tab" href="仿真专区.html" aria-current="page">仿真专区</a>
+        <a class="msds-underline-tabs__tab" href="训练加速专区.html">训练加速</a>
         <a class="msds-underline-tabs__tab" href="https://lovebearanddonkey.github.io/MS-Tools-DesignSystem/">设计系统</a>
         <a class="msds-underline-tabs__tab" href="https://lovebearanddonkey.github.io/MS-Tools-DesignSystem/preview/symbol.html">symbol</a>
       </nav>
@@ -35,7 +36,7 @@
       <p>用实测校准模型，用推演指导下一次实测。</p>
     </div>
 
-    <figure class="stage" aria-label="仿真工具围绕中间的环排列，粒子在真机实测与理论建模之间往返">
+    <figure class="stage" aria-label="真机实测与理论建模之间的粒子轨迹形成上窄下宽的圆台，仿真工具围绕中间的环排列">
       <canvas class="stage-canvas" aria-hidden="true"></canvas>
       <div class="pole pole-measured">真机实测</div>
       <div class="pole pole-theory">理论建模</div>
@@ -54,11 +55,18 @@
 
     <section class="tools" aria-label="仿真工具">
       <div class="tool-cards">
-        <article class="tool-card memory">
-          <p class="tool-name">FSDP Turbo</p>
-          <h2>训练内存</h2>
-          <p class="tool-description">模拟训练显存占用，比较重计算与 Swap 对峰值显存和步时的影响。</p>
-          <a href="FSDP%20Turbo/01-策略地图.html">体验训练内存仿真 <span aria-hidden="true">↗</span></a>
+        <article class="tool-card memory" data-card-glow>
+          <img class="tool-cover" src="assets/fsdp.png" alt="">
+          <div>
+            <h2>训练内存</h2>
+            <div class="tool-body">
+              <div class="tool-details">
+                <p class="tool-description">对比重计算与 Swap 的显存峰值和步时。</p>
+                <span class="tag-chip">FSDP Turbo</span>
+              </div>
+              <a href="FSDP%20Turbo/01-策略地图.html">体验训练内存仿真 <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
         </article>
         <article class="tool-card inference" data-card-glow>
           <img class="tool-cover" src="assets/modeling.png" alt="">
@@ -73,11 +81,18 @@
             </div>
           </div>
         </article>
-        <article class="tool-card profiling">
-          <p class="tool-name">MindStudio Profiler</p>
-          <h2>性能采集</h2>
-          <p class="tool-description">编排采集指令，预估采集配置对运行开销和数据体量的影响。</p>
-          <a href="msProf/性能采集实验台.html">体验采集指令沙箱 <span aria-hidden="true">↗</span></a>
+        <article class="tool-card profiling" data-card-glow>
+          <img class="tool-cover" src="assets/prof.png" alt="">
+          <div>
+            <h2>性能采集</h2>
+            <div class="tool-body">
+              <div class="tool-details">
+                <p class="tool-description">编排采集指令，预估运行开销和数据量。</p>
+                <span class="tag-chip">MS Profiler</span>
+              </div>
+              <a href="msProf/性能采集实验台.html">体验采集指令沙箱 <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
         </article>
       </div>
     </section>

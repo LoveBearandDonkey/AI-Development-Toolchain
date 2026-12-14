@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Codex、Claude、Gemini、GitHub Copilot 的客户端时间线，终端与图形界面的分工，GUI 生态与 RSI 工作台。">
+<title>Agent 客户端的演进、分工与下一站</title>
+<style>:root {
+  color-scheme: light;
+  --ink: #172624;
+  --muted: #4e625d;
+  --page: #f7f8f3;
+  --white: #fff;
+  --line: #dce4db;
+  --accent: #087362;
+  --dark: #142c29;
+  --mint: #bdf4d3;
+  --label: "Cascadia Mono", Consolas, monospace;
+  font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--page);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; min-width: 300px; font-size: 16px; line-height: 1.65; }
+h1, h2, h3, h4, p, figure { margin: 0; }
+a { color: var(--accent); text-underline-offset: .25em; }
+a:hover { text-decoration-thickness: 2px; }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #169884; outline-offset: 4px; }
+[hidden] { display: none !important; }
+.frame { width: min(calc(100% - 96px), 1320px); margin-inline: auto; }
+.skip { position: absolute; z-index: 5; top: 8px; left: 12px; padding: 8px 14px; transform: translateY(-160%); color: var(--dark); background: white; }
+.skip:focus { transform: translateY(0); }
+.topbar { position: sticky; top: 0; z-index: 3; background: rgba(247,248,243,.97); border-bottom: 1px solid var(--line); }
+.topinner { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 12px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-size: .93rem; font-weight: 750; text-decoration: none; color: var(--ink); }
+.brand-mark { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 6px; font-size: 1.1rem; color: var(--mint); background: var(--dark); }
+nav { display: flex; flex-wrap: wrap; gap: 8px clamp(14px, 2.6vw, 35px); }
+nav a { color: var(--ink); font-size: .9rem; text-decoration: none; }
+nav a:hover { color: var(--accent); text-decoration: underline; }
+.hero { background: var(--dark); color: #f5fff8; border-bottom: 5px solid #8ddfba; }
+.hero-inner { display: grid; grid-template-columns: 1.35fr .65fr; align-items: center; gap: clamp(30px, 6vw, 100px); padding-block: clamp(58px, 6.2vw, 97px); }
+.eyebrow { display: flex; align-items: center; gap: 13px; color: #b6d4c8; font: 600 .82rem var(--label); letter-spacing: .09em; }
+.eyebrow span { width: 22px; height: 1px; background: #7db295; }
+.hero h1 { margin-top: 21px; color: #f9fff9; letter-spacing: -.064em; line-height: 1.10; font-size: clamp(2.6rem, 5.25vw, 5.45rem); font-weight: 750; }
+.hero h1 span { color: var(--mint); white-space: nowrap; }
+.dek { margin-top: 21px; max-width: 650px; color: #c8e1d5; font-size: clamp(1rem, 1.3vw, 1.13rem); }
+.hero-link { display: inline-flex; align-items: center; gap: 19px; margin-top: 27px; padding: 9px 14px; border-radius: 6px; background: var(--mint); color: #173b30; text-decoration: none; font-weight: 700; font-size: .91rem; }
+.hero-link:hover { background: #e2ffec; }
+.hero-map { position: relative; display: grid; gap: 10px; padding: clamp(21px, 2.8vw, 39px) clamp(17px, 3vw, 41px); background-image: radial-gradient(#71988967 1px, transparent 1px); background-size: 13px 13px; border: 1px solid #44685b; border-radius: 11px; }
+.hero-map::before { position: absolute; left: 0; top: 0; content: ""; height: 38px; width: 38px; transform: translate(-1px,-1px); border-left: 1px solid #8dc6ad; border-top: 1px solid #8dc6ad; border-radius: 11px 0 0; }
+.map-row { display: grid; grid-template-columns: 39px 1fr 8px; align-items: center; gap: 13px; padding: 15px 14px; background: #213e38; border: 1px solid #4b6e62; border-radius: 7px; }
+.map-row:last-child { background: #294b40; border-color: #7cae96; }
+.map-row b, .map-row small { display: block; line-height: 1.25; }
+.map-row small { margin-top: 5px; color: #c3ded0; font-size: .76rem; }
+.map-row i { height: 7px; width: 7px; background: #9ce3be; border-radius: 50%; }
+.map-index { display: grid; place-items: center; width: 35px; height: 35px; border: 1px solid #6f9c89; border-radius: 5px; color: var(--mint); font: 700 .97rem var(--label); }
+.chapter { padding-block: clamp(55px, 6.25vw, 92px); scroll-margin-top: 63px; }
+.section-head { max-width: 900px; margin-bottom: 28px; }
+.chapter-label { color: var(--accent); font: 700 .82rem var(--label); letter-spacing: .12em; margin-bottom: 13px; }
+.section-head h2 { font-size: clamp(1.87rem, 3.25vw, 3rem); line-height: 1.23; letter-spacing: -.045em; }
+.section-head p { color: var(--muted); margin-top: 14px; max-width: 790px; }
+.timeline-shell { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
+.timeline-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 15px 17px; gap: 12px; }
+.filters, .legend { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.filters button { font-size: .82rem; font-weight: 650; border: 1px solid #d2ded3; color: #355049; background: #f7f9f5; border-radius: 5px; padding: 5px 9px; }
+.filters button:hover { border-color: #478876; }
+.filters button[aria-pressed="true"] { color: white; background: #205747; border-color: #205747; }
+.legend { gap: 6px 13px; font-size: .77rem; color: var(--muted); }
+.legend span { display: inline-flex; gap: 5px; align-items: center; }
+.mark { display: inline-block; width: 9px; height: 9px; flex: 0 0 9px; background: var(--tag); border-radius: 50%; }
+.t { --tag: #087f67; --tint: #ebf6ef; }
+.i { --tag: #425da8; --tint: #eff2fb; }
+.w { --tag: #785295; --tint: #f5eef9; }
+.d { --tag: #a45020; --tint: #fbf1e8; }
+.e { --tag: #75630e; --tint: #f8f4de; }
+.timeline-scroll { overflow-x: auto; border-top: 1px solid var(--line); }
+.timeline-plot { min-width: 1040px; }
+.timeline-axis, .lane { display: grid; grid-template-columns: 147px minmax(0, 1fr); }
+.timeline-axis { height: 44px; color: #38534b; background: #edf2eb; font: 650 .76rem var(--label); }
+.lane-label { position: sticky; left: 0; z-index: 2; padding: 10px 11px 10px 16px; align-content: center; border-right: 1px solid var(--line); background: #f4f7f1; }
+.timeline-axis .lane-label { background: #edf2eb; }
+.axis-plot, .rail { position: relative; margin-inline: 15px 23px; }
+.axis-plot::after { content: ""; position: absolute; bottom: 0; inset-inline: 0; height: 1px; background: #a3b6ad; }
+.axis-plot span { position: absolute; left: var(--x); bottom: 10px; transform: translateX(-50%); white-space: nowrap; }
+.axis-plot span::after { content: ""; position: absolute; width: 1px; height: 5px; background: #92aa9f; left: 50%; bottom: -10px; }
+.axis-break { position: absolute; z-index: 1; left: 8%; bottom: -6px; background: #edf2eb; padding: 0 4px; color: #60786f; font: 700 13px/13px var(--label); }
+.lane { min-height: 93px; border-bottom: 1px solid #e5ebe4; }
+.lane h3 { font-size: .96rem; line-height: 1.23; overflow-wrap: anywhere; }
+.lane header span { display: block; margin-top: 5px; color: var(--muted); font-size: .71rem; line-height: 1.4; }
+.rail::before { content: ""; position: absolute; left: var(--first); right: 2%; top: 50%; height: 1px; background: #819d91; }
+.lane[data-lane="copilot"] .rail::after { content: "//"; position: absolute; left: 8%; top: 50%; transform: translateY(-50%); padding-inline: 4px; background: white; color: #60786f; font: 700 13px/13px var(--label); }
+.quarter-guides i { position: absolute; top: 0; bottom: 0; left: var(--x); border-left: 1px dashed #e0e8df; }
+.node { position: absolute; z-index: 1; top: 50%; left: var(--x); display: grid; place-items: center; width: 20px; height: 20px; padding: 0; transform: translate(-50%, -50%); border: 0; border-radius: 50%; color: var(--tag); background: transparent; }
+.node::before { content: ""; width: 11px; height: 11px; background: var(--tag); border: 2px solid #fff; border-radius: 50%; outline: 1px solid var(--tag); }
+.node:hover, .node:focus-visible, .node[aria-pressed="true"] { outline: 1px solid var(--tag); outline-offset: 1px; background: var(--tint); z-index: 2; }
+.node-label { position: absolute; left: 50%; transform: translateX(-50%); padding: 2px 4px; border-radius: 3px; white-space: nowrap; font-size: .73rem; line-height: 1.2; pointer-events: none; color: #344b44; }
+.node.above .node-label { bottom: 22px; }
+.node.below .node-label { top: 22px; }
+.node.align-start .node-label { left: 3px; transform: none; }
+.node.align-end .node-label { right: 2px; left: auto; transform: none; }
+.node:hover .node-label, .node:focus-visible .node-label, .node[aria-pressed="true"] .node-label { color: var(--tag); background: var(--tint); }
+.timeline-detail { display: grid; padding: 12px 16px; min-height: 94px; align-items: stretch; background: #f8faf7; }
+.milestone { display: grid; grid-template-columns: minmax(135px, 1fr) 3.2fr max-content; align-items: center; gap: 6px 13px; padding: 10px 13px; border-left: 2px solid var(--tag); border-radius: 5px; background: var(--tint); overflow-wrap: anywhere; }
+.event-meta { display: grid; grid-template-columns: max-content 1fr; align-items: center; justify-content: start; gap: 2px 6px; font-size: .75rem; font-weight: 650; color: var(--tag); }
+.event-meta time { font-family: var(--label); }
+.event-meta span { grid-column: 2; }
+.milestone h4 { font-size: .96rem; line-height: 1.25; margin-bottom: 4px; }
+.milestone p { color: #334a45; font-size: .81rem; line-height: 1.45; }
+.event-source { font-size: .75rem; }
+.event-source a { color: #436459; }
+.chart-note { padding: 11px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: .77rem; }
+.band { background: #eaf0e8; border-block: 1px solid #d9e4d8; }
+.panel, .table-wrap { background: #fff; border: 1px solid var(--line); border-radius: 10px; }
+.table-wrap { overflow-x: auto; }
+.compare { border-collapse: collapse; width: 100%; text-align: left; font-size: .91rem; }
+.compare th, .compare td { padding: 15px 17px; vertical-align: top; }
+.compare thead { background: #f2f5ee; }
+.compare tbody tr { border-top: 1px solid var(--line); }
+.compare tbody th { min-width: 114px; }
+.compare td { width: 29%; }
+.insight { margin-top: 19px; padding: 15px 18px; border-left: 3px solid #238c6d; background: #f4faf4; border-radius: 0 6px 6px 0; display: grid; grid-template-columns: max-content 1fr; gap: 9px 17px; align-items: baseline; }
+.insight strong { color: #14624e; }
+.insight p { font-size: .92rem; }
+.survey-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; }
+.survey-grid .panel { padding: 20px; }
+.survey-grid h3 { font-size: 1.2rem; line-height: 1.35; }
+.chart-bars figcaption p, .small { color: var(--muted); font-size: .81rem; margin-block: 6px 13px; }
+.bar-row { display: grid; grid-template-columns: minmax(112px, 31%) 1fr 40px; gap: 9px; align-items: center; font-size: .84rem; }
+.bar-row + .bar-row { margin-top: 9px; }
+.bar-track { background: #edf3ec; height: 9px; border-radius: 10px; }
+.bar-track i { display: block; width: var(--pct); height: 100%; border-radius: 10px; background: #45967d; }
+.bar-row:first-of-type i { background: #16715c; }
+.bar-row b, .event-meta time { font-variant-numeric: tabular-nums; }
+.small { margin-top: 16px; margin-bottom: 0; }
+.survey-context p, .evidence { font-size: .89rem; }
+.survey-context p { margin-top: 8px; }
+.evidence { padding-left: 19px; margin-bottom: 0; }
+.evidence li + li { margin-top: 8px; }
+.object-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+.object { display: flex; flex-direction: column; align-items: start; padding: 20px; }
+.object-tag { display: block; padding: 1px 8px; border-radius: 4px; background: #e2f0e7; color: #13634e; font-size: .77rem; font-weight: 650; }
+.object h3 { margin-top: 10px; font-size: 1.13rem; line-height: 1.4; }
+.object p { font-size: .91rem; margin-block: 6px 16px; }
+.object-proof { margin-top: auto; padding-top: 11px; border-top: 1px solid var(--line); font-size: .77rem; color: var(--muted); width: 100%; }
+.rsi-band { background: var(--dark); color: #f2faf5; }
+.rsi-band .chapter-label, .rsi-band a { color: var(--mint); }
+.rsi-band .section-head p, .rsi-notes p, .dark-note { color: #c5dcd1; }
+.wireframe { --wire-line: #aab8b0; --wire-paper: #f8faf7; --wire-accent: #236451; overflow: hidden; color: var(--ink); background: var(--wire-paper); border: 1px solid var(--wire-line); border-radius: 10px; }
+.wire-head { display: flex; align-items: start; justify-content: space-between; gap: 10px; padding: 15px 20px; border-bottom: 1px solid var(--wire-line); }
+.wire-head h3 { font-size: 1.15rem; }
+.wire-head p { color: var(--muted); font-size: .81rem; }
+.wire-note { font-size: .74rem; white-space: nowrap; color: #4d625a; }
+.wire-flow { padding: 15px 20px 10px; border-bottom: 1px solid var(--wire-line); background: #fff; }
+.wire-flow ol { display: grid; grid-template-columns: repeat(5, 1fr); gap: 25px; margin: 0; padding: 0; list-style: none; }
+.wire-flow li { position: relative; display: grid; place-items: center; padding: 6px; border: 1px solid var(--wire-line); min-height: 39px; border-radius: 4px; text-align: center; font-size: .85rem; }
+.wire-flow li[aria-current="step"] { border-color: var(--wire-accent); background: #e5f0e9; color: #185645; font-weight: 700; }
+.wire-flow li:not(:last-child)::after { position: absolute; left: calc(100% + 5px); content: "→"; width: 15px; color: #5d766b; }
+.wire-flow p { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 7px; font-size: .76rem; color: #415d51; }
+.wire-tabs { display: flex; flex-wrap: wrap; gap: 7px; padding: 11px 20px; border-bottom: 1px solid var(--wire-line); }
+.wire-tabs button { border: 1px solid var(--wire-line); color: #345149; background: #fff; padding: 4px 10px; border-radius: 4px; font-size: .82rem; font-weight: 650; }
+.wire-tabs button[aria-pressed="true"] { border-color: var(--wire-accent); color: #185645; background: #e5f0e9; }
+.wire-body { display: grid; grid-template-columns: minmax(145px, .9fr) minmax(0, 2.55fr) minmax(175px, 1.1fr); }
+.wire-body > * { padding: 15px; min-width: 0; }
+.wire-main { background: #fff; border-inline: 1px solid var(--wire-line); }
+.wire-body h4 { font-size: .95rem; line-height: 1.45; }
+.wire-side dl { margin: 8px 0 0; font-size: .82rem; }
+.wire-side dt { font-size: .75rem; color: #51655e; }
+.wire-side dd { margin: 0 0 8px; }
+.wire-title { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; }
+.wire-status { padding: 2px 7px; white-space: nowrap; border: 1px solid #6f9e8b; border-radius: 4px; color: #185645; font-size: .74rem; }
+.wire-status.alert { border-color: #ac7556; color: #884a27; }
+.wire-table { border-collapse: collapse; width: 100%; font-size: .79rem; text-align: left; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.wire-table th, .wire-table td { border: 1px solid #cbd4ce; padding: 7px 8px; }
+.wire-table thead th { background: #f3f5f1; }
+.wire-table .gate-fail { color: #884a27; background: #fcf3eb; }
+.wire-logs { font-size: .77rem; color: #475d52; }
+.wire-logs p { margin-top: 8px; }
+.wire-decision p { margin-top: 6px; margin-bottom: 9px; font-size: .81rem; color: #435951; }
+.wire-action { display: block; padding: 5px 8px; margin-top: 6px; border: 1px solid var(--wire-line); border-radius: 4px; font-size: .78rem; background: #fff; }
+.wire-action.primary { border-color: var(--wire-accent); color: #185645; font-weight: 700; }
+.wire-action.blocked { border-style: dashed; color: #795139; }
+.wire-versions { display: grid; grid-template-columns: 1.15fr 1.7fr minmax(150px, 1fr); gap: 13px; padding: 12px 15px; border-top: 1px solid var(--wire-line); }
+.wire-versions h4 { font-size: .86rem; }
+.wire-versions p { font-size: .79rem; color: #435951; }
+.wire-version-actions { display: flex; align-items: start; gap: 6px; flex-wrap: wrap; }
+.wire-version-actions .wire-action { margin-top: 0; }
+.rsi-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 17px; }
+.rsi-notes article { padding: 15px 17px; background: #1e3934; border: 1px solid #426459; border-radius: 7px; }
+.rsi-notes h3 { font-size: 1.02rem; }
+.rsi-notes p { margin-top: 6px; font-size: .89rem; }
+.dark-note { font-size: .82rem; margin-top: 16px; }
+.footer { display: flex; justify-content: space-between; gap: 20px; align-items: baseline; padding-block: 23px; font-size: .8rem; color: var(--muted); }
+.footer a { white-space: nowrap; }
+@media (max-width: 980px) {
+  .frame { width: calc(100% - 48px); }
+  .hero-inner { grid-template-columns: 1.2fr .8fr; gap: 24px; }
+  .object { padding: 15px; }
+}
+@media (max-width: 779px) {
+  .frame { width: calc(100% - 34px); }
+  .hero-inner { grid-template-columns: 1fr; padding-block: 48px; }
+  .hero-map { grid-template-columns: repeat(3,1fr); gap: 7px; padding: 12px; }
+  .map-row { grid-template-columns: 1fr; gap: 6px; padding: 9px; align-content: start; }
+  .map-row i { display: none; }
+  .map-index { height: 23px; width: 26px; font-size: .75rem; }
+  .timeline-axis, .lane { grid-template-columns: 111px minmax(0, 1fr); }
+  .lane-label { padding-inline: 9px; }
+  .milestone { grid-template-columns: 1fr; }
+  .compare { min-width: 635px; }
+  .object-grid { grid-template-columns: repeat(2, 1fr); }
+  .survey-grid, .rsi-notes { grid-template-columns: 1fr; }
+  .wire-body, .wire-versions { grid-template-columns: minmax(0,1fr); }
+  .wire-main { border: 0; border-block: 1px solid var(--wire-line); }
+  .wire-side dl { display: grid; grid-template-columns: minmax(max-content,.3fr) 1fr; gap: 2px 10px; }
+  .wire-side dd { margin-bottom: 0; }
+}
+@media (max-width: 510px) {
+  .topinner { padding-block: 9px; min-height: auto; flex-wrap: wrap; }
+  nav { width: 100%; justify-content: space-between; gap: 5px; }
+  nav a { padding-block: 3px; }
+  .chapter { scroll-margin-top: 95px; }
+  .hero h1 { font-size: clamp(2.1rem, 8vw, 2.7rem); }
+  .insight, .object-grid { grid-template-columns: 1fr; }
+  .survey-grid .panel { padding: 12px; }
+  .wire-head, .wire-flow, .wire-tabs { padding-inline: 10px; }
+  .wire-head { flex-wrap: wrap; }
+  .wire-flow ol { gap: 11px; }
+  .wire-flow li { font-size: .72rem; padding-inline: 2px; }
+  .wire-flow li:not(:last-child)::after { left: 100%; width: 11px; }
+  .wire-body > * { padding: 10px; }
+  .wire-table th, .wire-table td { padding: 5px 4px; overflow-wrap: anywhere; }
+  .legend { gap: 4px 9px; }
+  .timeline-controls { padding-inline: 9px; }
+  .filters { gap: 5px; }
+  .filters button { padding-inline: 7px; }
+}
+@media print {
+  .topbar, .hero-link, .filters, .footer a, .skip { display: none; }
+  .frame { width: 100%; }
+  .hero-inner { grid-template-columns: 1fr; padding: 0 0 10px; }
+  .hero-map { display: none; }
+  .hero, .rsi-band { background: #fff; color: var(--ink); border: 0; }
+  .hero h1, .hero h1 span, .hero p, .rsi-band .section-head p, .rsi-band p, .rsi-band a, .rsi-band .chapter-label { color: var(--ink); }
+  .chapter { padding-block: 22px; }
+  .timeline-plot { min-width: 0; }
+  .timeline-axis, .lane { grid-template-columns: 95px minmax(0, 1fr); }
+  .lane[hidden] { display: grid !important; }
+  .lane { min-height: 52px; }
+  .node-label { display: none; }
+  .timeline-detail { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+  .milestone[hidden] { display: grid !important; }
+  .milestone { grid-template-columns: 1fr; }
+  .compare { min-width: 0; }
+  .event-meta, .event-source { font-size: .59rem; }
+  .milestone h4, .milestone p { font-size: .68rem; }
+  .rsi-notes article { background: #fff; }
+  .wire-body[hidden] { display: grid !important; }
+  article, tr, .insight, .bar-row { break-inside: avoid; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#evolution">跳到正文</a>
+<header class="topbar">
+  <div class="frame topinner">
+    <a href="#top" class="brand"><span class="brand-mark" aria-hidden="true">⌘</span> Agent 客户端研究</a>
+    <nav aria-label="章节导航"><a href="#evolution">演进</a><a href="#debate">TUI / GUI</a><a href="#ecosystem">GUI 生态</a><a href="#rsi">RSI</a></nav>
+  </div>
+</header>
+<main>
+  <div class="hero">
+    <div class="frame hero-inner">
+      <div>
+        <p class="eyebrow">客户端体验研究 <span></span> 2026.12.14</p>
+        <h1>Agent 客户端<br>从交互入口到<span>工作台</span></h1>
+        <p class="dek">从四条产品线看终端、IDE、网页和桌面如何汇合，以及当 Agent 开始迭代自身流程时，人要怎样设目标、看证据和做放行决定。</p>
+        <a class="hero-link" href="#evolution">查看产品时间线 <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="hero-map" aria-label="三种 Agent 交互层" role="group">
+        <div class="map-row"><span class="map-index" aria-hidden="true">&gt;_</span><span><b>终端</b><small>就地操作与脚本执行</small></span><i aria-hidden="true"></i></div>
+        <div class="map-row"><span class="map-index" aria-hidden="true">▥</span><span><b>IDE</b><small>借用代码上下文与差异审查</small></span><i aria-hidden="true"></i></div>
+        <div class="map-row"><span class="map-index" aria-hidden="true">▰</span><span><b>工作台</b><small>跨任务管理、生态与评估</small></span><i aria-hidden="true"></i></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="frame chapter" id="evolution">
+    <div class="section-head"><div class="chapter-label">01 / 演进</div><h2>每家起点不同，最后都在增加入口</h2><p>Claude Code 在 2025 年从终端扩展到 IDE、网页和桌面，同时更新了 TUI。Codex 也先推出终端入口。GitHub Copilot 的方向相反，Google 则让 IDE Agent 和终端 Agent 同日进入开发者工作流。</p></div>
+    <div class="timeline-shell">
+      <div class="timeline-controls"><div class="filters" role="group" aria-label="筛选时间线产品"><button type="button" data-filter="all" aria-pressed="true">全部产品</button><button type="button" data-filter="claude" aria-pressed="false">Claude</button><button type="button" data-filter="codex" aria-pressed="false">Codex</button><button type="button" data-filter="gemini" aria-pressed="false">Gemini</button><button type="button" data-filter="copilot" aria-pressed="false">GitHub Copilot</button></div><div class="legend" aria-label="体验维度图例"><span><i class="mark t"></i>终端</span><span><i class="mark i"></i>IDE</span><span><i class="mark w"></i>网页 / 云端</span><span><i class="mark d"></i>桌面</span><span><i class="mark e"></i>生态 / 工作台</span></div></div>
+      <div class="timeline" aria-label="四条产品线的里程碑时间线"><div class="timeline-scroll" role="region" aria-label="产品日期图，窄屏可横向滚动" tabindex="0"><div class="timeline-plot"><div class="timeline-axis" aria-hidden="true"><span class="lane-label">产品 / 日期</span><div class="axis-plot"><span style="--x:2.5%">2021</span><span style="--x:13.5%">2025.01</span><span style="--x:23.991573033707866%">04</span><span style="--x:34.5997191011236%">07</span><span style="--x:45.324438202247194%">10</span><span style="--x:56.049157303370784%">2026.01</span><span style="--x:66.54073033707866%">04</span><span style="--x:77.14887640449439%">07</span><span style="--x:87.87359550561797%">10</span><span style="--x:96.5%">12.14</span><i class="axis-break">//</i></div></div><div class="lane" data-lane="claude"><header class="lane-label"><h3>Claude</h3><span>Anthropic</span></header><div class="rail" style="--first:19.79494382022472%"><div class="quarter-guides" aria-hidden="true"><i style="--x:2.5%"></i><i style="--x:13.5%"></i><i style="--x:23.991573033707866%"></i><i style="--x:34.5997191011236%"></i><i style="--x:45.324438202247194%"></i><i style="--x:56.049157303370784%"></i><i style="--x:66.54073033707866%"></i><i style="--x:77.14887640449439%"></i><i style="--x:87.87359550561797%"></i><i style="--x:96.5%"></i></div><button type="button" class="node t  above" style="--x:19.79494382022472%" data-event="event-claude-0" aria-controls="event-claude-0" aria-pressed="false" aria-label="Claude 2025-02-24 Claude Code 研究预览"><span class="node-label">Code 预览</span></button><button type="button" class="node i  below" style="--x:45.09129213483146%" data-event="event-claude-1" aria-controls="event-claude-1" aria-pressed="false" aria-label="Claude 2025-09-29 VS Code 扩展 + 终端 2.0"><span class="node-label">VS Code</span></button><button type="button" class="node w  above" style="--x:47.53932584269663%" data-event="event-claude-2" aria-controls="event-claude-2" aria-pressed="false" aria-label="Claude 2025-10-20 Claude Code 网页版"><span class="node-label">网页 Code</span></button><button type="button" class="node d  below" style="--x:51.61938202247191%" data-event="event-claude-3" aria-controls="event-claude-3" aria-pressed="true" aria-label="Claude 2025-11-24 Claude Desktop 加入 Code"><span class="node-label">桌面 Code</span></button><button type="button" class="node e  above" style="--x:57.681179775280896%" data-event="event-claude-4" aria-controls="event-claude-4" aria-pressed="false" aria-label="Claude 2026-01 Claude Cowork 研究预览"><span class="node-label">Cowork</span></button><button type="button" class="node e  below" style="--x:62.34410112359551%" data-event="event-claude-5" aria-controls="event-claude-5" aria-pressed="false" aria-label="Claude 2026-02-24 Cowork 团队插件"><span class="node-label">团队插件</span></button><button type="button" class="node e align-end above" style="--x:95.91713483146067%" data-event="event-claude-6" aria-controls="event-claude-6" aria-pressed="false" aria-label="Claude 2026-12-09 Explore 制品发现页"><span class="node-label">Explore</span></button></div></div><div class="lane" data-lane="codex"><header class="lane-label"><h3>Codex</h3><span>OpenAI</span></header><div class="rail" style="--first:25.740168539325843%"><div class="quarter-guides" aria-hidden="true"><i style="--x:2.5%"></i><i style="--x:13.5%"></i><i style="--x:23.991573033707866%"></i><i style="--x:34.5997191011236%"></i><i style="--x:45.324438202247194%"></i><i style="--x:56.049157303370784%"></i><i style="--x:66.54073033707866%"></i><i style="--x:77.14887640449439%"></i><i style="--x:87.87359550561797%"></i><i style="--x:96.5%"></i></div><button type="button" class="node t  above" style="--x:25.740168539325843%" data-event="event-codex-0" aria-controls="event-codex-0" aria-pressed="false" aria-label="Codex 2025-04-16 Codex CLI 发布"><span class="node-label">CLI</span></button><button type="button" class="node w  below" style="--x:29.2373595505618%" data-event="event-codex-1" aria-controls="event-codex-1" aria-pressed="false" aria-label="Codex 2025-05-16 Codex 云端研究预览"><span class="node-label">云端 Codex</span></button><button type="button" class="node i  above" style="--x:39.84550561797753%" data-event="event-codex-2" aria-controls="event-codex-2" aria-pressed="false" aria-label="Codex 2025-08 Codex IDE 扩展"><span class="node-label">IDE 扩展</span></button><button type="button" class="node d  below" style="--x:59.77949438202247%" data-event="event-codex-3" aria-controls="event-codex-3" aria-pressed="false" aria-label="Codex 2026-02-02 Codex App 发布"><span class="node-label">Codex App</span></button><button type="button" class="node e  above" style="--x:68.28932584269663%" data-event="event-codex-4" aria-controls="event-codex-4" aria-pressed="false" aria-label="Codex 2026-04-16 桌面审查与插件扩展"><span class="node-label">审查与插件</span></button><button type="button" class="node e  below" style="--x:78.0814606741573%" data-event="event-codex-5" aria-controls="event-codex-5" aria-pressed="false" aria-label="Codex 2026-07-09 ChatGPT 桌面整合"><span class="node-label">ChatGPT 桌面整合</span></button></div></div><div class="lane" data-lane="gemini"><header class="lane-label"><h3>Gemini</h3><span>Google 开发者产品线</span></header><div class="rail" style="--first:29.703651685393258%"><div class="quarter-guides" aria-hidden="true"><i style="--x:2.5%"></i><i style="--x:13.5%"></i><i style="--x:23.991573033707866%"></i><i style="--x:34.5997191011236%"></i><i style="--x:45.324438202247194%"></i><i style="--x:56.049157303370784%"></i><i style="--x:66.54073033707866%"></i><i style="--x:77.14887640449439%"></i><i style="--x:87.87359550561797%"></i><i style="--x:96.5%"></i></div><button type="button" class="node i  above" style="--x:29.703651685393258%" data-event="event-gemini-0" aria-controls="event-gemini-0" aria-pressed="false" aria-label="Gemini 2025-05-20 Code Assist 正式可用"><span class="node-label">Code Assist</span></button><button type="button" class="node t  below" style="--x:33.9002808988764%" data-event="event-gemini-1" aria-controls="event-gemini-1" aria-pressed="false" aria-label="Gemini 2025-06-25 Gemini CLI + IDE Agent 模式"><span class="node-label">CLI + IDE Agent</span></button><button type="button" class="node d  above" style="--x:50.91994382022472%" data-event="event-gemini-2" aria-controls="event-gemini-2" aria-pressed="false" aria-label="Gemini 2025-11-18 Antigravity 公开预览"><span class="node-label">Antigravity</span></button><button type="button" class="node d  below" style="--x:72.13623595505618%" data-event="event-gemini-3" aria-controls="event-gemini-3" aria-pressed="false" aria-label="Gemini 2026-05-19 Antigravity 2.0 与 CLI"><span class="node-label">Antigravity 2.0</span></button><button type="button" class="node e align-end above" style="--x:94.86797752808988%" data-event="event-gemini-4" aria-controls="event-gemini-4" aria-pressed="false" aria-label="Gemini 2026-11-30 多 Agent 编排与远程执行"><span class="node-label">多 Agent 编排</span></button></div></div><div class="lane" data-lane="copilot"><header class="lane-label"><h3>GitHub Copilot</h3><span>GitHub / VS Code</span></header><div class="rail" style="--first:2.5%"><div class="quarter-guides" aria-hidden="true"><i style="--x:2.5%"></i><i style="--x:13.5%"></i><i style="--x:23.991573033707866%"></i><i style="--x:34.5997191011236%"></i><i style="--x:45.324438202247194%"></i><i style="--x:56.049157303370784%"></i><i style="--x:66.54073033707866%"></i><i style="--x:77.14887640449439%"></i><i style="--x:87.87359550561797%"></i><i style="--x:96.5%"></i></div><button type="button" class="node i align-start above" style="--x:2.5%" data-event="event-copilot-0" aria-controls="event-copilot-0" aria-pressed="false" aria-label="GitHub Copilot 2021-06-29 IDE 补全技术预览"><span class="node-label">IDE 补全</span></button><button type="button" class="node i  below" style="--x:17.696629213483146%" data-event="event-copilot-1" aria-controls="event-copilot-1" aria-pressed="false" aria-label="GitHub Copilot 2025-02-06 VS Code Agent Mode 预览"><span class="node-label">VS Code Agent</span></button><button type="button" class="node w  above" style="--x:29.587078651685392%" data-event="event-copilot-2" aria-controls="event-copilot-2" aria-pressed="false" aria-label="GitHub Copilot 2025-05-19 GitHub Coding Agent"><span class="node-label">Coding Agent</span></button><button type="button" class="node t  below" style="--x:44.625%" data-event="event-copilot-3" aria-controls="event-copilot-3" aria-pressed="false" aria-label="GitHub Copilot 2025-09-25 Copilot CLI 公开预览"><span class="node-label">Copilot CLI</span></button><button type="button" class="node d  above" style="--x:67.3567415730337%" data-event="event-copilot-4" aria-controls="event-copilot-4" aria-pressed="false" aria-label="GitHub Copilot 2026-04-08 VS Code Agents 伴随应用"><span class="node-label">VS Code Agents</span></button><button type="button" class="node d  below" style="--x:75.51685393258427%" data-event="event-copilot-5" aria-controls="event-copilot-5" aria-pressed="false" aria-label="GitHub Copilot 2026-06-17 GitHub Copilot App 正式可用"><span class="node-label">Copilot App</span></button><button type="button" class="node e align-end above" style="--x:95.91713483146067%" data-event="event-copilot-6" aria-controls="event-copilot-6" aria-pressed="false" aria-label="GitHub Copilot 2026-12-09 VS Code Agents 窗口继续扩展"><span class="node-label">会话恢复</span></button></div></div></div></div><div class="timeline-detail" aria-live="polite"><article class="milestone t" id="event-claude-0" hidden><div class="event-meta"><i class="mark t"></i><time datetime="2025-02-24">2025.02.24</time><span>Claude · 终端</span></div><div class="event-text"><h4>Claude Code 研究预览</h4><p>在终端里读写代码、运行命令和测试。</p></div><div class="event-source"><a href="https://www.anthropic.com/news/claude-3-7-sonnet" target="_blank" rel="noopener noreferrer" aria-label="查看Claude Code 研究预览的发布来源">发布来源 ↗</a></div></article><article class="milestone i" id="event-claude-1" hidden><div class="event-meta"><i class="mark i"></i><time datetime="2025-09-29">2025.09.29</time><span>Claude · IDE</span></div><div class="event-text"><h4>VS Code 扩展 + 终端 2.0</h4><p>同日发布图形侧栏、内联 diff，以及更新后的终端界面。</p></div><div class="event-source"><a href="https://www.anthropic.com/news/enabling-claude-code-to-work-more-autonomously" target="_blank" rel="noopener noreferrer" aria-label="查看VS Code 扩展 + 终端 2.0的发布来源">发布来源 ↗</a></div></article><article class="milestone w" id="event-claude-2" hidden><div class="event-meta"><i class="mark w"></i><time datetime="2025-10-20">2025.10.20</time><span>Claude · 网页 / 云端</span></div><div class="event-text"><h4>Claude Code 网页版</h4><p>连接 GitHub 后可异步委派云端任务。</p></div><div class="event-source"><a href="https://claude.com/resources/articles/claude-code-on-the-web" target="_blank" rel="noopener noreferrer" aria-label="查看Claude Code 网页版的发布来源">发布来源 ↗</a></div></article><article class="milestone d" id="event-claude-3"><div class="event-meta"><i class="mark d"></i><time datetime="2025-11-24">2025.11.24</time><span>Claude · 桌面</span></div><div class="event-text"><h4>Claude Desktop 加入 Code</h4><p>桌面可并行管理本地和远程会话。</p></div><div class="event-source"><a href="https://www.anthropic.com/news/claude-opus-4-5" target="_blank" rel="noopener noreferrer" aria-label="查看Claude Desktop 加入 Code的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-claude-4" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-01">2026.01</time><span>Claude · 生态 / 工作台</span></div><div class="event-text"><h4>Claude Cowork 研究预览</h4><p>把 Agent 的多步执行扩展到文件、应用和知识工作。</p></div><div class="event-source"><a href="https://ipo.anthropic.com/documents/us/prospectus.pdf#page=22" target="_blank" rel="noopener noreferrer" aria-label="查看Claude Cowork 研究预览的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-claude-5" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-02-24">2026.02.24</time><span>Claude · 生态 / 工作台</span></div><div class="event-text"><h4>Cowork 团队插件</h4><p>面向企业扩展工作流、连接器和私有插件市场。</p></div><div class="event-source"><a href="https://claude.com/resources/articles/cowork-plugins-across-enterprise" target="_blank" rel="noopener noreferrer" aria-label="查看Cowork 团队插件的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-claude-6" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-12-09">2026.12.09</time><span>Claude · 生态 / 工作台</span></div><div class="event-text"><h4>Explore 制品发现页</h4><p>从同事分享的 Artifact 开始复用或改编。</p></div><div class="event-source"><a href="https://claude.com/resources/articles/explore-artifacts" target="_blank" rel="noopener noreferrer" aria-label="查看Explore 制品发现页的发布来源">发布来源 ↗</a></div></article><article class="milestone t" id="event-codex-0" hidden><div class="event-meta"><i class="mark t"></i><time datetime="2025-04-16">2025.04.16</time><span>Codex · 终端</span></div><div class="event-text"><h4>Codex CLI 发布</h4><p>开源的本地终端编码 Agent。</p></div><div class="event-source"><a href="https://openai.com/index/introducing-o3-and-o4-mini/" target="_blank" rel="noopener noreferrer" aria-label="查看Codex CLI 发布的发布来源">发布来源 ↗</a></div></article><article class="milestone w" id="event-codex-1" hidden><div class="event-meta"><i class="mark w"></i><time datetime="2025-05-16">2025.05.16</time><span>Codex · 网页 / 云端</span></div><div class="event-text"><h4>Codex 云端研究预览</h4><p>在 ChatGPT 委派，独立云沙箱并行执行。</p></div><div class="event-source"><a href="https://openai.com/index/introducing-codex/" target="_blank" rel="noopener noreferrer" aria-label="查看Codex 云端研究预览的发布来源">发布来源 ↗</a></div></article><article class="milestone i" id="event-codex-2" hidden><div class="event-meta"><i class="mark i"></i><time datetime="2025-08">2025.08</time><span>Codex · IDE</span></div><div class="event-text"><h4>Codex IDE 扩展</h4><p>在编辑器中编辑、审查，也可委派到云端。</p></div><div class="event-source"><a href="https://community.openai.com/t/introducing-the-codex-ide-extension/1354930" target="_blank" rel="noopener noreferrer" aria-label="查看Codex IDE 扩展的发布来源">发布来源 ↗</a></div></article><article class="milestone d" id="event-codex-3" hidden><div class="event-meta"><i class="mark d"></i><time datetime="2026-02-02">2026.02.02</time><span>Codex · 桌面</span></div><div class="event-text"><h4>Codex App 发布</h4><p>macOS 首发，3 月 4 日加入 Windows。桌面集中管理并行任务、worktree、技能和自动化。</p></div><div class="event-source"><a href="https://openai.com/index/introducing-the-codex-app/" target="_blank" rel="noopener noreferrer" aria-label="查看Codex App 发布的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-codex-4" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-04-16">2026.04.16</time><span>Codex · 生态 / 工作台</span></div><div class="event-text"><h4>桌面审查与插件扩展</h4><p>增加应用内浏览器、PR 审查、SSH 开发环境和更多工具接入。</p></div><div class="event-source"><a href="https://openai.com/index/codex-for-almost-everything/" target="_blank" rel="noopener noreferrer" aria-label="查看桌面审查与插件扩展的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-codex-5" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-07-09">2026.07.09</time><span>Codex · 生态 / 工作台</span></div><div class="event-text"><h4>ChatGPT 桌面整合</h4><p>Chat、Work 和 Codex 在同一个桌面应用中提供入口。</p></div><div class="event-source"><a href="https://openai.com/index/chatgpt-for-your-most-ambitious-work/" target="_blank" rel="noopener noreferrer" aria-label="查看ChatGPT 桌面整合的发布来源">发布来源 ↗</a></div></article><article class="milestone i" id="event-gemini-0" hidden><div class="event-meta"><i class="mark i"></i><time datetime="2025-05-20">2025.05.20</time><span>Gemini · IDE</span></div><div class="event-text"><h4>Code Assist 正式可用</h4><p>个人版支持 IDE 内历史、审查与自定义命令。</p></div><div class="event-source"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemini-code-assist-updates-google-io-2025/" target="_blank" rel="noopener noreferrer" aria-label="查看Code Assist 正式可用的发布来源">发布来源 ↗</a></div></article><article class="milestone t" id="event-gemini-1" hidden><div class="event-meta"><i class="mark t"></i><time datetime="2025-06-25">2025.06.25</time><span>Gemini · 终端</span></div><div class="event-text"><h4>Gemini CLI + IDE Agent 模式</h4><p>开源终端 Agent 与 VS Code Insiders Agent 模式同步发布。</p></div><div class="event-source"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/introducing-gemini-cli-open-source-ai-agent/" target="_blank" rel="noopener noreferrer" aria-label="查看Gemini CLI + IDE Agent 模式的发布来源">发布来源 ↗</a></div></article><article class="milestone d" id="event-gemini-2" hidden><div class="event-meta"><i class="mark d"></i><time datetime="2025-11-18">2025.11.18</time><span>Gemini · 桌面</span></div><div class="event-text"><h4>Antigravity 公开预览</h4><p>在熟悉的编辑器基础上增加跨工作区 Agent 管理和制品。</p></div><div class="event-source"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemini-3-developers/" target="_blank" rel="noopener noreferrer" aria-label="查看Antigravity 公开预览的发布来源">发布来源 ↗</a></div></article><article class="milestone d" id="event-gemini-3" hidden><div class="event-meta"><i class="mark d"></i><time datetime="2026-05-19">2026.05.19</time><span>Gemini · 桌面</span></div><div class="event-text"><h4>Antigravity 2.0 与 CLI</h4><p>推出独立桌面应用，并为终端用户提供 Antigravity CLI 迁移路径。</p></div><div class="event-source"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/google-io-2026-developer-highlights/" target="_blank" rel="noopener noreferrer" aria-label="查看Antigravity 2.0 与 CLI的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-gemini-4" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-11-30">2026.11.30</time><span>Gemini · 生态 / 工作台</span></div><div class="event-text"><h4>多 Agent 编排与远程执行</h4><p>官方总结近期更新，包括 Orchestrator、/swarm 和 Remote Agents，覆盖桌面、CLI 与 IDE 扩展。</p></div><div class="event-source"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/google-antigravity-varun-mohan/" target="_blank" rel="noopener noreferrer" aria-label="查看多 Agent 编排与远程执行的发布来源">发布来源 ↗</a></div></article><article class="milestone i" id="event-copilot-0" hidden><div class="event-meta"><i class="mark i"></i><time datetime="2021-06-29">2021.06.29</time><span>GitHub Copilot · IDE</span></div><div class="event-text"><h4>IDE 补全技术预览</h4><p>从编辑器里的 AI 结对编程起步。</p></div><div class="event-source"><a href="https://github.blog/news-insights/product-news/introducing-github-copilot-ai-pair-programmer/" target="_blank" rel="noopener noreferrer" aria-label="查看IDE 补全技术预览的发布来源">发布来源 ↗</a></div></article><article class="milestone i" id="event-copilot-1" hidden><div class="event-meta"><i class="mark i"></i><time datetime="2025-02-06">2025.02.06</time><span>GitHub Copilot · IDE</span></div><div class="event-text"><h4>VS Code Agent Mode 预览</h4><p>从补全走向自主编辑、执行和迭代。</p></div><div class="event-source"><a href="https://github.blog/news-insights/product-news/github-copilot-the-agent-awakens/" target="_blank" rel="noopener noreferrer" aria-label="查看VS Code Agent Mode 预览的发布来源">发布来源 ↗</a></div></article><article class="milestone w" id="event-copilot-2" hidden><div class="event-meta"><i class="mark w"></i><time datetime="2025-05-19">2025.05.19</time><span>GitHub Copilot · 网页 / 云端</span></div><div class="event-text"><h4>GitHub Coding Agent</h4><p>从 Issue 委派后台任务，结果以 PR 回到评审流程。</p></div><div class="event-source"><a href="https://github.blog/news-insights/product-news/github-copilot-meet-the-new-coding-agent/" target="_blank" rel="noopener noreferrer" aria-label="查看GitHub Coding Agent的发布来源">发布来源 ↗</a></div></article><article class="milestone t" id="event-copilot-3" hidden><div class="event-meta"><i class="mark t"></i><time datetime="2025-09-25">2025.09.25</time><span>GitHub Copilot · 终端</span></div><div class="event-text"><h4>Copilot CLI 公开预览</h4><p>独立的交互式终端 Agent，2026 年 2 月 25 日正式可用。</p></div><div class="event-source"><a href="https://github.blog/changelog/2025-09-25-upcoming-deprecation-of-gh-copilot-cli-extension/" target="_blank" rel="noopener noreferrer" aria-label="查看Copilot CLI 公开预览的发布来源">发布来源 ↗</a> · <a href="https://blog.github.com/changelog/2026-02-25-github-copilot-cli-is-now-generally-available/" target="_blank" rel="noopener noreferrer">正式可用 ↗</a></div></article><article class="milestone d" id="event-copilot-4" hidden><div class="event-meta"><i class="mark d"></i><time datetime="2026-04-08">2026.04.08</time><span>GitHub Copilot · 桌面</span></div><div class="event-text"><h4>VS Code Agents 伴随应用</h4><p>集中交接、并行监看会话和审查 diff。</p></div><div class="event-source"><a href="https://code.visualstudio.com/updates/v1_115/" target="_blank" rel="noopener noreferrer" aria-label="查看VS Code Agents 伴随应用的发布来源">发布来源 ↗</a></div></article><article class="milestone d" id="event-copilot-5" hidden><div class="event-meta"><i class="mark d"></i><time datetime="2026-06-17">2026.06.17</time><span>GitHub Copilot · 桌面</span></div><div class="event-text"><h4>GitHub Copilot App 正式可用</h4><p>从 Issue、PR 或提示启动，跨仓库用独立 worktree 并行。</p></div><div class="event-source"><a href="https://github.blog/changelog/2026-06-17-github-copilot-app-generally-available/" target="_blank" rel="noopener noreferrer" aria-label="查看GitHub Copilot App 正式可用的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-copilot-6" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-12-09">2026.12.09</time><span>GitHub Copilot · 生态 / 工作台</span></div><div class="event-text"><h4>VS Code Agents 窗口继续扩展</h4><p>增加重启后恢复会话等能力，多根工作区仍为实验功能。</p></div><div class="event-source"><a href="https://code.visualstudio.com/updates/v1_150" target="_blank" rel="noopener noreferrer" aria-label="查看VS Code Agents 窗口继续扩展的发布来源">发布来源 ↗</a></div></article></div></div>
+      <p class="chart-note">点击节点查看日期、体验变化和发布来源。2021 年后有一处断轴，2025 年起按实际日期等比例定位，仅公布月份的节点标在月中。窄屏可横滑。</p>
+    </div>
+  </section>
+
+  <section class="chapter band" id="debate"><div class="frame">
+    <div class="section-head"><div class="chapter-label">02 / 争议</div><h2>同一个开发者，会为不同任务换界面</h2><p>TUI 是终端内的交互式文本界面。CLI 还包括适合脚本和 CI 的非交互命令。GUI 则包括 IDE 图形面板、网页和桌面应用。界面、执行位置和运行方式可以分别选择。</p></div>
+    <div class="table-wrap">
+      <table class="compare">
+        <thead><tr><th scope="col">入口</th><th scope="col">适合谁和什么场景</th><th scope="col">优势</th><th scope="col">摩擦</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">TUI / CLI</th><td>习惯 Shell 的开发者、SRE、经常通过 SSH 工作的人。就地调试、批量维护、跑测试和 CI。</td><td>贴近当前目录和环境。CLI 的非交互命令易于串接脚本、记录和复跑。</td><td>入门依赖命令和环境知识。多任务状态、视觉产出和跨角色审查需要额外组织。</td></tr>
+          <tr><th scope="row">IDE GUI</th><td>代码阅读者和评审者。跨文件修改、逐段看 diff、边调试边对话。</td><td>和选区、符号、文件树、测试、终端共处，审查完可直接回代码。</td><td>切换到多仓库统筹、复杂排程和非代码交付时，项目窗口容易变得拥挤。</td></tr>
+          <tr><th scope="row">网页 / 桌面 GUI</th><td>跨仓库负责人、评审者、产品、设计和运营。同屏监看并行或长时任务，验收网页和文档，管理自动化与连接器。</td><td>能并排呈现多个对象，便于查找、交接、配置和复核。</td><td>功能随客户端和账号变化。复杂批量操作仍需要稳定的命令或 API。</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <aside class="insight"><strong>我的判断</strong><p>TUI 会继续承担高频的本地交互，CLI / API 承担可组合执行，IDE 保持代码编辑和审查的优势，GUI 工作台承担跨任务监督与协作。理想的用户路径是从终端发起，回 IDE 逐段审，必要时在工作台交接。它依赖可移交的会话、权限与结果。VS Code 已支持打开部分来自 Copilot CLI、GitHub Copilot App、Claude Code 和 Codex 的本地会话。 <a href="https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions" target="_blank" rel="noopener noreferrer">VS Code 文档 ↗</a></p></aside>
+
+    <div class="survey-grid">
+      <figure class="panel chart-bars"><figcaption><h3>今天在哪用 Agent？</h3><p>Superconductor 2026 · SF Ruby Conf 受访者 · 典型一天使用的界面，可多选</p></figcaption>
+        <div class="bar-row"><span>终端</span><div class="bar-track"><i style="--pct:78%"></i></div><b>78%</b></div>
+        <div class="bar-row"><span>IDE</span><div class="bar-track"><i style="--pct:41%"></i></div><b>41%</b></div>
+        <div class="bar-row"><span>本地 Agent 工作台</span><div class="bar-track"><i style="--pct:12%"></i></div><b>12%</b></div>
+        <div class="bar-row"><span>云端 Agent 工作台</span><div class="bar-track"><i style="--pct:11%"></i></div><b>11%</b></div>
+        <p class="small">终端选项涵盖终端使用，调查没有进一步区分 TUI 与普通 CLI。这一会议样本中 84% 每天使用 Claude Code，适合观察高活跃群体。 <a href="https://www.superconductor.com/state-of-agentic-engineering-2026" target="_blank" rel="noopener noreferrer">原始调查 ↗</a></p>
+      </figure>
+      <div class="panel survey-context"><h3>未来会更偏好哪种？</h3>
+        <p>截至截点，我查阅的公开资料里没有找到具代表性、直接询问未来 Agent TUI 与 GUI 偏好的调查。大样本能回答采用情况，会议样本能回答一群人现在从哪里进入。</p>
+        <ul class="evidence">
+          <li><b>采用情况。</b> Stack Overflow 2026 的该题有 17,464 人回答，26.2% 选了「AI Agent 或自动化工作流」，问的是使用哪类工具。JetBrains 调查覆盖逾 15,000 名专业开发者，报告主要比较工具采用率。 <a href="https://survey.stackoverflow.co/2026/ai/data" target="_blank" rel="noopener noreferrer">Stack Overflow ↗</a> · <a href="https://blog.jetbrains.com/research/2026/08/ai-coding-agent-adoption-2026/" target="_blank" rel="noopener noreferrer">JetBrains ↗</a></li>
+          <li><b>偏好随任务变化。</b> 一项面向云工具的 60 人研究中，资源操作偏向 CLI，监控偏向 Web 控制台。对象早于本轮编码 Agent，适合做场景类比。 <a href="https://arxiv.org/abs/2209.07365" target="_blank" rel="noopener noreferrer">研究论文 ↗</a></li>
+        </ul>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="frame chapter" id="ecosystem">
+    <div class="section-head"><div class="chapter-label">03 / 为什么 GUI</div><h2>为什么侧栏从对话列表变成工作台导航</h2><p>Agent 能异步执行、跨应用取材，并持续产出文件之后，一项工作会横跨多个会话和多个参与者。导航随之变化。制品要能脱离对话被验收和复用，连接权限要跨会话管理，定时任务和资料要在日后找得到、改得动。</p></div>
+    <div class="object-grid">
+      <article class="object panel"><span class="object-tag">产出</span><h3>制品库与交付物</h3><p>文档、HTML 和交互原型经常由一个人生成、另一个人验收、再由第三个人复用。独立入口能承载预览、分享和版本追溯，使制品可单独交付。</p><div class="object-proof">Claude Artifacts / Explore · WorkBuddy 产物</div></article>
+      <article class="object panel"><span class="object-tag">能力</span><h3>插件、技能与连接器</h3><p>Agent 可调用的工具变多后，用户需要看到来源、连接状态、访问范围和撤销入口。目录把发现、安装和管理放在一处，让团队能维护工作区可使用的能力。</p><div class="object-proof">VS Code Plugins / MCP Servers / Skills · WorkBuddy 专家、技能、连接器</div></article>
+      <article class="object panel"><span class="object-tag">时间</span><h3>工作流与定时任务</h3><p>任务执行会跨越会话和人在场的时间。常驻入口让用户查看触发条件、下次执行、失败记录和负责人，并暂停、重跑或修改计划。</p><div class="object-proof">GitHub Copilot / VS Code Automations · Gemini 已安排 · WorkBuddy 定时任务</div></article>
+      <article class="object panel"><span class="object-tag">上下文</span><h3>资料库与项目知识</h3><p>跨任务复用同一资料时，需要管理来源、最新版本和访问范围。项目或资料库让用户能够在新任务里选择上下文，并在评审时找回证据。</p><div class="object-proof">WorkBuddy 资料库 · Gemini 库与笔记本 · Claude 项目</div></article>
+      <article class="object panel"><span class="object-tag">工作状态</span><h3>并行委派与协作交接</h3><p>同时跑多个任务时，负责人要能看到谁在处理、哪里阻塞、什么待审。把会话、项目、Issue 或 PR 放在同一个工作环境里，接手者能直接打开交付上下文。</p><div class="object-proof">GitHub Copilot Pull requests / Issues · VS Code Sessions</div></article>
+      <article class="object panel"><span class="object-tag">核验</span><h3>多面板审查与操作授权</h3><p>把计划、工具执行和实际结果并排，让评审者核对网页、diff 或日志。授权界面提供可检查的操作入口，运行层负责真正执行权限约束。</p><div class="object-proof">Codex 应用内网页预览 · VS Code Changes / Browser / Terminal</div></article>
+    </div>
+
+    <aside class="insight"><strong>什么时候值得做成一级入口？</strong><p>当对象跨会话存续、由多角色共用，或失败后需要有人处置时，独立入口的价值最高。判断扩展性，可以沿着对象做一次完整操作，例如诊断并停用自动化、检查并撤销插件授权、从制品追溯来源后继续编辑。 <a href="https://claude.com/resources/articles/explore-artifacts" target="_blank" rel="noopener noreferrer">Claude Explore ↗</a> · <a href="https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork" target="_blank" rel="noopener noreferrer">Cowork 排程 ↗</a> · <a href="https://blog.google/products-and-platforms/products/gemini/scheduled-actions-gemini-app/" target="_blank" rel="noopener noreferrer">Gemini 排程 ↗</a> · <a href="https://code.visualstudio.com/docs/agents/run/agents-window-configuration" target="_blank" rel="noopener noreferrer">VS Code 工作台配置 ↗</a></p></aside>
+  </section>
+
+  <section class="chapter rsi-band" id="rsi"><div class="frame">
+    <div class="section-head"><div class="chapter-label">04 / RSI</div><h2>当 Agent 开始改工作流，GUI 负责把关</h2><p>这里讨论可落地的有限范围 RSI（Recursive Self-Improvement，递归自我改进）。Agent 提出对训练或推理工作流的修改，通过评估的工作流版本才有资格成为下一轮的起点。公开研究已展示有限范围内的代理自改进，持续推动基础模型跨代提升仍是开放问题。 <a href="https://arxiv.org/abs/2609.26457" target="_blank" rel="noopener noreferrer">AIDE² 预印本 ↗</a> · <a href="https://metr.org/blog/2026-11-20-q4-2026-capability-update/" target="_blank" rel="noopener noreferrer">METR 评估 ↗</a></p></div>
+
+    <figure class="wireframe">
+      <figcaption class="wire-head"><div><h3>模型开发工作台</h3><p>候选工作流 v8 · 基线 v7 · 第 17 轮 · 留出评测集锁定</p></div><span class="wire-note">线稿示意 · 演示数据</span></figcaption>
+      <div class="wire-flow">
+        <ol aria-label="本轮工作流"><li>提案与预算</li><li data-stage="training">训练与产制品</li><li>离线评估</li><li data-stage="serving">推理灰度</li><li>审批晋级</li></ol>
+        <p><b>↶ 反馈回到下一轮提案</b><span>发布评审只在达标后开放。失败数据保留，用于诊断和重提。</span></p>
+      </div>
+      <div class="wire-tabs" role="group" aria-label="切换线稿场景"><button type="button" data-wire="training" aria-controls="wire-training" aria-pressed="true">训练视图</button><button type="button" data-wire="serving" aria-controls="wire-serving" aria-pressed="false">推理灰度视图</button></div>
+      <div class="wire-body" id="wire-training">
+        <aside class="wire-side"><h4>训练任务与制品</h4><dl><dt>任务</dt><dd>train-r17</dd><dt>绑定版本</dt><dd>流程 v8 · 数据 d15 · 配置 c209</dd><dt>候选模型</dt><dd>m43 · 检查点 step-40k</dd><dt>预算</dt><dd>96 / 120 加速卡时</dd></dl></aside>
+        <section class="wire-main" aria-label="训练指标与证据">
+          <div class="wire-title"><h4>运行指标与离线门禁</h4><span class="wire-status">训练完成</span></div>
+          <table class="wire-table"><thead><tr><th scope="col">指标</th><th scope="col">基线</th><th scope="col">候选</th><th scope="col">要求</th></tr></thead><tbody>
+            <tr><th scope="row">留出集质量分</th><td>72.6</td><td>73.1</td><td>≥ 72.6</td></tr>
+            <tr><th scope="row">训练吞吐（tokens/s）</th><td>230k</td><td>241k</td><td>≥ 230k</td></tr>
+            <tr><th scope="row">训练用量（加速卡时）</th><td>104</td><td>96</td><td>≤ 120</td></tr>
+          </tbody></table>
+          <div class="wire-logs"><p><b>训练中看</b> loss / grad norm、吞吐、显存峰值、NaN / OOM、重试与检查点。</p><p><b>训完查</b> 代码与数据版本、评估样例、曲线和失败日志，再决定是否送入推理灰度。</p></div>
+        </section>
+        <aside class="wire-decision"><h4>训练负责人</h4><p>训练门禁已通过，可以送推理灰度。运行中出现持续异常或超预算可停止。</p><span class="wire-action primary">批准进入推理灰度</span><span class="wire-action">暂停 / 终止训练</span><span class="wire-action">从检查点恢复并记录原因</span></aside>
+      </div>
+      <div class="wire-body" id="wire-serving" hidden>
+        <aside class="wire-side"><h4>灰度与部署版本</h4><dl><dt>灰度任务</dt><dd>serve-r17 · 5% 流量</dd><dt>当前稳定</dt><dd>模型 m42 · 服务配置 s12</dd><dt>灰度候选</dt><dd>模型 m43 · 服务配置 s13</dd><dt>比较条件</dt><dd>同时间窗，按请求负载与长度分桶</dd></dl></aside>
+        <section class="wire-main" aria-label="推理指标与证据">
+          <div class="wire-title"><h4>灰度指标与发布门禁</h4><span class="wire-status alert">延迟超门限</span></div>
+          <table class="wire-table"><thead><tr><th scope="col">指标</th><th scope="col">稳定</th><th scope="col">灰度</th><th scope="col">要求</th></tr></thead><tbody>
+            <tr class="gate-fail"><th scope="row">P99 首 Token 延迟</th><td>460 ms</td><td>560 ms</td><td>≤ 500 ms</td></tr>
+            <tr><th scope="row">P95 每输出 Token 耗时</th><td>44 ms</td><td>42 ms</td><td>≤ 45 ms</td></tr>
+            <tr><th scope="row">请求错误率</th><td>0.08%</td><td>0.10%</td><td>≤ 0.20%</td></tr>
+          </tbody></table>
+          <div class="wire-logs"><p><b>灰度中看</b> 吞吐、队列深度、显存占用、KV Cache 水位和分桶延迟。</p><p><b>超限时查</b> 长请求分桶、运行时配置 diff 和请求样例，补做同一模型跨服务配置的对照。</p></div>
+        </section>
+        <aside class="wire-decision"><h4>推理发布负责人</h4><p>晋级发布已锁定。持续越线时将候选流量切回稳定版本，并记录触发指标与版本。</p><span class="wire-action primary">撤回灰度流量</span><span class="wire-action">发起对照回放</span><span class="wire-action blocked">扩大流量 · 门禁未通过</span></aside>
+      </div>
+      <div class="wire-versions"><div><h4>工作流版本</h4><p>v7 已批准 → v8 本轮候选 → v9 草案</p></div><div><h4>v9 拟议改动</h4><p>在灰度前增加长请求分桶压测，沿用锁定的评估集和验收线。</p></div><div class="wire-version-actions"><span class="wire-action">审阅流程差异</span><span class="wire-action blocked">批准晋级 · 等待验证</span></div></div>
+    </figure>
+
+    <div class="rsi-notes">
+      <article><h3>工作流也是改进对象</h3><p>执行流管理一轮任务的触发、依赖、重试、审批和制品。改进流管理流程版本本身。Agent 读取第 17 轮证据，提议 v9，登记父版本、参数差异、预算和预期收益。v9 经同一独立留出评测与灰度门禁后，才可以替换默认流程。一次成功训练可以产出模型，流程需要另外通过验证。</p></article>
+      <article><h3>用户主要操作目标与门禁</h3><p>用户会在这里定优化目标、冻结评测基准、比较候选版本、批准试验和处理异常。自动化程度提高后，人手动推进步骤的频率下降，监督和决策界面更重要。日常执行可走 CLI、API 或调度器，授权、额度、停止条件和审计由后端统一执行。</p></article>
+    </div>
+    <p class="dark-note">三个恢复目标要分开记录。训练恢复到可用检查点，推理回滚模型与服务配置，工作流回退到已批准的流程版本。 <a href="https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning" target="_blank" rel="noopener noreferrer">MLOps 流水线 ↗</a> · <a href="https://www.mlflow.org/docs/latest/ml/model-registry/workflow/" target="_blank" rel="noopener noreferrer">模型版本与别名 ↗</a> · <a href="https://docs.vllm.ai/en/latest/design/metrics/" target="_blank" rel="noopener noreferrer">推理指标 ↗</a></p>
+  </div></section>
+</main>
+<footer class="frame footer"><p>资料截点 2026 年 12 月 14 日 · 时间线与调研的出处附在对应条目。</p><a href="#top">回到顶部 ↑</a></footer>
+<script>
+  const filters = document.querySelectorAll('[data-filter]');
+  const lanes = document.querySelectorAll('[data-lane]');
+  const nodes = document.querySelectorAll('[data-event]');
+  const eventDetails = document.querySelectorAll('.timeline-detail .milestone');
+  let selectedEvent = document.querySelector('[data-event][aria-pressed="true"]');
+  function selectEvent(node) {
+    selectedEvent = node;
+    nodes.forEach(option => option.setAttribute('aria-pressed', String(option === node)));
+    eventDetails.forEach(details => { details.hidden = details.id !== node.dataset.event; });
+  }
+  nodes.forEach(node => node.addEventListener('click', () => selectEvent(node)));
+  filters.forEach(button => button.addEventListener('click', () => {
+    const selection = button.dataset.filter;
+    filters.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
+    lanes.forEach(lane => { lane.hidden = selection !== 'all' && lane.dataset.lane !== selection; });
+    if (selectedEvent.closest('[data-lane]').hidden) {
+      selectEvent(document.querySelector('[data-lane]:not([hidden]) [data-event]'));
+    }
+  }));
+  const wireButtons = document.querySelectorAll('[data-wire]');
+  const wireStages = document.querySelectorAll('[data-stage]');
+  function selectWire(button) {
+    wireButtons.forEach(option => {
+      option.setAttribute('aria-pressed', String(option === button));
+      document.getElementById(option.getAttribute('aria-controls')).hidden = option !== button;
+    });
+    wireStages.forEach(stage => {
+      if (stage.dataset.stage === button.dataset.wire) stage.setAttribute('aria-current', 'step');
+      else stage.removeAttribute('aria-current');
+    });
+  }
+  wireButtons.forEach(button => button.addEventListener('click', () => {
+    selectWire(button);
+  }));
+  selectWire(wireButtons[0]);
+</script>
+</body>
+</html>

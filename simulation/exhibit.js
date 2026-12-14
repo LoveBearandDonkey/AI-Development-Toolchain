@@ -13,10 +13,9 @@
   const BAND_WIDTH = 25;
   const BAND_DEPTH = 13;
   const PLANES = [
-    { label: '.pole-measured', y: 55, depth: 23, fill: ['#13332d', '#245b4b', '#102d29'], edge: '#61dcb6' },
-    { label: '.pole-theory', y: 294, depth: 46, fill: ['#142b44', '#254d6d', '#142d49'], edge: '#6eb6ff' },
+    { label: '.pole-measured', y: 55, radius: 185, depth: 23, fill: ['#13332d', '#245b4b', '#102d29'], edge: '#61dcb6' },
+    { label: '.pole-theory', y: 294, radius: 276, depth: 62, fill: ['#142b44', '#254d6d', '#142d49'], edge: '#6eb6ff' },
   ];
-  const TRACK_RADIUS = 185;
   const TRACK_COUNT = 88;
   const TOOL_ANGLE = 2 * Math.PI / 3;
   const PERIOD = 5000;
@@ -48,11 +47,13 @@
   function createTracks(top, bottom) {
     return Array.from({ length: TRACK_COUNT }, (_, index) => {
       const angle = (index + .21) * TWO_PI / TRACK_COUNT;
+      const horizontal = Math.cos(angle);
       const depth = Math.sin(angle);
       return {
-        x: CENTER + TRACK_RADIUS * Math.cos(angle),
-        top: top.y + top.depth * depth,
-        bottom: bottom.y + bottom.depth * depth,
+        topX: CENTER + top.radius * horizontal,
+        topY: top.y + top.depth * depth,
+        bottomX: CENTER + bottom.radius * horizontal,
+        bottomY: bottom.y + bottom.depth * depth,
         front: depth > 0,
         phase: ((index * 37) % TRACK_COUNT) / TRACK_COUNT,
         period: 5.1 + (index % 7) * .27,
@@ -111,11 +112,11 @@
     ctx.restore();
   }
 
-  function drawPlane(ctx, { y, depth, fill, edge }) {
+  function drawPlane(ctx, { y, radius, depth, fill, edge }) {
     const [start, middle, end] = fill;
-    const paint = gradient(ctx, CENTER - TRACK_RADIUS, y - depth, CENTER + TRACK_RADIUS, y + depth,
+    const paint = gradient(ctx, CENTER - radius, y - depth, CENTER + radius, y + depth,
       [[0, start], [.55, middle], [1, end]]);
-    ellipse(ctx, CENTER, y, TRACK_RADIUS, depth, paint, edge, .8);
+    ellipse(ctx, CENTER, y, radius, depth, paint, edge, .8);
   }
 
   function drawTracks(ctx, top, bottom) {
@@ -123,7 +124,7 @@
     const near = gradient(ctx, 0, top, 0, bottom, [[0, '#9cf9dd23'], [.51, '#97e8e913'], [1, '#99d3ff29']]);
 
     for (const track of tracks) {
-      line(ctx, track.x, track.top, track.x, track.bottom, track.front ? near : far, .85);
+      line(ctx, track.topX, track.topY, track.bottomX, track.bottomY, track.front ? near : far, .85);
     }
   }
 
@@ -206,15 +207,16 @@
 
   function drawFlow(seconds) {
     for (const track of tracks) {
-      // A triangle wave keeps x fixed and reverses travel at each plane.
+      // A triangle wave reverses travel at each end of the track.
       const phase = (seconds / track.period + track.phase) % 1;
       const progress = 1 - Math.abs(phase * 2 - 1);
-      const y = track.top + progress * (track.bottom - track.top);
+      const x = track.topX + progress * (track.bottomX - track.topX);
+      const y = track.topY + progress * (track.bottomY - track.topY);
       const radius = track.front ? 1.15 : .8;
       const ink = phase < .5 ? '144,252,211' : '160,210,255';
 
-      ellipse(context, track.x, y, radius + 1.1, radius + 1.1, `rgba(${ink},${track.front ? .13 : .06})`);
-      ellipse(context, track.x, y, radius, radius, `rgba(${ink},${track.front ? .93 : .63})`);
+      ellipse(context, x, y, radius + 1.1, radius + 1.1, `rgba(${ink},${track.front ? .13 : .06})`);
+      ellipse(context, x, y, radius, radius, `rgba(${ink},${track.front ? .93 : .63})`);
     }
   }
 
