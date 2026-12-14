@@ -61,55 +61,69 @@ nav a:hover { color: var(--accent); text-decoration: underline; }
 .chapter-label { color: var(--accent); font: 700 .82rem var(--label); letter-spacing: .12em; margin-bottom: 13px; }
 .section-head h2 { font-size: clamp(1.87rem, 3.25vw, 3rem); line-height: 1.23; letter-spacing: -.045em; }
 .section-head p { color: var(--muted); margin-top: 14px; max-width: 790px; }
+#evolution {
+  --ink: #202020;
+  --muted: #595959;
+  --line: #dedede;
+  --accent: #333;
+  color: var(--ink);
+  background: #f7f7f7;
+}
+#evolution :focus-visible { outline-color: #444; }
 .timeline-shell { border: 1px solid var(--line); border-radius: 12px; background: #fff; overflow: hidden; }
 .timeline-controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 15px 17px; gap: 12px; }
 .filters, .legend { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.filters button { font-size: .82rem; font-weight: 650; border: 1px solid #d2ded3; color: #355049; background: #f7f9f5; border-radius: 5px; padding: 5px 9px; }
-.filters button:hover { border-color: #478876; }
-.filters button[aria-pressed="true"] { color: white; background: #205747; border-color: #205747; }
+.filters button { font-size: .82rem; font-weight: 650; border: 1px solid #d6d6d6; color: #383838; background: #fafafa; border-radius: 5px; padding: 5px 9px; }
+.filters button:hover { border-color: #888; }
+.filters button[aria-pressed="true"] { color: white; background: #292929; border-color: #292929; }
 .legend { gap: 6px 13px; font-size: .77rem; color: var(--muted); }
 .legend span { display: inline-flex; gap: 5px; align-items: center; }
 .mark { display: inline-block; width: 9px; height: 9px; flex: 0 0 9px; background: var(--tag); border-radius: 50%; }
-.t { --tag: #087f67; --tint: #ebf6ef; }
-.i { --tag: #425da8; --tint: #eff2fb; }
-.w { --tag: #785295; --tint: #f5eef9; }
-.d { --tag: #a45020; --tint: #fbf1e8; }
-.e { --tag: #75630e; --tint: #f8f4de; }
+.t { --tag: #087f67; }
+.i { --tag: #425da8; }
+.w { --tag: #785295; }
+.d { --tag: #a45020; }
 .timeline-scroll { overflow-x: auto; border-top: 1px solid var(--line); }
-.timeline-plot { min-width: 1040px; }
+.timeline-plot { --year-guide: #aaa; position: relative; isolation: isolate; min-width: 1040px; }
+.timeline-connections { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+.timeline-connections polyline { fill: none; stroke: var(--tag); stroke-width: 1.35; stroke-dasharray: 5 5; stroke-linecap: round; stroke-linejoin: round; opacity: .8; }
 .timeline-axis, .lane { display: grid; grid-template-columns: 147px minmax(0, 1fr); }
-.timeline-axis { height: 44px; color: #38534b; background: #edf2eb; font: 650 .76rem var(--label); }
-.lane-label { position: sticky; left: 0; z-index: 2; padding: 10px 11px 10px 16px; align-content: center; border-right: 1px solid var(--line); background: #f4f7f1; }
-.timeline-axis .lane-label { background: #edf2eb; }
+.timeline-axis { height: 44px; color: #454545; background: #ededed; font: 650 .76rem var(--label); }
+.lane-label { position: sticky; left: 0; z-index: 2; padding: 10px 11px 10px 16px; align-content: center; border-right: 1px solid var(--line); background: #f5f5f5; }
+.timeline-axis .lane-label { background: #ededed; }
 .axis-plot, .rail { position: relative; margin-inline: 15px 23px; }
-.axis-plot::after { content: ""; position: absolute; bottom: 0; inset-inline: 0; height: 1px; background: #a3b6ad; }
+.axis-plot::after { content: ""; position: absolute; bottom: 0; inset-inline: 0; height: 1px; background: #b4b4b4; }
 .axis-plot span { position: absolute; left: var(--x); bottom: 10px; transform: translateX(-50%); white-space: nowrap; }
-.axis-plot span::after { content: ""; position: absolute; width: 1px; height: 5px; background: #92aa9f; left: 50%; bottom: -10px; }
-.axis-break { position: absolute; z-index: 1; left: 8%; bottom: -6px; background: #edf2eb; padding: 0 4px; color: #60786f; font: 700 13px/13px var(--label); }
-.lane { min-height: 93px; border-bottom: 1px solid #e5ebe4; }
-.lane h3 { font-size: .96rem; line-height: 1.23; overflow-wrap: anywhere; }
-.lane header span { display: block; margin-top: 5px; color: var(--muted); font-size: .71rem; line-height: 1.4; }
-.rail::before { content: ""; position: absolute; left: var(--first); right: 2%; top: 50%; height: 1px; background: #819d91; }
-.lane[data-lane="copilot"] .rail::after { content: "//"; position: absolute; left: 8%; top: 50%; transform: translateY(-50%); padding-inline: 4px; background: white; color: #60786f; font: 700 13px/13px var(--label); }
-.quarter-guides i { position: absolute; top: 0; bottom: 0; left: var(--x); border-left: 1px dashed #e0e8df; }
-.node { position: absolute; z-index: 1; top: 50%; left: var(--x); display: grid; place-items: center; width: 20px; height: 20px; padding: 0; transform: translate(-50%, -50%); border: 0; border-radius: 50%; color: var(--tag); background: transparent; }
-.node::before { content: ""; width: 11px; height: 11px; background: var(--tag); border: 2px solid #fff; border-radius: 50%; outline: 1px solid var(--tag); }
-.node:hover, .node:focus-visible, .node[aria-pressed="true"] { outline: 1px solid var(--tag); outline-offset: 1px; background: var(--tint); z-index: 2; }
-.node-label { position: absolute; left: 50%; transform: translateX(-50%); padding: 2px 4px; border-radius: 3px; white-space: nowrap; font-size: .73rem; line-height: 1.2; pointer-events: none; color: #344b44; }
-.node.above .node-label { bottom: 22px; }
-.node.below .node-label { top: 22px; }
+.axis-plot span::after { content: ""; position: absolute; width: 1px; height: 5px; background: #b4b4b4; left: 50%; bottom: -10px; }
+.axis-plot .year-start::after { background: var(--year-guide); }
+.lane { min-height: 93px; border-bottom: 1px solid #e7e7e7; }
+.lane h3 { display: flex; align-items: center; gap: 7px; font-size: .96rem; line-height: 1.23; overflow-wrap: anywhere; }
+.lane-icon { display: block; width: 20px; height: 20px; flex: 0 0 20px; object-fit: contain; }
+.rail::before { content: ""; position: absolute; left: var(--first); right: 2%; top: 50%; height: 1px; background: #a0a0a0; }
+.quarter-guides i { position: absolute; top: 0; bottom: 0; left: var(--x); border-left: 1px dashed #e2e2e2; }
+.quarter-guides .year-start { bottom: -1px; border-left-style: solid; border-left-color: var(--year-guide); }
+.node { position: absolute; z-index: 1; top: calc(50% + var(--node-offset, 0px)); left: var(--x); display: grid; place-items: center; width: 20px; height: 20px; padding: 0; transform: translate(-50%, -50%); border: 0; border-radius: 50%; color: var(--ink); background: transparent; }
+.node.same-day.above { --node-offset: -11px; }
+.node.same-day.below { --node-offset: 11px; }
+.node::before { content: ""; width: 9px; height: 9px; background: var(--tag); border-radius: 50%; }
+.node:hover, .node:focus-visible, .node[aria-pressed="true"] { background: color-mix(in srgb, var(--tag) 30%, transparent); z-index: 2; }
+#evolution .node:focus-visible { outline: none; }
+.node-label { position: absolute; left: 50%; transform: translateX(-50%); padding: 2px 4px; border-radius: 3px; white-space: nowrap; font-size: .73rem; line-height: 1.2; color: #454545; }
+.node.above .node-label { bottom: 17px; }
+.node.below .node-label { top: 17px; }
 .node.align-start .node-label { left: 3px; transform: none; }
 .node.align-end .node-label { right: 2px; left: auto; transform: none; }
-.node:hover .node-label, .node:focus-visible .node-label, .node[aria-pressed="true"] .node-label { color: var(--tag); background: var(--tint); }
-.timeline-detail { display: grid; padding: 12px 16px; min-height: 94px; align-items: stretch; background: #f8faf7; }
-.milestone { display: grid; grid-template-columns: minmax(135px, 1fr) 3.2fr max-content; align-items: center; gap: 6px 13px; padding: 10px 13px; border-left: 2px solid var(--tag); border-radius: 5px; background: var(--tint); overflow-wrap: anywhere; }
-.event-meta { display: grid; grid-template-columns: max-content 1fr; align-items: center; justify-content: start; gap: 2px 6px; font-size: .75rem; font-weight: 650; color: var(--tag); }
+.node:hover .node-label, .node:focus-visible .node-label, .node[aria-pressed="true"] .node-label { color: var(--ink); background: #efefef; }
+.node:focus-visible .node-label { text-decoration: underline; text-underline-offset: 2px; }
+.timeline-detail { display: grid; padding: 12px 16px; min-height: 94px; align-items: stretch; background: #fafafa; }
+.milestone { display: grid; grid-template-columns: minmax(135px, 1fr) 3.2fr max-content; align-items: center; gap: 6px 13px; padding: 10px 13px; border-left: 2px solid #777; border-radius: 5px; background: #f1f1f1; overflow-wrap: anywhere; }
+.event-meta { display: grid; grid-template-columns: max-content 1fr; align-items: center; justify-content: start; gap: 2px 6px; font-size: .75rem; font-weight: 650; color: #424242; }
 .event-meta time { font-family: var(--label); }
 .event-meta span { grid-column: 2; }
 .milestone h4 { font-size: .96rem; line-height: 1.25; margin-bottom: 4px; }
-.milestone p { color: #334a45; font-size: .81rem; line-height: 1.45; }
+.milestone p { color: #454545; font-size: .81rem; line-height: 1.45; }
 .event-source { font-size: .75rem; }
-.event-source a { color: #436459; }
+.event-source a { color: #4b4b4b; }
 .chart-note { padding: 11px 16px; border-top: 1px solid var(--line); color: var(--muted); font-size: .77rem; }
 .band { background: #eaf0e8; border-block: 1px solid #d9e4d8; }
 .panel, .table-wrap { background: #fff; border: 1px solid var(--line); border-radius: 10px; }
@@ -245,6 +259,7 @@ nav a:hover { color: var(--accent); text-decoration: underline; }
   .hero h1, .hero h1 span, .hero p, .rsi-band .section-head p, .rsi-band p, .rsi-band a, .rsi-band .chapter-label { color: var(--ink); }
   .chapter { padding-block: 22px; }
   .timeline-plot { min-width: 0; }
+  .timeline-connections { display: none; }
   .timeline-axis, .lane { grid-template-columns: 95px minmax(0, 1fr); }
   .lane[hidden] { display: grid !important; }
   .lane { min-height: 52px; }
@@ -287,15 +302,204 @@ nav a:hover { color: var(--accent); text-decoration: underline; }
     </div>
   </div>
 
-  <section class="frame chapter" id="evolution">
-    <div class="section-head"><div class="chapter-label">01 / 演进</div><h2>每家起点不同，最后都在增加入口</h2><p>Claude Code 在 2025 年从终端扩展到 IDE、网页和桌面，同时更新了 TUI。Codex 也先推出终端入口。GitHub Copilot 的方向相反，Google 则让 IDE Agent 和终端 Agent 同日进入开发者工作流。</p></div>
-    <div class="timeline-shell">
-      <div class="timeline-controls"><div class="filters" role="group" aria-label="筛选时间线产品"><button type="button" data-filter="all" aria-pressed="true">全部产品</button><button type="button" data-filter="claude" aria-pressed="false">Claude</button><button type="button" data-filter="codex" aria-pressed="false">Codex</button><button type="button" data-filter="gemini" aria-pressed="false">Gemini</button><button type="button" data-filter="copilot" aria-pressed="false">GitHub Copilot</button></div><div class="legend" aria-label="体验维度图例"><span><i class="mark t"></i>终端</span><span><i class="mark i"></i>IDE</span><span><i class="mark w"></i>网页 / 云端</span><span><i class="mark d"></i>桌面</span><span><i class="mark e"></i>生态 / 工作台</span></div></div>
-      <div class="timeline" aria-label="四条产品线的里程碑时间线"><div class="timeline-scroll" role="region" aria-label="产品日期图，窄屏可横向滚动" tabindex="0"><div class="timeline-plot"><div class="timeline-axis" aria-hidden="true"><span class="lane-label">产品 / 日期</span><div class="axis-plot"><span style="--x:2.5%">2021</span><span style="--x:13.5%">2025.01</span><span style="--x:23.991573033707866%">04</span><span style="--x:34.5997191011236%">07</span><span style="--x:45.324438202247194%">10</span><span style="--x:56.049157303370784%">2026.01</span><span style="--x:66.54073033707866%">04</span><span style="--x:77.14887640449439%">07</span><span style="--x:87.87359550561797%">10</span><span style="--x:96.5%">12.14</span><i class="axis-break">//</i></div></div><div class="lane" data-lane="claude"><header class="lane-label"><h3>Claude</h3><span>Anthropic</span></header><div class="rail" style="--first:19.79494382022472%"><div class="quarter-guides" aria-hidden="true"><i style="--x:2.5%"></i><i style="--x:13.5%"></i><i style="--x:23.991573033707866%"></i><i style="--x:34.5997191011236%"></i><i style="--x:45.324438202247194%"></i><i style="--x:56.049157303370784%"></i><i style="--x:66.54073033707866%"></i><i style="--x:77.14887640449439%"></i><i style="--x:87.87359550561797%"></i><i style="--x:96.5%"></i></div><button type="button" class="node t  above" style="--x:19.79494382022472%" data-event="event-claude-0" aria-controls="event-claude-0" aria-pressed="false" aria-label="Claude 2025-02-24 Claude Code 研究预览"><span class="node-label">Code 预览</span></button><button type="button" class="node i  below" style="--x:45.09129213483146%" data-event="event-claude-1" aria-controls="event-claude-1" aria-pressed="false" aria-label="Claude 2025-09-29 VS Code 扩展 + 终端 2.0"><span class="node-label">VS Code</span></button><button type="button" class="node w  above" style="--x:47.53932584269663%" data-event="event-claude-2" aria-controls="event-claude-2" aria-pressed="false" aria-label="Claude 2025-10-20 Claude Code 网页版"><span class="node-label">网页 Code</span></button><button type="button" class="node d  below" style="--x:51.61938202247191%" data-event="event-claude-3" aria-controls="event-claude-3" aria-pressed="true" aria-label="Claude 2025-11-24 Claude Desktop 加入 Code"><span class="node-label">桌面 Code</span></button><button type="button" class="node e  above" style="--x:57.681179775280896%" data-event="event-claude-4" aria-controls="event-claude-4" aria-pressed="false" aria-label="Claude 2026-01 Claude Cowork 研究预览"><span class="node-label">Cowork</span></button><button type="button" class="node e  below" style="--x:62.34410112359551%" data-event="event-claude-5" aria-controls="event-claude-5" aria-pressed="false" aria-label="Claude 2026-02-24 Cowork 团队插件"><span class="node-label">团队插件</span></button><button type="button" class="node e align-end above" style="--x:95.91713483146067%" data-event="event-claude-6" aria-controls="event-claude-6" aria-pressed="false" aria-label="Claude 2026-12-09 Explore 制品发现页"><span class="node-label">Explore</span></button></div></div><div class="lane" data-lane="codex"><header class="lane-label"><h3>Codex</h3><span>OpenAI</span></header><div class="rail" style="--first:25.740168539325843%"><div class="quarter-guides" aria-hidden="true"><i style="--x:2.5%"></i><i style="--x:13.5%"></i><i style="--x:23.991573033707866%"></i><i style="--x:34.5997191011236%"></i><i style="--x:45.324438202247194%"></i><i style="--x:56.049157303370784%"></i><i style="--x:66.54073033707866%"></i><i style="--x:77.14887640449439%"></i><i style="--x:87.87359550561797%"></i><i style="--x:96.5%"></i></div><button type="button" class="node t  above" style="--x:25.740168539325843%" data-event="event-codex-0" aria-controls="event-codex-0" aria-pressed="false" aria-label="Codex 2025-04-16 Codex CLI 发布"><span class="node-label">CLI</span></button><button type="button" class="node w  below" style="--x:29.2373595505618%" data-event="event-codex-1" aria-controls="event-codex-1" aria-pressed="false" aria-label="Codex 2025-05-16 Codex 云端研究预览"><span class="node-label">云端 Codex</span></button><button type="button" class="node i  above" style="--x:39.84550561797753%" data-event="event-codex-2" aria-controls="event-codex-2" aria-pressed="false" aria-label="Codex 2025-08 Codex IDE 扩展"><span class="node-label">IDE 扩展</span></button><button type="button" class="node d  below" style="--x:59.77949438202247%" data-event="event-codex-3" aria-controls="event-codex-3" aria-pressed="false" aria-label="Codex 2026-02-02 Codex App 发布"><span class="node-label">Codex App</span></button><button type="button" class="node e  above" style="--x:68.28932584269663%" data-event="event-codex-4" aria-controls="event-codex-4" aria-pressed="false" aria-label="Codex 2026-04-16 桌面审查与插件扩展"><span class="node-label">审查与插件</span></button><button type="button" class="node e  below" style="--x:78.0814606741573%" data-event="event-codex-5" aria-controls="event-codex-5" aria-pressed="false" aria-label="Codex 2026-07-09 ChatGPT 桌面整合"><span class="node-label">ChatGPT 桌面整合</span></button></div></div><div class="lane" data-lane="gemini"><header class="lane-label"><h3>Gemini</h3><span>Google 开发者产品线</span></header><div class="rail" style="--first:29.703651685393258%"><div class="quarter-guides" aria-hidden="true"><i style="--x:2.5%"></i><i style="--x:13.5%"></i><i style="--x:23.991573033707866%"></i><i style="--x:34.5997191011236%"></i><i style="--x:45.324438202247194%"></i><i style="--x:56.049157303370784%"></i><i style="--x:66.54073033707866%"></i><i style="--x:77.14887640449439%"></i><i style="--x:87.87359550561797%"></i><i style="--x:96.5%"></i></div><button type="button" class="node i  above" style="--x:29.703651685393258%" data-event="event-gemini-0" aria-controls="event-gemini-0" aria-pressed="false" aria-label="Gemini 2025-05-20 Code Assist 正式可用"><span class="node-label">Code Assist</span></button><button type="button" class="node t  below" style="--x:33.9002808988764%" data-event="event-gemini-1" aria-controls="event-gemini-1" aria-pressed="false" aria-label="Gemini 2025-06-25 Gemini CLI + IDE Agent 模式"><span class="node-label">CLI + IDE Agent</span></button><button type="button" class="node d  above" style="--x:50.91994382022472%" data-event="event-gemini-2" aria-controls="event-gemini-2" aria-pressed="false" aria-label="Gemini 2025-11-18 Antigravity 公开预览"><span class="node-label">Antigravity</span></button><button type="button" class="node d  below" style="--x:72.13623595505618%" data-event="event-gemini-3" aria-controls="event-gemini-3" aria-pressed="false" aria-label="Gemini 2026-05-19 Antigravity 2.0 与 CLI"><span class="node-label">Antigravity 2.0</span></button><button type="button" class="node e align-end above" style="--x:94.86797752808988%" data-event="event-gemini-4" aria-controls="event-gemini-4" aria-pressed="false" aria-label="Gemini 2026-11-30 多 Agent 编排与远程执行"><span class="node-label">多 Agent 编排</span></button></div></div><div class="lane" data-lane="copilot"><header class="lane-label"><h3>GitHub Copilot</h3><span>GitHub / VS Code</span></header><div class="rail" style="--first:2.5%"><div class="quarter-guides" aria-hidden="true"><i style="--x:2.5%"></i><i style="--x:13.5%"></i><i style="--x:23.991573033707866%"></i><i style="--x:34.5997191011236%"></i><i style="--x:45.324438202247194%"></i><i style="--x:56.049157303370784%"></i><i style="--x:66.54073033707866%"></i><i style="--x:77.14887640449439%"></i><i style="--x:87.87359550561797%"></i><i style="--x:96.5%"></i></div><button type="button" class="node i align-start above" style="--x:2.5%" data-event="event-copilot-0" aria-controls="event-copilot-0" aria-pressed="false" aria-label="GitHub Copilot 2021-06-29 IDE 补全技术预览"><span class="node-label">IDE 补全</span></button><button type="button" class="node i  below" style="--x:17.696629213483146%" data-event="event-copilot-1" aria-controls="event-copilot-1" aria-pressed="false" aria-label="GitHub Copilot 2025-02-06 VS Code Agent Mode 预览"><span class="node-label">VS Code Agent</span></button><button type="button" class="node w  above" style="--x:29.587078651685392%" data-event="event-copilot-2" aria-controls="event-copilot-2" aria-pressed="false" aria-label="GitHub Copilot 2025-05-19 GitHub Coding Agent"><span class="node-label">Coding Agent</span></button><button type="button" class="node t  below" style="--x:44.625%" data-event="event-copilot-3" aria-controls="event-copilot-3" aria-pressed="false" aria-label="GitHub Copilot 2025-09-25 Copilot CLI 公开预览"><span class="node-label">Copilot CLI</span></button><button type="button" class="node d  above" style="--x:67.3567415730337%" data-event="event-copilot-4" aria-controls="event-copilot-4" aria-pressed="false" aria-label="GitHub Copilot 2026-04-08 VS Code Agents 伴随应用"><span class="node-label">VS Code Agents</span></button><button type="button" class="node d  below" style="--x:75.51685393258427%" data-event="event-copilot-5" aria-controls="event-copilot-5" aria-pressed="false" aria-label="GitHub Copilot 2026-06-17 GitHub Copilot App 正式可用"><span class="node-label">Copilot App</span></button><button type="button" class="node e align-end above" style="--x:95.91713483146067%" data-event="event-copilot-6" aria-controls="event-copilot-6" aria-pressed="false" aria-label="GitHub Copilot 2026-12-09 VS Code Agents 窗口继续扩展"><span class="node-label">会话恢复</span></button></div></div></div></div><div class="timeline-detail" aria-live="polite"><article class="milestone t" id="event-claude-0" hidden><div class="event-meta"><i class="mark t"></i><time datetime="2025-02-24">2025.02.24</time><span>Claude · 终端</span></div><div class="event-text"><h4>Claude Code 研究预览</h4><p>在终端里读写代码、运行命令和测试。</p></div><div class="event-source"><a href="https://www.anthropic.com/news/claude-3-7-sonnet" target="_blank" rel="noopener noreferrer" aria-label="查看Claude Code 研究预览的发布来源">发布来源 ↗</a></div></article><article class="milestone i" id="event-claude-1" hidden><div class="event-meta"><i class="mark i"></i><time datetime="2025-09-29">2025.09.29</time><span>Claude · IDE</span></div><div class="event-text"><h4>VS Code 扩展 + 终端 2.0</h4><p>同日发布图形侧栏、内联 diff，以及更新后的终端界面。</p></div><div class="event-source"><a href="https://www.anthropic.com/news/enabling-claude-code-to-work-more-autonomously" target="_blank" rel="noopener noreferrer" aria-label="查看VS Code 扩展 + 终端 2.0的发布来源">发布来源 ↗</a></div></article><article class="milestone w" id="event-claude-2" hidden><div class="event-meta"><i class="mark w"></i><time datetime="2025-10-20">2025.10.20</time><span>Claude · 网页 / 云端</span></div><div class="event-text"><h4>Claude Code 网页版</h4><p>连接 GitHub 后可异步委派云端任务。</p></div><div class="event-source"><a href="https://claude.com/resources/articles/claude-code-on-the-web" target="_blank" rel="noopener noreferrer" aria-label="查看Claude Code 网页版的发布来源">发布来源 ↗</a></div></article><article class="milestone d" id="event-claude-3"><div class="event-meta"><i class="mark d"></i><time datetime="2025-11-24">2025.11.24</time><span>Claude · 桌面</span></div><div class="event-text"><h4>Claude Desktop 加入 Code</h4><p>桌面可并行管理本地和远程会话。</p></div><div class="event-source"><a href="https://www.anthropic.com/news/claude-opus-4-5" target="_blank" rel="noopener noreferrer" aria-label="查看Claude Desktop 加入 Code的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-claude-4" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-01">2026.01</time><span>Claude · 生态 / 工作台</span></div><div class="event-text"><h4>Claude Cowork 研究预览</h4><p>把 Agent 的多步执行扩展到文件、应用和知识工作。</p></div><div class="event-source"><a href="https://ipo.anthropic.com/documents/us/prospectus.pdf#page=22" target="_blank" rel="noopener noreferrer" aria-label="查看Claude Cowork 研究预览的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-claude-5" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-02-24">2026.02.24</time><span>Claude · 生态 / 工作台</span></div><div class="event-text"><h4>Cowork 团队插件</h4><p>面向企业扩展工作流、连接器和私有插件市场。</p></div><div class="event-source"><a href="https://claude.com/resources/articles/cowork-plugins-across-enterprise" target="_blank" rel="noopener noreferrer" aria-label="查看Cowork 团队插件的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-claude-6" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-12-09">2026.12.09</time><span>Claude · 生态 / 工作台</span></div><div class="event-text"><h4>Explore 制品发现页</h4><p>从同事分享的 Artifact 开始复用或改编。</p></div><div class="event-source"><a href="https://claude.com/resources/articles/explore-artifacts" target="_blank" rel="noopener noreferrer" aria-label="查看Explore 制品发现页的发布来源">发布来源 ↗</a></div></article><article class="milestone t" id="event-codex-0" hidden><div class="event-meta"><i class="mark t"></i><time datetime="2025-04-16">2025.04.16</time><span>Codex · 终端</span></div><div class="event-text"><h4>Codex CLI 发布</h4><p>开源的本地终端编码 Agent。</p></div><div class="event-source"><a href="https://openai.com/index/introducing-o3-and-o4-mini/" target="_blank" rel="noopener noreferrer" aria-label="查看Codex CLI 发布的发布来源">发布来源 ↗</a></div></article><article class="milestone w" id="event-codex-1" hidden><div class="event-meta"><i class="mark w"></i><time datetime="2025-05-16">2025.05.16</time><span>Codex · 网页 / 云端</span></div><div class="event-text"><h4>Codex 云端研究预览</h4><p>在 ChatGPT 委派，独立云沙箱并行执行。</p></div><div class="event-source"><a href="https://openai.com/index/introducing-codex/" target="_blank" rel="noopener noreferrer" aria-label="查看Codex 云端研究预览的发布来源">发布来源 ↗</a></div></article><article class="milestone i" id="event-codex-2" hidden><div class="event-meta"><i class="mark i"></i><time datetime="2025-08">2025.08</time><span>Codex · IDE</span></div><div class="event-text"><h4>Codex IDE 扩展</h4><p>在编辑器中编辑、审查，也可委派到云端。</p></div><div class="event-source"><a href="https://community.openai.com/t/introducing-the-codex-ide-extension/1354930" target="_blank" rel="noopener noreferrer" aria-label="查看Codex IDE 扩展的发布来源">发布来源 ↗</a></div></article><article class="milestone d" id="event-codex-3" hidden><div class="event-meta"><i class="mark d"></i><time datetime="2026-02-02">2026.02.02</time><span>Codex · 桌面</span></div><div class="event-text"><h4>Codex App 发布</h4><p>macOS 首发，3 月 4 日加入 Windows。桌面集中管理并行任务、worktree、技能和自动化。</p></div><div class="event-source"><a href="https://openai.com/index/introducing-the-codex-app/" target="_blank" rel="noopener noreferrer" aria-label="查看Codex App 发布的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-codex-4" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-04-16">2026.04.16</time><span>Codex · 生态 / 工作台</span></div><div class="event-text"><h4>桌面审查与插件扩展</h4><p>增加应用内浏览器、PR 审查、SSH 开发环境和更多工具接入。</p></div><div class="event-source"><a href="https://openai.com/index/codex-for-almost-everything/" target="_blank" rel="noopener noreferrer" aria-label="查看桌面审查与插件扩展的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-codex-5" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-07-09">2026.07.09</time><span>Codex · 生态 / 工作台</span></div><div class="event-text"><h4>ChatGPT 桌面整合</h4><p>Chat、Work 和 Codex 在同一个桌面应用中提供入口。</p></div><div class="event-source"><a href="https://openai.com/index/chatgpt-for-your-most-ambitious-work/" target="_blank" rel="noopener noreferrer" aria-label="查看ChatGPT 桌面整合的发布来源">发布来源 ↗</a></div></article><article class="milestone i" id="event-gemini-0" hidden><div class="event-meta"><i class="mark i"></i><time datetime="2025-05-20">2025.05.20</time><span>Gemini · IDE</span></div><div class="event-text"><h4>Code Assist 正式可用</h4><p>个人版支持 IDE 内历史、审查与自定义命令。</p></div><div class="event-source"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemini-code-assist-updates-google-io-2025/" target="_blank" rel="noopener noreferrer" aria-label="查看Code Assist 正式可用的发布来源">发布来源 ↗</a></div></article><article class="milestone t" id="event-gemini-1" hidden><div class="event-meta"><i class="mark t"></i><time datetime="2025-06-25">2025.06.25</time><span>Gemini · 终端</span></div><div class="event-text"><h4>Gemini CLI + IDE Agent 模式</h4><p>开源终端 Agent 与 VS Code Insiders Agent 模式同步发布。</p></div><div class="event-source"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/introducing-gemini-cli-open-source-ai-agent/" target="_blank" rel="noopener noreferrer" aria-label="查看Gemini CLI + IDE Agent 模式的发布来源">发布来源 ↗</a></div></article><article class="milestone d" id="event-gemini-2" hidden><div class="event-meta"><i class="mark d"></i><time datetime="2025-11-18">2025.11.18</time><span>Gemini · 桌面</span></div><div class="event-text"><h4>Antigravity 公开预览</h4><p>在熟悉的编辑器基础上增加跨工作区 Agent 管理和制品。</p></div><div class="event-source"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/gemini-3-developers/" target="_blank" rel="noopener noreferrer" aria-label="查看Antigravity 公开预览的发布来源">发布来源 ↗</a></div></article><article class="milestone d" id="event-gemini-3" hidden><div class="event-meta"><i class="mark d"></i><time datetime="2026-05-19">2026.05.19</time><span>Gemini · 桌面</span></div><div class="event-text"><h4>Antigravity 2.0 与 CLI</h4><p>推出独立桌面应用，并为终端用户提供 Antigravity CLI 迁移路径。</p></div><div class="event-source"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/google-io-2026-developer-highlights/" target="_blank" rel="noopener noreferrer" aria-label="查看Antigravity 2.0 与 CLI的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-gemini-4" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-11-30">2026.11.30</time><span>Gemini · 生态 / 工作台</span></div><div class="event-text"><h4>多 Agent 编排与远程执行</h4><p>官方总结近期更新，包括 Orchestrator、/swarm 和 Remote Agents，覆盖桌面、CLI 与 IDE 扩展。</p></div><div class="event-source"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/google-antigravity-varun-mohan/" target="_blank" rel="noopener noreferrer" aria-label="查看多 Agent 编排与远程执行的发布来源">发布来源 ↗</a></div></article><article class="milestone i" id="event-copilot-0" hidden><div class="event-meta"><i class="mark i"></i><time datetime="2021-06-29">2021.06.29</time><span>GitHub Copilot · IDE</span></div><div class="event-text"><h4>IDE 补全技术预览</h4><p>从编辑器里的 AI 结对编程起步。</p></div><div class="event-source"><a href="https://github.blog/news-insights/product-news/introducing-github-copilot-ai-pair-programmer/" target="_blank" rel="noopener noreferrer" aria-label="查看IDE 补全技术预览的发布来源">发布来源 ↗</a></div></article><article class="milestone i" id="event-copilot-1" hidden><div class="event-meta"><i class="mark i"></i><time datetime="2025-02-06">2025.02.06</time><span>GitHub Copilot · IDE</span></div><div class="event-text"><h4>VS Code Agent Mode 预览</h4><p>从补全走向自主编辑、执行和迭代。</p></div><div class="event-source"><a href="https://github.blog/news-insights/product-news/github-copilot-the-agent-awakens/" target="_blank" rel="noopener noreferrer" aria-label="查看VS Code Agent Mode 预览的发布来源">发布来源 ↗</a></div></article><article class="milestone w" id="event-copilot-2" hidden><div class="event-meta"><i class="mark w"></i><time datetime="2025-05-19">2025.05.19</time><span>GitHub Copilot · 网页 / 云端</span></div><div class="event-text"><h4>GitHub Coding Agent</h4><p>从 Issue 委派后台任务，结果以 PR 回到评审流程。</p></div><div class="event-source"><a href="https://github.blog/news-insights/product-news/github-copilot-meet-the-new-coding-agent/" target="_blank" rel="noopener noreferrer" aria-label="查看GitHub Coding Agent的发布来源">发布来源 ↗</a></div></article><article class="milestone t" id="event-copilot-3" hidden><div class="event-meta"><i class="mark t"></i><time datetime="2025-09-25">2025.09.25</time><span>GitHub Copilot · 终端</span></div><div class="event-text"><h4>Copilot CLI 公开预览</h4><p>独立的交互式终端 Agent，2026 年 2 月 25 日正式可用。</p></div><div class="event-source"><a href="https://github.blog/changelog/2025-09-25-upcoming-deprecation-of-gh-copilot-cli-extension/" target="_blank" rel="noopener noreferrer" aria-label="查看Copilot CLI 公开预览的发布来源">发布来源 ↗</a> · <a href="https://blog.github.com/changelog/2026-02-25-github-copilot-cli-is-now-generally-available/" target="_blank" rel="noopener noreferrer">正式可用 ↗</a></div></article><article class="milestone d" id="event-copilot-4" hidden><div class="event-meta"><i class="mark d"></i><time datetime="2026-04-08">2026.04.08</time><span>GitHub Copilot · 桌面</span></div><div class="event-text"><h4>VS Code Agents 伴随应用</h4><p>集中交接、并行监看会话和审查 diff。</p></div><div class="event-source"><a href="https://code.visualstudio.com/updates/v1_115/" target="_blank" rel="noopener noreferrer" aria-label="查看VS Code Agents 伴随应用的发布来源">发布来源 ↗</a></div></article><article class="milestone d" id="event-copilot-5" hidden><div class="event-meta"><i class="mark d"></i><time datetime="2026-06-17">2026.06.17</time><span>GitHub Copilot · 桌面</span></div><div class="event-text"><h4>GitHub Copilot App 正式可用</h4><p>从 Issue、PR 或提示启动，跨仓库用独立 worktree 并行。</p></div><div class="event-source"><a href="https://github.blog/changelog/2026-06-17-github-copilot-app-generally-available/" target="_blank" rel="noopener noreferrer" aria-label="查看GitHub Copilot App 正式可用的发布来源">发布来源 ↗</a></div></article><article class="milestone e" id="event-copilot-6" hidden><div class="event-meta"><i class="mark e"></i><time datetime="2026-12-09">2026.12.09</time><span>GitHub Copilot · 生态 / 工作台</span></div><div class="event-text"><h4>VS Code Agents 窗口继续扩展</h4><p>增加重启后恢复会话等能力，多根工作区仍为实验功能。</p></div><div class="event-source"><a href="https://code.visualstudio.com/updates/v1_150" target="_blank" rel="noopener noreferrer" aria-label="查看VS Code Agents 窗口继续扩展的发布来源">发布来源 ↗</a></div></article></div></div>
-      <p class="chart-note">点击节点查看日期、体验变化和发布来源。2021 年后有一处断轴，2025 年起按实际日期等比例定位，仅公布月份的节点标在月中。窄屏可横滑。</p>
+  <section class="chapter" id="evolution"><div class="frame">
+    <div class="section-head">
+      <div class="chapter-label">01 / 演进</div>
+      <h2>四条产品线何时推出四种客户端</h2>
+      <p>对比四条产品线推出不同客户端的时间。每种形态保留一个可核实的早期发布节点。</p>
     </div>
-  </section>
-
+    <div class="timeline-shell">
+      <div class="timeline-controls">
+        <div class="filters" role="group" aria-label="筛选时间线产品">
+          <button type="button" data-filter="all" aria-pressed="true">全部产品</button>
+          <button type="button" data-filter="claude" aria-pressed="false">Claude</button>
+          <button type="button" data-filter="codex" aria-pressed="false">Codex</button>
+          <button type="button" data-filter="gemini" aria-pressed="false">Gemini</button>
+          <button type="button" data-filter="copilot" aria-pressed="false">GitHub Copilot</button>
+        </div>
+        <div class="legend" aria-label="客户端形态图例">
+          <span><i class="mark t" aria-hidden="true"></i>命令行（终端）</span>
+          <span><i class="mark i" aria-hidden="true"></i>IDE（集成）</span>
+          <span><i class="mark w" aria-hidden="true"></i>网页（云端）</span>
+          <span><i class="mark d" aria-hidden="true"></i>桌面（GUI 客户端）</span>
+        </div>
+      </div>
+      <div class="timeline" aria-label="四条产品线的客户端里程碑">
+        <div class="timeline-scroll" role="region" aria-label="客户端发布日期图，窄屏可横向滚动" tabindex="0">
+          <div class="timeline-plot">
+            <svg class="timeline-connections" aria-hidden="true"><polyline></polyline></svg>
+            <div class="timeline-axis" aria-hidden="true">
+              <span class="lane-label">产品线</span>
+              <div class="axis-plot">
+                <span class="year-start" style="--x:3.000%">2025.01</span>
+                <span style="--x:18.495%">2025.04</span>
+                <span style="--x:34.161%">2025.07</span>
+                <span style="--x:50.000%">2025.10</span>
+                <span class="year-start" style="--x:65.839%">2026.01</span>
+                <span style="--x:81.333%">2026.04</span>
+                <span style="--x:97.000%">2026.07</span>
+              </div>
+            </div>
+            <div class="lane" data-lane="claude">
+              <header class="lane-label"><h3><img class="lane-icon" src="../pic/claude-32.svg" alt="">Claude</h3></header>
+              <div class="rail" style="--first:12.297%">
+                <div class="quarter-guides" aria-hidden="true"><i class="year-start" style="--x:3.000%"></i><i style="--x:18.495%"></i><i style="--x:34.161%"></i><i style="--x:50.000%"></i><i class="year-start" style="--x:65.839%"></i><i style="--x:81.333%"></i><i style="--x:97.000%"></i></div>
+                <button type="button" class="node t above" style="--x:12.297%" data-event="event-claude-0" aria-controls="event-claude-0" aria-pressed="true" aria-label="Claude 命令行（终端） 2025-02-24 Claude Code 研究预览">
+                  <span class="node-label">命令行（终端）</span>
+                </button>
+                <button type="button" class="node i below" style="--x:27.275%" data-event="event-claude-1" aria-controls="event-claude-1" aria-pressed="false" aria-label="Claude IDE（集成） 2025-05-22 Claude Code IDE 扩展测试版">
+                  <span class="node-label">IDE（集成）</span>
+                </button>
+                <button type="button" class="node w above" style="--x:53.271%" data-event="event-claude-2" aria-controls="event-claude-2" aria-pressed="false" aria-label="Claude 网页（云端） 2025-10-20 Claude Code 网页研究预览">
+                  <span class="node-label">网页（云端）</span>
+                </button>
+                <button type="button" class="node d below" style="--x:59.297%" data-event="event-claude-3" aria-controls="event-claude-3" aria-pressed="false" aria-label="Claude 桌面（GUI 客户端） 2025-11-24 Claude 桌面应用加入 Claude Code">
+                  <span class="node-label">桌面（GUI 客户端）</span>
+                </button>
+              </div>
+            </div>
+            <div class="lane" data-lane="codex">
+              <header class="lane-label"><h3><img class="lane-icon" src="../pic/codex.svg" alt="">Codex</h3></header>
+              <div class="rail" style="--first:21.077%">
+                <div class="quarter-guides" aria-hidden="true"><i class="year-start" style="--x:3.000%"></i><i style="--x:18.495%"></i><i style="--x:34.161%"></i><i style="--x:50.000%"></i><i class="year-start" style="--x:65.839%"></i><i style="--x:81.333%"></i><i style="--x:97.000%"></i></div>
+                <button type="button" class="node t above" style="--x:21.077%" data-event="event-codex-0" aria-controls="event-codex-0" aria-pressed="false" aria-label="Codex 命令行（终端） 2025-04-16 Codex CLI 发布">
+                  <span class="node-label">命令行（终端）</span>
+                </button>
+                <button type="button" class="node w below" style="--x:26.242%" data-event="event-codex-1" aria-controls="event-codex-1" aria-pressed="false" aria-label="Codex 网页（云端） 2025-05-16 Codex 云端研究预览">
+                  <span class="node-label">网页（云端）</span>
+                </button>
+                <button type="button" class="node i above" style="--x:43.974%" data-event="event-codex-2" aria-controls="event-codex-2" aria-pressed="false" aria-label="Codex IDE（集成） 2025-08-27 Codex IDE 扩展发布">
+                  <span class="node-label">IDE（集成）</span>
+                </button>
+                <button type="button" class="node d below" style="--x:71.348%" data-event="event-codex-3" aria-controls="event-codex-3" aria-pressed="false" aria-label="Codex 桌面（GUI 客户端） 2026-02-02 Codex 桌面应用发布">
+                  <span class="node-label">桌面（GUI 客户端）</span>
+                </button>
+              </div>
+            </div>
+            <div class="lane" data-lane="gemini">
+              <header class="lane-label"><h3><img class="lane-icon" src="../pic/google-gemini.svg" alt="">Gemini</h3></header>
+              <div class="rail" style="--first:26.930%">
+                <div class="quarter-guides" aria-hidden="true"><i class="year-start" style="--x:3.000%"></i><i style="--x:18.495%"></i><i style="--x:34.161%"></i><i style="--x:50.000%"></i><i class="year-start" style="--x:65.839%"></i><i style="--x:81.333%"></i><i style="--x:97.000%"></i></div>
+                <button type="button" class="node w above align-end" style="--x:26.930%" data-event="event-gemini-0" aria-controls="event-gemini-0" aria-pressed="false" aria-label="Gemini 网页（云端） 2025-05-20 Jules 网页公开测试">
+                  <span class="node-label">网页（云端）</span>
+                </button>
+                <button type="button" class="node t above align-start same-day" style="--x:33.128%" data-event="event-gemini-1" aria-controls="event-gemini-1" aria-pressed="false" aria-label="Gemini 命令行（终端） 2025-06-25 Gemini CLI 发布">
+                  <span class="node-label">命令行（终端）</span>
+                </button>
+                <button type="button" class="node i below same-day" style="--x:33.128%" data-event="event-gemini-2" aria-controls="event-gemini-2" aria-pressed="false" aria-label="Gemini IDE（集成） 2025-06-25 Gemini Code Assist Agent 模式预览">
+                  <span class="node-label">IDE（集成）</span>
+                </button>
+                <button type="button" class="node d above" style="--x:89.597%" data-event="event-gemini-3" aria-controls="event-gemini-3" aria-pressed="false" aria-label="Gemini 桌面（GUI 客户端） 2026-05-19 Antigravity 2.0 桌面应用发布">
+                  <span class="node-label">桌面（GUI 客户端）</span>
+                </button>
+              </div>
+            </div>
+            <div class="lane" data-lane="copilot">
+              <header class="lane-label"><h3><img class="lane-icon" src="../pic/github%20copilot.png" alt="">GitHub Copilot</h3></header>
+              <div class="rail" style="--first:9.198%">
+                <div class="quarter-guides" aria-hidden="true"><i class="year-start" style="--x:3.000%"></i><i style="--x:18.495%"></i><i style="--x:34.161%"></i><i style="--x:50.000%"></i><i class="year-start" style="--x:65.839%"></i><i style="--x:81.333%"></i><i style="--x:97.000%"></i></div>
+                <button type="button" class="node i above" style="--x:9.198%" data-event="event-copilot-0" aria-controls="event-copilot-0" aria-pressed="false" aria-label="GitHub Copilot IDE（集成） 2025-02-06 VS Code Agent Mode 预览">
+                  <span class="node-label">IDE（集成）</span>
+                </button>
+                <button type="button" class="node w below" style="--x:26.758%" data-event="event-copilot-1" aria-controls="event-copilot-1" aria-pressed="false" aria-label="GitHub Copilot 网页（云端） 2025-05-19 GitHub Coding Agent 公开预览">
+                  <span class="node-label">网页（云端）</span>
+                </button>
+                <button type="button" class="node t above" style="--x:48.967%" data-event="event-copilot-2" aria-controls="event-copilot-2" aria-pressed="false" aria-label="GitHub Copilot 命令行（终端） 2025-09-25 GitHub Copilot CLI 公开预览">
+                  <span class="node-label">命令行（终端）</span>
+                </button>
+                <button type="button" class="node d below" style="--x:82.538%" data-event="event-copilot-3" aria-controls="event-copilot-3" aria-pressed="false" aria-label="GitHub Copilot 桌面（GUI 客户端） 2026-04-08 VS Code Agents 桌面伴随应用预览">
+                  <span class="node-label">桌面（GUI 客户端）</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="timeline-detail" aria-live="polite">
+          <article class="milestone t" id="event-claude-0">
+            <div class="event-meta"><i class="mark t" aria-hidden="true"></i><time datetime="2025-02-24">2025.02.24</time><span>Claude · 命令行（终端）</span></div>
+            <div class="event-text"><h4>Claude Code 研究预览</h4><p>从终端启动 Claude Code，读取项目、改代码并运行测试。</p></div>
+            <div class="event-source"><a href="https://www.anthropic.com/news/claude-3-7-sonnet" target="_blank" rel="noopener noreferrer" aria-label="查看Claude Code 研究预览的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone i" id="event-claude-1" hidden>
+            <div class="event-meta"><i class="mark i" aria-hidden="true"></i><time datetime="2025-05-22">2025.05.22</time><span>Claude · IDE（集成）</span></div>
+            <div class="event-text"><h4>Claude Code IDE 扩展测试版</h4><p>VS Code 和 JetBrains 扩展进入测试，开发者可在编辑器里审查修改。</p></div>
+            <div class="event-source"><a href="https://www.anthropic.com/news/claude-4" target="_blank" rel="noopener noreferrer" aria-label="查看Claude Code IDE 扩展测试版的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone w" id="event-claude-2" hidden>
+            <div class="event-meta"><i class="mark w" aria-hidden="true"></i><time datetime="2025-10-20">2025.10.20</time><span>Claude · 网页（云端）</span></div>
+            <div class="event-text"><h4>Claude Code 网页研究预览</h4><p>在浏览器连接 GitHub，再把任务交给 Anthropic 托管的云端环境。</p></div>
+            <div class="event-source"><a href="https://claude.com/resources/articles/claude-code-on-the-web" target="_blank" rel="noopener noreferrer" aria-label="查看Claude Code 网页研究预览的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone d" id="event-claude-3" hidden>
+            <div class="event-meta"><i class="mark d" aria-hidden="true"></i><time datetime="2025-11-24">2025.11.24</time><span>Claude · 桌面（GUI 客户端）</span></div>
+            <div class="event-text"><h4>Claude 桌面应用加入 Claude Code</h4><p>从 Claude 桌面应用启动本地或远程编码任务。</p></div>
+            <div class="event-source"><a href="https://www.anthropic.com/news/claude-opus-4-5" target="_blank" rel="noopener noreferrer" aria-label="查看Claude 桌面应用加入 Claude Code的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone t" id="event-codex-0" hidden>
+            <div class="event-meta"><i class="mark t" aria-hidden="true"></i><time datetime="2025-04-16">2025.04.16</time><span>Codex · 命令行（终端）</span></div>
+            <div class="event-text"><h4>Codex CLI 发布</h4><p>从本地终端运行开源的 Codex 编码 Agent。</p></div>
+            <div class="event-source"><a href="https://openai.com/index/introducing-o3-and-o4-mini/" target="_blank" rel="noopener noreferrer" aria-label="查看Codex CLI 发布的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone w" id="event-codex-1" hidden>
+            <div class="event-meta"><i class="mark w" aria-hidden="true"></i><time datetime="2025-05-16">2025.05.16</time><span>Codex · 网页（云端）</span></div>
+            <div class="event-text"><h4>Codex 云端研究预览</h4><p>在 ChatGPT 网页委派编码任务，任务在云端环境执行。</p></div>
+            <div class="event-source"><a href="https://openai.com/index/introducing-codex/" target="_blank" rel="noopener noreferrer" aria-label="查看Codex 云端研究预览的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone i" id="event-codex-2" hidden>
+            <div class="event-meta"><i class="mark i" aria-hidden="true"></i><time datetime="2025-08-27">2025.08.27</time><span>Codex · IDE（集成）</span></div>
+            <div class="event-text"><h4>Codex IDE 扩展发布</h4><p>在 VS Code、Cursor 等编辑器中编辑代码和审查改动。</p></div>
+            <div class="event-source"><a href="https://help.openai.com/en/articles/11391654-chatgpt-business-release-notes" target="_blank" rel="noopener noreferrer" aria-label="查看Codex IDE 扩展发布的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone d" id="event-codex-3" hidden>
+            <div class="event-meta"><i class="mark d" aria-hidden="true"></i><time datetime="2026-02-02">2026.02.02</time><span>Codex · 桌面（GUI 客户端）</span></div>
+            <div class="event-text"><h4>Codex 桌面应用发布</h4><p>macOS 首发，可在独立应用中查看任务和代码改动。</p></div>
+            <div class="event-source"><a href="https://openai.com/index/introducing-the-codex-app/" target="_blank" rel="noopener noreferrer" aria-label="查看Codex 桌面应用发布的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone w" id="event-gemini-0" hidden>
+            <div class="event-meta"><i class="mark w" aria-hidden="true"></i><time datetime="2025-05-20">2025.05.20</time><span>Gemini · 网页（云端）</span></div>
+            <div class="event-text"><h4>Jules 网页公开测试</h4><p>Google Labs 推出由 Gemini 驱动的网页入口，可把 GitHub 仓库中的任务交给云端执行。</p></div>
+            <div class="event-source"><a href="https://blog.google/innovation-and-ai/models-and-research/google-labs/jules/" target="_blank" rel="noopener noreferrer" aria-label="查看Jules 网页公开测试的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone t" id="event-gemini-1" hidden>
+            <div class="event-meta"><i class="mark t" aria-hidden="true"></i><time datetime="2025-06-25">2025.06.25</time><span>Gemini · 命令行（终端）</span></div>
+            <div class="event-text"><h4>Gemini CLI 发布</h4><p>从终端运行开源的 Gemini Agent。</p></div>
+            <div class="event-source"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/introducing-gemini-cli-open-source-ai-agent/" target="_blank" rel="noopener noreferrer" aria-label="查看Gemini CLI 发布的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone i" id="event-gemini-2" hidden>
+            <div class="event-meta"><i class="mark i" aria-hidden="true"></i><time datetime="2025-06-25">2025.06.25</time><span>Gemini · IDE（集成）</span></div>
+            <div class="event-text"><h4>Gemini Code Assist Agent 模式预览</h4><p>VS Code 用户可通过 Insiders 渠道在 IDE 内委派编码任务。</p></div>
+            <div class="event-source"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/introducing-gemini-cli-open-source-ai-agent/" target="_blank" rel="noopener noreferrer" aria-label="查看Gemini Code Assist Agent 模式预览的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone d" id="event-gemini-3" hidden>
+            <div class="event-meta"><i class="mark d" aria-hidden="true"></i><time datetime="2026-05-19">2026.05.19</time><span>Gemini · 桌面（GUI 客户端）</span></div>
+            <div class="event-text"><h4>Antigravity 2.0 桌面应用发布</h4><p>Google 推出独立的 Antigravity 桌面应用，用户可在其中发起和管理任务。</p></div>
+            <div class="event-source"><a href="https://blog.google/innovation-and-ai/technology/developers-tools/google-io-2026-developer-highlights/" target="_blank" rel="noopener noreferrer" aria-label="查看Antigravity 2.0 桌面应用发布的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone i" id="event-copilot-0" hidden>
+            <div class="event-meta"><i class="mark i" aria-hidden="true"></i><time datetime="2025-02-06">2025.02.06</time><span>GitHub Copilot · IDE（集成）</span></div>
+            <div class="event-text"><h4>VS Code Agent Mode 预览</h4><p>VS Code Insiders 用户可以在编辑器内委派跨文件的编码任务。</p></div>
+            <div class="event-source"><a href="https://github.blog/news-insights/product-news/github-copilot-the-agent-awakens/" target="_blank" rel="noopener noreferrer" aria-label="查看VS Code Agent Mode 预览的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone w" id="event-copilot-1" hidden>
+            <div class="event-meta"><i class="mark w" aria-hidden="true"></i><time datetime="2025-05-19">2025.05.19</time><span>GitHub Copilot · 网页（云端）</span></div>
+            <div class="event-text"><h4>GitHub Coding Agent 公开预览</h4><p>从 GitHub Issue 委派云端任务，Agent 通过 PR 交付改动。</p></div>
+            <div class="event-source"><a href="https://github.blog/news-insights/product-news/github-copilot-meet-the-new-coding-agent/" target="_blank" rel="noopener noreferrer" aria-label="查看GitHub Coding Agent 公开预览的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone t" id="event-copilot-2" hidden>
+            <div class="event-meta"><i class="mark t" aria-hidden="true"></i><time datetime="2025-09-25">2025.09.25</time><span>GitHub Copilot · 命令行（终端）</span></div>
+            <div class="event-text"><h4>GitHub Copilot CLI 公开预览</h4><p>在本地终端使用独立的交互式 Copilot Agent。</p></div>
+            <div class="event-source"><a href="https://github.blog/changelog/2025-09-25-upcoming-deprecation-of-gh-copilot-cli-extension/" target="_blank" rel="noopener noreferrer" aria-label="查看GitHub Copilot CLI 公开预览的发布来源">发布来源 ↗</a></div>
+          </article>
+          <article class="milestone d" id="event-copilot-3" hidden>
+            <div class="event-meta"><i class="mark d" aria-hidden="true"></i><time datetime="2026-04-08">2026.04.08</time><span>GitHub Copilot · 桌面（GUI 客户端）</span></div>
+            <div class="event-text"><h4>VS Code Agents 桌面伴随应用预览</h4><p>随 VS Code Insiders 提供独立窗口，用于查看编码任务和审查改动。</p></div>
+            <div class="event-source"><a href="https://code.visualstudio.com/updates/v1_115/" target="_blank" rel="noopener noreferrer" aria-label="查看VS Code Agents 桌面伴随应用预览的发布来源">发布来源 ↗</a></div>
+          </article>
+        </div>
+      </div>
+      <p class="chart-note">IDE 集成包括编辑器扩展和内置 Agent 模式。点击节点可连接同类客户端，并查看日期、发布状态和出处。</p>
+    </div>
+  </div></section>
   <section class="chapter band" id="debate"><div class="frame">
     <div class="section-head"><div class="chapter-label">02 / 争议</div><h2>同一个开发者，会为不同任务换界面</h2><p>TUI 是终端内的交互式文本界面。CLI 还包括适合脚本和 CI 的非交互命令。GUI 则包括 IDE 图形面板、网页和桌面应用。界面、执行位置和运行方式可以分别选择。</p></div>
     <div class="table-wrap">
@@ -394,13 +598,38 @@ nav a:hover { color: var(--accent); text-decoration: underline; }
   const lanes = document.querySelectorAll('[data-lane]');
   const nodes = document.querySelectorAll('[data-event]');
   const eventDetails = document.querySelectorAll('.timeline-detail .milestone');
+  const timelinePlot = document.querySelector('.timeline-plot');
+  const connectionLine = timelinePlot.querySelector('.timeline-connections polyline');
+  const clientTypes = ['t', 'i', 'w', 'd'];
   let selectedEvent = document.querySelector('[data-event][aria-pressed="true"]');
+  let showConnections = false;
+
+  function updateConnections() {
+    if (!showConnections) return;
+
+    const type = clientTypes.find(clientType => selectedEvent.classList.contains(clientType));
+    const plotBounds = timelinePlot.getBoundingClientRect();
+    const points = [...nodes]
+      .filter(node => node.classList.contains(type) && !node.closest('[data-lane]').hidden)
+      .map(node => {
+        const { left, top, width, height } = node.getBoundingClientRect();
+        return `${left - plotBounds.left + width / 2},${top - plotBounds.top + height / 2}`;
+      });
+
+    connectionLine.setAttribute('class', type);
+    connectionLine.setAttribute('points', points.length > 1 ? points.join(' ') : '');
+  }
+
   function selectEvent(node) {
     selectedEvent = node;
     nodes.forEach(option => option.setAttribute('aria-pressed', String(option === node)));
     eventDetails.forEach(details => { details.hidden = details.id !== node.dataset.event; });
   }
-  nodes.forEach(node => node.addEventListener('click', () => selectEvent(node)));
+  nodes.forEach(node => node.addEventListener('click', () => {
+    showConnections = true;
+    selectEvent(node);
+    updateConnections();
+  }));
   filters.forEach(button => button.addEventListener('click', () => {
     const selection = button.dataset.filter;
     filters.forEach(option => option.setAttribute('aria-pressed', String(option === button)));
@@ -408,7 +637,9 @@ nav a:hover { color: var(--accent); text-decoration: underline; }
     if (selectedEvent.closest('[data-lane]').hidden) {
       selectEvent(document.querySelector('[data-lane]:not([hidden]) [data-event]'));
     }
+    updateConnections();
   }));
+  new ResizeObserver(updateConnections).observe(timelinePlot);
   const wireButtons = document.querySelectorAll('[data-wire]');
   const wireStages = document.querySelectorAll('[data-stage]');
   function selectWire(button) {
