@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "channel": "mindspeed-constraint-lens/v1",
+  "source_repository": "mindspeed-config-mcp",
+  "source_path": "apps/web/prototypes/constraint-lens.html",
+  "source_revision": "20af899e3f8086f47c74f3302e5193dbe1ad348f",
+  "sha256": "d4d76f879d706e8be40886da429b56302bf587794ebc46ee6d8b594b6b2ed032",
+  "source_content_sha256": "5bc094e63fc9edd7ae2bb04b0599c4cf8acf16d5e54461d8653c13d2fb72026b",
+  "execution_mode": "constructed-history-local-prototype",
+  "mcp_protocol_invoked": false,
+  "rounds": [
+    {
+      "id": "worldsize-v2",
+      "label": "WorldSize",
+      "question": "我改过一些切分配置，再帮我检查下对 Rank 配置是否有影响"
+    },
+    {
+      "id": "heads",
+      "label": "注意力切分",
+      "question": "我们准备把 TP 设为 7，模型目前有 30 个注意力头。帮我看看这样切分会不会有问题，怎么调整合适？"
+    },
+    {
+      "id": "layers",
+      "label": "均匀分层",
+      "question": "模型当前有 100 层，计划分给 7 个 PP Stage，目标是每个 Stage 16 层。现在还差多少层？"
+    },
+    {
+      "id": "compatibility",
+      "label": "配置选项冲突",
+      "question": "配置选项之间有哪些互斥关系或启用前提？"
+    },
+    {
+      "id": "capacity",
+      "label": "理论容量",
+      "question": "项目准备使用单卡 64 GiB 的昇腾 NPU。帮我估一下这套训练配置的显存风险，哪个 Stage 最紧？"
+    }
+  ]
+}

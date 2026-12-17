@@ -1,0 +1,15 @@
+:where([data-ms-theme="calc"]) {
+  --brand-blue: #0077ff;
+  --brand-green: #2db47c;
+  --brand-purple: #6d47f5;
+  --foreground: #000;
+  --foreground-secondary: #4e5865;
+  --foreground-placeholder: #8d98aa;
+  --divider-weak: #ebeff6;
+  --divider-strong: #dfe5ef;
+  --border-line: #b3bfd3;
+  --success: var(--brand-green);
+  --danger: #e32020;
+  --msds-ink-secondary: var(--foreground-secondary);
+  --msds-ink-tertiary: #626d7c;
+}

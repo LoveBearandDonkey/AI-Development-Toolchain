@@ -49,9 +49,22 @@ body[data-evidence-open=true] .top-actions{display:none}
 .page-tabs #page-evidence-toggle{border:0;background:none;color:var(--foreground-secondary);padding:8px 12px;border-radius:6px;font-size:13px;white-space:nowrap}.page-tabs #page-evidence-toggle[aria-expanded=true]{background:var(--surface-1);color:var(--brand-blue);font-weight:600;box-shadow:0 1px 4px color-mix(in srgb, var(--foreground) 8%, transparent)}body[data-evidence-open=true] .page-tabs a[aria-current]{background:none;color:var(--foreground-secondary);box-shadow:none;font-weight:400}
 @media(max-width:760px){.user-evidence{padding:24px 16px 40px}.ev-stats{gap:16px;flex-wrap:wrap}.ev-stats strong{font-size:22px}.ev-layout{grid-template-columns:1fr;gap:18px}.ev-index{position:static;display:flex;overflow:auto;padding-bottom:8px}.ev-index a{min-width:155px}.ev-card{padding:18px}.ev-mapping{grid-template-columns:1fr;gap:4px}.brand .page-tabs{flex-wrap:wrap}.topbar,.header{height:auto;min-height:66px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}.brand{flex-wrap:wrap}}
 
+
+/* Optimization 2: preview, history and comparison. */
+#draft-task{font-size:12px}#draft-task li,#draft-task b,#draft-task dd,#draft-task code{font-size:12px}
+#draft-task>section{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}
+#draft-task>section>h3{margin:0;font-size:12px;line-height:1.8}#draft-task>section>ul{margin:0}#draft-task>section:has(details)>h3{grid-column:1/-1}#draft-task>section>details{grid-column:1/-1}
+.cmp-toolbar-actions{display:flex;align-items:center;gap:16px;margin-left:auto}.cmp-view-toolbar{flex-wrap:wrap}.cmp-legend-dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%}.cmp-task-chip{display:flex;align-items:center;gap:8px}
+.cmp-phase-chart h3{font-size:14px}.cmp-improved{color:var(--modeling-success-ink,#21824b)!important}.cmp-regressed{color:var(--danger,#c53b38)!important}
+.cmp-thin-target{pointer-events:auto}.cmp-metric-track b{cursor:help}.cmp-add-dialog{width:min(900px,94vw)}.cmp-add-dialog .dialog-body{max-height:65vh;overflow:auto}.cmp-add-dialog footer{display:flex;gap:12px;justify-content:flex-end;padding:16px;border-top:1px solid var(--line)}
+.cmp-wide-task{display:flex;align-items:start;gap:16px;border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:12px;cursor:pointer}.cmp-wide-task>span{min-width:0;overflow-wrap:anywhere}.cmp-wide-task small{display:block;color:var(--muted);line-height:1.8}.cmp-wide-task:has(input:checked){border-color:var(--blue);background:var(--brand-fill)}
+.task-status.queued{color:var(--muted)}.task-status.cancelled{color:var(--muted)}
+#task-list .table-wrap{max-height:65vh;overflow:auto}#task-list .task-table thead th{position:sticky;top:0;z-index:3;background:var(--surface-1);box-shadow:0 1px var(--line)}#task-list .task-date-group th{position:static;background:var(--surface-2)}
 </style>
 <link rel="stylesheet" href="modeling-explorers.css">
 <link rel="stylesheet" href="prototype-flow.css">
+<link rel="stylesheet" href="task-history.css">
+<link rel="stylesheet" href="assessment-refinements.css">
 </head>
 <body>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -59,7 +72,7 @@ body[data-evidence-open=true] .top-actions{display:none}
   <path fill-rule="evenodd" d="M10 1 12.8 3.2 16.3 3.7 16.8 7.2 19 10 16.8 12.8 16.3 16.3 12.8 16.8 10 19 7.2 16.8 3.7 16.3 3.2 12.8 1 10 3.2 7.2 3.7 3.7 7.2 3.2Z M5.43 10.57 8.5 13.63 14.57 7.57 13.43 6.43 8.5 11.37 6.57 9.43Z"/>
  </symbol>
 </svg>
-<header class="flow-header"><div class="brand"><span class="flow-mark" aria-hidden="true">M</span><strong>msModeling</strong></div><nav class="page-tabs flow-tabs" aria-label="msModeling 使用流程"><a class="flow-link" href="部署方案评估.html" data-flow-step="1" aria-current="step"><b>1</b>模型与目标</a><a class="flow-link" href="硬件画像.html" data-flow-step="2"><b>2</b>硬件画像</a><a class="flow-link" href="部署方案评估.html#flow=3" data-flow-step="3"><b>3</b>仿真评估</a><a class="flow-link" href="部署方案评估.html#flow=4" data-flow-step="4"><b>4</b>实机寻优</a><a class="flow-link" href="部署方案评估.html#flow=5" data-flow-step="5"><b>5</b>同负载复测</a></nav><nav class="flow-tools" aria-label="参考资料"><a href="文档.html">文档</a><button id="page-evidence-toggle" aria-expanded="false" aria-controls="user-evidence">用户问题</button></nav><div class="modeling-theme-picker" role="group" aria-label="界面主题"><label><input type="radio" name="modeling-theme" value="calc"><span>计算</span></label><label><input type="radio" name="modeling-theme" value="chase" checked><span>追光</span></label></div></header>
+<header class="flow-header"><div class="brand"><span class="flow-mark" aria-hidden="true">M</span><strong>msModeling</strong></div><nav class="page-tabs flow-tabs" aria-label="msModeling 功能导航"><a class="flow-link" href="部署方案评估.html" data-flow-step="1" aria-current="step">仿真评估</a><a class="flow-link" href="部署方案评估.html#flow=3" data-flow-step="3">评估报告</a><a class="flow-link" href="部署方案评估.html#flow=6" data-flow-step="6">任务管理</a><a class="flow-link" href="部署方案评估.html#flow=7" data-flow-step="7">任务对比</a><a class="flow-link" href="部署方案评估.html#flow=9" data-flow-step="9">资产库</a></nav><nav class="flow-tools" aria-label="参考资料"><a href="文档.html">文档</a><button id="page-evidence-toggle" aria-expanded="false" aria-controls="user-evidence">用户问题</button></nav><div class="modeling-theme-picker" role="group" aria-label="界面主题"><label><input type="radio" name="modeling-theme" value="calc"><span>计算</span></label><label><input type="radio" name="modeling-theme" value="chase" checked><span>追光</span></label></div></header>
 <section class="user-evidence" id="user-evidence" aria-label="部署方案评估用户问题" hidden><div class="ev-stats"><div><strong>6</strong><span>问题主题</span></div><div><strong>9</strong><span>原有引用记录（按来源与编号去重）</span></div></div><div class="ev-layout"><nav class="ev-index" aria-label="用户问题主题">
 <a href="#ev-case-1">01 · 仿真推荐与真实效果有差距：用实验计划和测量结果逐项验证</a>
 <a href="#ev-case-2">02 · 吞吐高的推荐未必能启动或达标：同时核对延迟、吞吐和内存</a>
@@ -73,7 +86,7 @@ body[data-evidence-open=true] .top-actions{display:none}
 <figure class="ev-voice" data-source="issue"><blockquote>“这会让硬件比较混入其他设备的耗时。”</blockquote><figcaption class="ev-meta">社区账号 <code>cu***88</code> · 社区 issue 正文节选 · <a href="https://gitcode.com/Ascend/msmodeling/issues/573" target="_blank" rel="noopener noreferrer">msmodeling #573</a><br>wzh创建-issue-msmodeling-20261123.csv · CSV 第 33 条记录（不含表头）</figcaption></figure>
 <figure class="ev-voice" data-source="interview"><blockquote>“我还有个问题，这个仿真跟实际的那个配比的差距有多大？”</blockquote><figcaption class="ev-meta">用户 <code>宋工</code> · 访谈原声节选 · OTT复核-ott07a<br>原始问题机会点汇聚清单_V1.24.xlsx · 访谈信息整理 · 第 477 行</figcaption></figure>
 <figure class="ev-voice" data-source="interview"><blockquote>“怎么用，有没有一个实操的案例，就一个端到端的一个完整的一个案例。”</blockquote><figcaption class="ev-meta">用户 <code>宋工</code> · 访谈原声节选 · OTT复核-ott07b<br>原始问题机会点汇聚清单_V1.24.xlsx · 访谈信息整理 · 第 478 行</figcaption></figure>
-<div class="ev-mapping"><div><h3>Demo 如何解决 · 操作</h3><p>在默认模型与负载下选中 B／TP4，打开实验，载入示例测量并“应用验证结果”；逐项查看 QPS、TTFT、TPOT、内存是否达标及后续建议。再次进入“部署和推理仿真寻优”页签可查看候选重判。</p><p>也可手工录入测量与运行标识。修改业务门槛后重新筛选，同一测量可重新判定；改变模型、负载、硬件或 TP/DP 后，不把旧测量自动套给新条件。</p></div><div><h3>当前可见结果 · 价值</h3><p>展示预测／测量对照与“原先领先的候选，回填后未达标”的结果，支持据此选择下一次验证对象；绑定范围为当前精确候选。示例点始终标为示例，手工录入仍未核验，不能推广为校准模型或误差承诺。</p></div></div><p class="ev-design-ref">设计对应：wzh创建-下一代msModeling Demo设计.html · UX09。</p><button class="ev-jump" data-evidence-target="compare" data-evidence-tab="">在 Demo 中查看对应入口 →</button></article>
+<div class="ev-mapping"><div><h3>Demo 如何解决 · 操作</h3><p>在默认模型与负载下选中 B／TP4，打开实验，载入测量并“应用验证结果”；逐项查看 QPS、TTFT、TPOT、内存是否达标及后续建议。再次进入“部署和推理仿真寻优”页签可查看候选重判。</p><p>也可手工录入测量与运行标识。修改业务门槛后重新筛选，同一测量可重新判定；改变模型、负载、硬件或 TP/DP 后，不把旧测量自动套给新条件。</p></div><div><h3>当前可见结果 · 价值</h3><p>展示预测／测量对照与“原先领先的候选，回填后未达标”的结果，支持据此选择下一次验证对象；绑定范围为当前精确候选。点始终标为，手工录入仍未核验，不能推广为校准模型或误差承诺。</p></div></div><p class="ev-design-ref">设计对应：wzh创建-下一代msModeling Demo设计.html · UX09。</p><button class="ev-jump" data-evidence-target="compare" data-evidence-tab="">在 Demo 中查看对应入口 →</button></article>
 <article class="ev-card" id="ev-case-2"><div class="ev-card-head"><span class="ev-number">02</span><h2>吞吐高的推荐未必能启动或达标：同时核对延迟、吞吐和内存</h2></div><h3>原声与用户（脱敏）</h3>
 <figure class="ev-voice" data-source="issue"><blockquote>“仿真dp32最好，但是实测dp32拉不起来”</blockquote><figcaption class="ev-meta">社区账号 <code>zh***ng</code> · 社区 issue 正文节选 · <a href="https://gitcode.com/Ascend/msmodeling/issues/66" target="_blank" rel="noopener noreferrer">msmodeling #66</a><br>wzh创建-issue-msmodeling-20261123.csv · CSV 第 82 条记录（不含表头）</figcaption></figure>
 <figure class="ev-voice" data-source="issue"><blockquote>“SLO（服务延迟目标）只在「已完成的试验之间评选本轮最优」时起作用，并发这个维度本身仍需逐值试探，可能反复压测延迟已超标的高并发配置”</blockquote><figcaption class="ev-meta">社区账号 <code>Gx***ai</code> · 社区 issue 正文节选 · <a href="https://gitcode.com/Ascend/msmodeling/issues/585" target="_blank" rel="noopener noreferrer">msmodeling #585</a><br>wzh创建-issue-msmodeling-20261123.csv · CSV 第 29 条记录（不含表头）</figcaption></figure>
@@ -85,7 +98,7 @@ body[data-evidence-open=true] .top-actions{display:none}
 <article class="ev-card" id="ev-case-4"><div class="ev-card-head"><span class="ev-number">04</span><h2>客户给出机器与目标、调优任务难统一：把业务与硬件条件放到同一评估中</h2></div><h3>原声与用户（脱敏）</h3>
 <figure class="ev-voice" data-source="interview"><blockquote>“他们给我们一个性能怎么样？然后把机器给我们，我们自己去调”</blockquote><figcaption class="ev-meta">用户 <code>颜工</code> · 访谈原声节选 · R001-026<br>原始问题机会点汇聚清单_V1.24.xlsx · 访谈信息整理 · 第 33 行</figcaption></figure>
 <figure class="ev-voice" data-source="issue"><blockquote>“同一模型名、同一条 590 字符 `others` argv、同一组压测负载要各写 2–3 遍。”</blockquote><figcaption class="ev-meta">社区账号 <code>jh***17</code> · 社区 issue 正文节选 · <a href="https://gitcode.com/Ascend/msmodeling/issues/603" target="_blank" rel="noopener noreferrer">msmodeling #603</a><br>wzh创建-issue-msmodeling-20261123.csv · CSV 第 26 条记录（不含表头）</figcaption></figure>
-<div class="ev-mapping"><div><h3>Demo 如何解决 · 操作</h3><p>在“模型与环境”选择演示模型和负载，填写 QPS、平均 TTFT、平均 TPOT 与单元内存目标；选择已有硬件环境，按需到画像页编辑，不要求先从峰值算力逐项填起。</p><p>用同一份模型、负载和目标搜索各环境的 TP/DP 候选；硬件编辑往返仍保留原任务输入。</p></div><div><h3>当前可见结果 · 价值</h3><p>把分散的业务约束与硬件条件组织成一个可继续比较的任务，减少重复配置；当前只覆盖页面内置模型、负载与字段。</p></div></div><p class="ev-design-ref">设计对应：wzh创建-下一代msModeling Demo设计.html · UX01。</p><button class="ev-jump" data-evidence-target="model-select" data-evidence-tab="">在 Demo 中查看对应入口 →</button></article>
+<div class="ev-mapping"><div><h3>Demo 如何解决 · 操作</h3><p>在“模型与环境”选择模型和负载，填写 QPS、平均 TTFT、平均 TPOT 与单元内存目标；选择已有硬件环境，按需到画像页编辑，不要求先从峰值算力逐项填起。</p><p>用同一份模型、负载和目标搜索各环境的 TP/DP 候选；硬件编辑往返仍保留原任务输入。</p></div><div><h3>当前可见结果 · 价值</h3><p>把分散的业务约束与硬件条件组织成一个可继续比较的任务，减少重复配置；当前只覆盖页面内置模型、负载与字段。</p></div></div><p class="ev-design-ref">设计对应：wzh创建-下一代msModeling Demo设计.html · UX01。</p><button class="ev-jump" data-evidence-target="model-select" data-evidence-tab="">在 Demo 中查看对应入口 →</button></article>
 <article class="ev-card" id="ev-case-5"><div class="ev-card-head"><span class="ev-number">05</span><h2>并行参数不知道怎么选：比较 TP/DP 候选与淘汰原因</h2></div><h3>原声与用户（脱敏）</h3>
 <figure class="ev-voice" data-source="interview"><blockquote>“p和d之内的DPTP该如何确定最优的值？”</blockquote><figcaption class="ev-meta">用户 <code>孙工</code> · 访谈原声节选 · OTT复核-ott21<br>原始问题机会点汇聚清单_V1.24.xlsx · 访谈信息整理 · 第 491 行</figcaption></figure>
 <figure class="ev-voice" data-source="interview"><blockquote>“max_num_seqs那个max_num_batched_tokens,就是这些东西该怎么调的，该怎么配？”</blockquote><figcaption class="ev-meta">用户 <code>孙工</code> · 访谈原声节选 · OTT复核-ott21<br>原始问题机会点汇聚清单_V1.24.xlsx · 访谈信息整理 · 第 491 行</figcaption></figure>
@@ -94,7 +107,11 @@ body[data-evidence-open=true] .top-actions{display:none}
 </div></div></section>
 <main class="page">
 <section id="view-1">
- <h1 class="flow-title">模型与目标</h1>
+ <h1 class="flow-title" id="simulation-title" tabindex="-1">推理仿真</h1>
+ <section id="copy-origin" aria-label="任务参数来源" hidden>
+  <div><p class="copy-origin-label">参数来自历史任务</p><strong id="copy-origin-name"></strong><p id="copy-origin-time"></p><p>可直接调整下方参数。提交后会生成一条新任务，原任务记录会保留。</p></div>
+  <button class="secondary" type="button" id="restore-before-copy">结束调整，恢复复制前的配置</button>
+ </section>
  <div class="task-config"><div class="task-sections">
  <section class="task-section demo-simulation task-form-stack" aria-labelledby="model-parameters">
   <div class="flow-panel-head"><h2 id="model-parameters">模型参数</h2><button type="button" class="secondary" id="import-model">导入.json模型配置</button><input type="file" id="model-config-file" accept=".json,application/json" hidden></div>
@@ -104,6 +121,14 @@ body[data-evidence-open=true] .top-actions{display:none}
    <button type="button" data-scenario="text"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 9h8M8 12h8M8 15h5"/></svg><span class="task-option-copy"><strong>文本生成</strong><small>首 token、逐 token 时延与热点</small></span></button>
    <button type="button" data-scenario="video"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3"/></svg><span class="task-option-copy"><strong>视频生成</strong><small>单视频耗时、生成阶段和显存</small></span></button>
   </fieldset>
+  <fieldset class="task-options" aria-label="配置来源"><legend>配置方式</legend><label><input type="radio" name="config-source" value="custom" checked><span>自定义配置</span></label><label><input type="radio" name="config-source" value="template"><span>模板配置</span></label></fieldset>
+  <div class="template-choice field" hidden>
+   <label id="simulation-template-label">选择模板</label>
+   <div class="template-dropdown">
+    <button type="button" id="simulation-template" role="combobox" aria-labelledby="simulation-template-label simulation-template-value" aria-haspopup="listbox" aria-expanded="false" aria-controls="simulation-template-menu"><span id="simulation-template-value">请选择模板</span><span aria-hidden="true">⌄</span></button>
+    <div id="simulation-template-menu" role="listbox" aria-labelledby="simulation-template-label" hidden></div>
+   </div>
+  </div>
   <fieldset class="task-model-source" id="model-select">
    <legend>模型配置</legend>
    <div class="task-options model-source-options" role="radiogroup" aria-label="模型来源">
@@ -122,10 +147,19 @@ body[data-evidence-open=true] .top-actions{display:none}
 }</code></pre><p class="subtle">前四个字段任选其一，按模板顺序取第一个非空值。</p></figure>
    </div>
   </fieldset>
-  <div class="task-workload">
-  <p class="subtle task-slider-note">负载和视频参数的滑条显示常用范围，数字框可输入更大的值。</p>
+  <div class="deployment-group"><h3>部署方案</h3>   <fieldset class="task-options" id="deploy-field"><legend>部署架构</legend><label><input type="radio" name="deploy-mode" value="mixed"><span>混部</span></label><label><input type="radio" name="deploy-mode" value="disagg"><span>分离</span></label><small id="deploy-hint"></small></fieldset>
+   <fieldset class="task-options" id="disagg-phase" hidden><legend>评估范围</legend><label><input type="radio" name="disagg-phase" value="endtoend"><span>端到端</span></label><label><input type="radio" name="disagg-phase" value="prefill"><span>仅 P</span></label><label><input type="radio" name="disagg-phase" value="decode"><span>仅 D</span></label></fieldset>
+   <div class="task-input-grid" id="pd-instance-settings" hidden>
+    <div class="field"><label for="prefill-devices">每个 Prefill 实例的设备数</label><input id="prefill-devices" type="number" data-slider-budget="decodeDevices" min="1" step="1" data-setting="prefillDevices"></div>
+    <div class="field"><label for="decode-devices">每个 Decode 实例的设备数</label><input id="decode-devices" type="number" data-slider-budget="prefillDevices" min="1" step="1" data-setting="decodeDevices"></div>
+    
+   </div>
+</div>
+  <h3 class="inference-config-title">推理配置</h3>
+  <div class="task-workload"><h4>请求负载</h4>
+  
   <div id="throughput-workload" class="task-form-stack">
-   <fieldset class="task-options" id="workload-options"><legend>请求负载</legend>
+   <fieldset class="task-options" id="workload-options"><legend>负载预设</legend>
     <button type="button" data-load="standard" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-5 4v-4H4zM8 9h8M8 12h5"/></svg><span class="task-option-copy"><strong>标准问答</strong><small>输入 2,048 / 输出 256 · 并发上限 32</small></span></button>
     <button type="button" data-load="long" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l5 5v13H7zM15 3v5h5M10 12h7M10 15h7M10 18h5M4 6v12"/></svg><span class="task-option-copy"><strong>长上下文</strong><small>输入 8,192 / 输出 512 · 并发上限 16</small></span></button>
    </fieldset>
@@ -133,8 +167,10 @@ body[data-evidence-open=true] .top-actions{display:none}
     <div class="field"><label for="optimizer-input">输入长度（tokens）</label><input id="optimizer-input" type="number" data-slider-max="32768" min="1" step="1" data-setting="inputLength"></div>
     <div class="field"><label for="optimizer-output">输出长度（tokens）</label><input id="optimizer-output" type="number" data-slider-max="4096" min="1" step="1" data-setting="outputLength"></div>
     <div class="field"><label for="optimizer-concurrency">单实例并发上限</label><input id="optimizer-concurrency" type="number" data-slider-max="512" min="1" step="1" placeholder="不限" data-setting="maxConcurrency"></div>
+    <fieldset class="loop-config" id="loop-settings" hidden><legend>循环计算</legend><div class="task-inline-options"><label><input type="radio" name="loop-policy" data-setting="loopPolicy" value="default"> 默认策略</label><label><input type="radio" name="loop-policy" data-setting="loopPolicy" value="fixed"> 固定次数</label></div><div class="field" id="loop-count-field" hidden><label for="loop-iterations">循环次数</label><input id="loop-iterations" type="number" min="1" max="16" data-slider-max="16" step="1" data-setting="loopIterations"></div></fieldset>
    </div>
   </div>
+   <div class="field" id="prefix-field"><label for="prefix-hit">Prefix Cache 命中率（%）<output id="prefix-value" for="prefix-hit" hidden>0%</output></label><input id="prefix-hit" type="number" data-setting="prefix" data-slider-max="99" min="0" max="99" step="1" value="0"></div>
   <div id="text-workload" class="task-form-stack" hidden>
    <fieldset class="task-options"><legend>推理阶段</legend><label><input type="radio" name="text-phase" value="prefill"><span>Prefill</span></label><label><input type="radio" name="text-phase" value="decode"><span>Decode</span></label></fieldset>
    <div class="task-input-grid">
@@ -155,14 +191,7 @@ body[data-evidence-open=true] .top-actions{display:none}
    <fieldset class="demo-parallel"><legend>视频并行</legend><div class="task-inline-options"><label><input type="checkbox" data-setting="useCfg"> 启用 CFG</label><label><input type="checkbox" data-setting="cfgParallel"> CFG 并行</label></div><p class="subtle" id="video-parallel-hint"></p></fieldset>
   </div>
   </div>
-  <div class="demo-settings task-form-stack">
-   <fieldset class="task-options" id="deploy-field"><legend>部署模式</legend><label><input type="radio" name="deploy-mode" value="mixed"><span>PD 混部</span></label><label><input type="radio" name="deploy-mode" value="disagg"><span>PD 分离</span></label><label><input type="radio" name="deploy-mode" value="pd"><span>PD 配比</span></label><small id="deploy-hint"></small></fieldset>
-   <fieldset class="task-options" id="disagg-phase" hidden><legend>评估阶段</legend><label><input type="radio" name="disagg-phase" value="prefill"><span>Prefill</span></label><label><input type="radio" name="disagg-phase" value="decode"><span>Decode</span></label></fieldset>
-   <div class="task-input-grid" id="pd-instance-settings" hidden>
-    <div class="field"><label for="prefill-devices">每个 Prefill 实例的设备数</label><input id="prefill-devices" type="number" data-slider-budget="decodeDevices" min="1" step="1" data-setting="prefillDevices"></div>
-    <div class="field"><label for="decode-devices">每个 Decode 实例的设备数</label><input id="decode-devices" type="number" data-slider-budget="prefillDevices" min="1" step="1" data-setting="decodeDevices"></div>
-    <p class="subtle task-slider-note">滑条上限随所选环境和另一阶段的设备数联动。</p>
-   </div>
+  <div class="demo-settings task-form-stack"><h4>执行精度</h4>
    <fieldset class="task-radio-field" id="video-dtype-field" hidden>
     <legend>计算精度</legend><div class="task-inline-options">
      <label><input type="radio" name="video-dtype" data-setting="dtype" value="float16"> FP16</label>
@@ -188,23 +217,24 @@ body[data-evidence-open=true] .top-actions{display:none}
      <label><input type="radio" name="attention-quantization" data-setting="attention" value="HIF8"> HIF8</label>
     </div>
    </fieldset>
-   <div class="field" id="prefix-field"><label for="prefix-hit">Prefix Cache 命中率 <output id="prefix-value" for="prefix-hit">0%</output></label><input id="prefix-hit" type="range" min="0" max="99" step="1" value="0"></div>
+
   </div>
-  <fieldset class="demo-parallel" id="text-parallel"><legend id="parallel-title">并行搜索范围</legend><div id="parallel-choices"></div><div id="pp-partitions"></div><p class="subtle" id="parallel-status" role="status"></p></fieldset>
+
  </section>
- <section class="task-section task-form-stack" id="business-targets" aria-labelledby="business-target-title"><h2 id="business-target-title">约束与验收目标</h2><div id="target-fields"></div><p class="subtle">滑条显示常用范围，数字框可填写其他正数。混部可省略时延约束。最低 QPS 和单元内存上限用于验收当前设备配置。要反推最少设备数，可在容量规划中使用 <code>--target-qps</code>。</p></section>
+ <section class="task-section task-form-stack" id="business-targets" aria-labelledby="business-target-title"><h2 id="business-target-title">约束与验收目标</h2><div id="target-fields"></div></section>
  <section class="task-section environment-panel task-form-stack" aria-labelledby="environment-title">
   <div class="flow-panel-head"><h2 id="environment-title">硬件环境</h2><button type="button" id="to-hardware" class="secondary">新建硬件画像</button></div>
   <div class="environment-grid" id="environment-grid"></div><div class="error" id="environment-errors" role="alert" hidden></div>
  </section>
+ <section class="task-section task-form-stack" id="parallel-section">  <fieldset class="demo-parallel" id="text-parallel"><legend id="parallel-title">并行搜索范围</legend><div id="parallel-choices"></div><div id="pp-partitions"></div><p class="subtle" id="parallel-status" role="status"></p><div id="parallel-preview" aria-live="polite"></div></fieldset></section>
  </div>
  <aside class="task-checklist" id="task-checklist" aria-labelledby="task-checklist-title">
   <h2 id="task-checklist-title">配置清单</h2>
   <div id="draft-task"></div>
  </aside></div>
- <footer class="footer model-task-footer"><div class="footer-actions"><button type="button" id="compare" class="primary">开始仿真</button></div></footer>
+ <footer class="footer model-task-footer"><span id="copy-footer-origin" hidden></span><div class="footer-actions"><button type="button" id="compare" class="primary">开始仿真</button></div></footer>
 </section>
-<section id="view-2" hidden>
+<section id="view-2" hidden><button type="button" class="text-action report-back" data-go="1">← 返回配置</button>
  <div id="search-loading" class="search-loading" role="status" aria-live="polite" hidden><span class="spinner" aria-hidden="true"></span><strong>正在搜索并行配置</strong><p>正在整理各环境的配置与指标…</p></div><div id="search-results">
  <section class="flow-panel" id="video-results" hidden></section>
  <div id="text-results">
@@ -214,14 +244,14 @@ body[data-evidence-open=true] .top-actions{display:none}
  <h2 class="scatter-title">候选明细</h2>
  <div class="compare-layout"><div><div class="table-wrap"><table class="candidates"><thead><tr><th>验证对象</th><th>候选与部署</th><th data-result-metric="qps" data-metric="qps" aria-sort="none"><button data-sort="qps" data-tooltip="QPS：每秒完成的请求数（req/s）。在相同模型与负载下越高越好，需达到设定的最低吞吐目标。">QPS <span>↕</span></button><small>req/s · 越高越好</small></th><th data-result-metric="ttft" data-metric="ttft" aria-sort="none"><button data-sort="ttft" data-tooltip="TTFT：从请求发起到首个输出 token 返回的时间。这里显示平均值（ms），越低越好，不代表 P99 尾延迟。">平均 TTFT <span>↕</span></button><small>ms · 越低越好</small></th><th data-result-metric="tpot" data-metric="tpot" aria-sort="none"><button data-sort="tpot" data-tooltip="TPOT：首个 token 之后，平均生成一个输出 token 的耗时（ms/token）。越低越好，影响流式输出速度。">平均 TPOT <span>↕</span></button><small>ms/token · 越低越好</small></th><th data-metric="memory" aria-sort="none"><button data-sort="memory" data-tooltip="单元内存占用：单个建模设备单元（卡或 die）的内存峰值（GiB）。不能超过业务上限与画像容量中的较小值。">单元内存占用 <span>↕</span></button><small>GiB · 越低越好</small></th><th class="candidate-action-head">实验计划</th></tr></thead><tbody id="candidate-rows"></tbody></table></div><div class="empty" id="no-feasible" hidden></div></div><aside class="explanation" id="candidate-explanation"></aside></div>
  <div class="flow-panel" id="single-point">
-  <div class="flow-panel-head"><div><h2>单点推理仿真</h2><p class="subtle">跟随当前候选，展示单元显存和计算、访存、通信热点。</p></div><button id="preview-single" class="secondary">展开单点诊断</button></div>
+  <div class="flow-panel-head"><div><h2>单点推理仿真</h2></div><button id="preview-single" class="secondary">展开单点诊断</button></div>
   <div id="single-output" class="flow-preview" aria-live="polite" hidden></div>
 </div>
- <section class="flow-panel" id="candidate-routes" aria-labelledby="route-title">
+ <section class="flow-panel" hidden id="candidate-routes" aria-labelledby="route-title">
  <h2 id="route-title">选中候选后怎么继续</h2>
  <p id="phase-note" class="subtle" hidden>阶段仿真可导出当前候选。需要复测完整请求时，可选择 PD 混部或 PD 配比。</p>
  <div class="flow-choices" id="full-request-actions">
-  <button id="save-planning"><strong>保存部署规划</strong><small>带走候选、环境、目标与示例指标。</small></button>
+  <button id="save-planning"><strong>保存部署规划</strong><small>带走候选、环境、目标与指标。</small></button>
   <button id="preview-serving"><strong>补细粒度仿真</strong><small>查看多个请求下的排队和端到端响应。</small></button>
   <button data-view="4"><strong>去实机寻优</strong><small>以当前候选为起点，比较服务运行参数。</small></button>
   <button data-review="candidate"><strong>直接复测候选</strong><small>按同一负载记录测试结果并判断是否达标。</small></button>
@@ -230,7 +260,7 @@ body[data-evidence-open=true] .top-actions{display:none}
  </div>
  <section class="flow-panel demo-comparison" id="simulation-comparison" aria-labelledby="simulation-comparison-title" hidden></section>
  </div>
- <footer class="footer"><div class="footer-actions"><button data-go="1" class="secondary">返回模型与目标</button><button id="export-selected-plan" class="secondary" disabled>导出所选实验计划</button></div></footer>
+ <footer class="footer"><div class="footer-actions"><button data-go="1" class="secondary">返回仿真评估</button><button id="export-selected-plan" class="secondary" disabled>导出所选实验计划</button></div></footer>
 </section>
 
 <section id="view-4" hidden>
@@ -240,9 +270,9 @@ body[data-evidence-open=true] .top-actions{display:none}
    <div class="field"><label for="tuning-engine">推理引擎</label><select id="tuning-engine"><option>vLLM</option><option>MindIE</option></select></div>
    <div class="field"><label for="tuning-benchmark">测评工具</label><select id="tuning-benchmark"><option>AISBench</option><option>vLLM Benchmark</option></select></div>
    <label for="tuning-min">待搜索的服务并发上限</label><div class="flow-search-range"><input type="number" id="tuning-min" min="1" step="1" value="16" aria-label="并发上限搜索起点"><input type="number" id="tuning-max" min="1" step="1" value="64" aria-label="并发上限搜索终点"></div>
-   <button class="secondary" id="run-tuning-example" style="margin-top:16px">查看示例寻优结果</button><div class="flow-status" id="tuning-status" role="status"></div>
+   <button class="secondary" id="run-tuning-example" style="margin-top:16px">查看寻优结果</button><div class="flow-status" id="tuning-status" role="status"></div>
   </section>
-  <section class="flow-panel"><h2>寻优交付</h2><div id="tuning-output" aria-live="polite"><p class="subtle">填写搜索范围后，可查看示例参数和对比指标。</p></div>
+  <section class="flow-panel"><h2>寻优交付</h2><div id="tuning-output" aria-live="polite"><p class="subtle">填写搜索范围后，可查看参数和对比指标。</p></div>
    <div class="flow-accept-actions"><button class="secondary" id="export-tuning" disabled>下载寻优记录</button><button class="primary" id="use-tuning" disabled>带推荐配置去复测</button></div>
   </section>
  </div>
@@ -250,12 +280,50 @@ body[data-evidence-open=true] .top-actions{display:none}
 </section>
 <section id="view-5" class="flow-step5" hidden>
  <h1 class="flow-title">同负载复测</h1>
- <div class="experiment-layout"><div class="experiment-plan"><h2>本次验证对象</h2><p class="subtle" style="margin-bottom:14px">按此配置在真实环境测试，再录入结果；体验流程可选择“示例测量”。</p><div id="experiment-plan" class="plan-rows"></div><button id="download-plan" class="secondary">导出实验计划</button><h2 style="margin-top:25px">补充验证结果</h2><div class="source-choice" id="measurement-source" role="group" aria-label="测量数据来源"><button data-source="example" aria-pressed="true">示例测量</button><button data-source="manual" aria-pressed="false">手工录入</button></div><p class="subtle" id="measurement-source-note"></p><div id="verification-baseline" hidden><div class="field"><label for="baseline-run">基线运行 ID</label><input id="baseline-run" type="text" autocomplete="off"></div><div class="measurement-grid"><div class="field"><label for="baseline-qps">基线 QPS（req/s）</label><input id="baseline-qps" type="number" min="0" step="any"></div><div class="field"><label for="baseline-ttft">基线 平均 TTFT（ms）</label><input id="baseline-ttft" type="number" min="0" step="any"></div><div class="field"><label for="baseline-tpot">基线 平均 TPOT（ms/token）</label><input id="baseline-tpot" type="number" min="0" step="any"></div><div class="field"><label for="baseline-memory">基线 单元内存峰值（GiB）</label><input id="baseline-memory" type="number" min="0" step="any"></div></div></div><div class="field"><label for="measurement-run">复测运行 ID</label><input id="measurement-run" type="text" placeholder="例如 run-001 / 报告文件名" autocomplete="off"></div><div class="measurement-grid"><div class="field"><label for="measure-qps">QPS<small>req/s</small></label><input id="measure-qps" type="number" min="0" step="any"></div><div class="field"><label for="measure-ttft">平均 TTFT<small>ms</small></label><input id="measure-ttft" type="number" min="0" step="any"></div><div class="field"><label for="measure-tpot">平均 TPOT<small>ms/token</small></label><input id="measure-tpot" type="number" min="0" step="any"></div><div class="field"><label for="measure-memory">单元内存峰值<small>GiB</small></label><input id="measure-memory" type="number" min="0" step="any"></div></div><div class="measure-actions"><button id="load-measurement" class="secondary">载入达标示例</button><button id="load-failed-measurement" class="secondary">载入未达标示例</button><button id="apply-measurement" class="primary">应用验证结果</button></div><div id="measurement-error" class="error" role="alert" hidden></div><div id="measurement-status" class="measurement-status" role="status" aria-live="polite"></div></div>
- <div class="experiment-result"><h2>基线与复测记录</h2><div class="chart-key"><span><i></i><span id="chart-baseline-label">示例基线</span></span><span><i class="observed"></i><span id="chart-source-label">尚未回填</span></span></div><svg id="measurement-chart" class="chart" viewBox="0 0 680 270" role="img" aria-label="基线与录入点的性能对比"></svg><p id="chart-caption" class="chart-caption"></p><section class="validation-panel" aria-labelledby="validation-title"><h2 id="validation-title">验证结论与下一步</h2><div id="validation-summary" aria-live="polite"></div><div class="table-wrap"><table class="validation-metrics"><thead><tr><th>指标</th><th>录入结果</th><th>验收条件</th><th>结果</th></tr></thead><tbody id="validation-metrics"></tbody></table></div><h3>其他候选的验证状态</h3><p class="subtle">尚未实测的方案仍需验证，仿真达标不代表可直接上线。</p><div id="validation-candidates"></div></section><div class="boundary"><strong>下一步</strong><p id="next-experiment"></p><div class="flow-accept-actions" id="accept-actions"></div><p id="accept-status" class="flow-status" role="status"></p></div></div></div>
- <div class="experiment-footer"><p>示例测量不会变成真实实测。手工录入仅表示用户提供，页面未核验原始报告与运行环境。</p><div class="footer-actions"><button data-view="3" class="secondary">返回候选方案</button><button id="finish-export" class="primary">导出方案与实验记录</button></div></div>
+ <div class="experiment-layout"><div class="experiment-plan"><h2>本次验证对象</h2><p class="subtle" style="margin-bottom:14px">按此配置在真实环境测试，再录入结果；体验流程可选择“测量”。</p><div id="experiment-plan" class="plan-rows"></div><button id="download-plan" class="secondary">导出实验计划</button><h2 style="margin-top:25px">补充验证结果</h2><div class="source-choice" id="measurement-source" role="group" aria-label="测量数据来源"><button data-source="example" aria-pressed="true">测量</button><button data-source="manual" aria-pressed="false">手工录入</button></div><p class="subtle" id="measurement-source-note"></p><div id="verification-baseline" hidden><div class="field"><label for="baseline-run">基线运行 ID</label><input id="baseline-run" type="text" autocomplete="off"></div><div class="measurement-grid"><div class="field"><label for="baseline-qps">基线 QPS（req/s）</label><input id="baseline-qps" type="number" min="0" step="any"></div><div class="field"><label for="baseline-ttft">基线 平均 TTFT（ms）</label><input id="baseline-ttft" type="number" min="0" step="any"></div><div class="field"><label for="baseline-tpot">基线 平均 TPOT（ms/token）</label><input id="baseline-tpot" type="number" min="0" step="any"></div><div class="field"><label for="baseline-memory">基线 单元内存峰值（GiB）</label><input id="baseline-memory" type="number" min="0" step="any"></div></div></div><div class="field"><label for="measurement-run">复测运行 ID</label><input id="measurement-run" type="text" placeholder="例如 run-001 / 报告文件名" autocomplete="off"></div><div class="measurement-grid"><div class="field"><label for="measure-qps">QPS<small>req/s</small></label><input id="measure-qps" type="number" min="0" step="any"></div><div class="field"><label for="measure-ttft">平均 TTFT<small>ms</small></label><input id="measure-ttft" type="number" min="0" step="any"></div><div class="field"><label for="measure-tpot">平均 TPOT<small>ms/token</small></label><input id="measure-tpot" type="number" min="0" step="any"></div><div class="field"><label for="measure-memory">单元内存峰值<small>GiB</small></label><input id="measure-memory" type="number" min="0" step="any"></div></div><div class="measure-actions"><button id="load-measurement" class="secondary">载入达标</button><button id="load-failed-measurement" class="secondary">载入未达标</button><button id="apply-measurement" class="primary">应用验证结果</button></div><div id="measurement-error" class="error" role="alert" hidden></div><div id="measurement-status" class="measurement-status" role="status" aria-live="polite"></div></div>
+ <div class="experiment-result"><h2>基线与复测记录</h2><div class="chart-key"><span><i></i><span id="chart-baseline-label">基线</span></span><span><i class="observed"></i><span id="chart-source-label">尚未回填</span></span></div><svg id="measurement-chart" class="chart" viewBox="0 0 680 270" role="img" aria-label="基线与录入点的性能对比"></svg><p id="chart-caption" class="chart-caption"></p><section class="validation-panel" aria-labelledby="validation-title"><h2 id="validation-title">验证结论与下一步</h2><div id="validation-summary" aria-live="polite"></div><div class="table-wrap"><table class="validation-metrics"><thead><tr><th>指标</th><th>录入结果</th><th>验收条件</th><th>结果</th></tr></thead><tbody id="validation-metrics"></tbody></table></div><h3>其他候选的验证状态</h3><p class="subtle">尚未实测的方案仍需验证，仿真达标不代表可直接上线。</p><div id="validation-candidates"></div></section><div class="boundary"><strong>下一步</strong><p id="next-experiment"></p><div class="flow-accept-actions" id="accept-actions"></div><p id="accept-status" class="flow-status" role="status"></p></div></div></div>
+ <div class="experiment-footer"><p>测量不会变成真实实测。手工录入仅表示用户提供，页面未核验原始报告与运行环境。</p><div class="footer-actions"><button data-view="3" class="secondary">返回候选方案</button><button id="finish-export" class="primary">导出方案与实验记录</button></div></div>
 </section>
+<section id="view-9" hidden>
+ <div class="flow-panel">
+  <nav hidden id="asset-categories" class="asset-categories" aria-label="资产分类"><button data-category="hardware">硬件画像</button><button data-category="calibration">真机校准数据</button><button data-category="template">推理仿真配置模板</button></nav>
+  <div id="asset-content"></div><p id="asset-feedback" role="status"></p>
+ </div>
+</section>
+<section id="view-6" aria-label="任务管理" hidden>
+ <div class="flow-panel task-panel">
+  <div class="task-tools">
+   <div id="task-scenes" role="group" aria-label="按仿真场景筛选">
+    <button type="button" data-task-scene="" aria-pressed="true">全部</button>
+    <button type="button" data-task-scene="text" aria-pressed="false">文本生成</button>
+    <button type="button" data-task-scene="video" aria-pressed="false">视频生成</button>
+    <button type="button" data-task-scene="throughput" aria-pressed="false">吞吐优化</button>
+   </div>
+   <input id="task-query" type="search" aria-label="搜索任务名称或模型" placeholder="搜索任务名称或模型">
+   <select id="task-status" aria-label="运行状态"><option value="">全部状态</option><option value="queued">等待中</option><option value="running">运行中</option><option value="cancelled">已取消</option><option value="completed">已完成</option><option value="failed">失败</option><option value="interrupted">已中断</option></select>
+   <select id="task-model" aria-label="模型"><option value="">全部模型</option></select>
+   <div class="task-compare-actions">
+    <div id="task-selection-info" hidden>
+     <span id="task-selection-note" role="status"></span>
+     <span class="task-selection-divider" aria-hidden="true"></span>
+     <button type="button" id="task-clear-selection" class="text-action">取消选择</button>
+    </div>
+    <span id="task-compare-control" data-tooltip="选择至少两条同类型任务进行对比" tabindex="0" aria-label="对比"><button id="task-compare" class="primary" disabled>对比</button></span>
+   </div>
+  </div>
+  <p id="task-storage-warning" role="status" hidden>浏览器未能保存任务历史，本页仍可查看当前记录。</p>
+  <div id="task-list"></div>
+ </div>
+</section>
+<section id="view-7" hidden>
+ <h1 class="flow-title">任务对比</h1>
+ <div class="flow-panel" id="task-handoff"></div>
+</section>
+<section id="view-8" aria-labelledby="result-title" hidden></section>
+
+<dialog id="task-detail" aria-labelledby="task-detail-title"><header><h2 id="task-detail-title"></h2><button class="secondary" id="task-close" autofocus>关闭</button></header><div id="task-detail-body"></div></dialog>
 </main>
-<dialog id="package-dialog" class="dialog" aria-labelledby="package-title"><div class="dialog-head"><h2 id="package-title">方案、范围与实验记录</h2><button data-close="package-dialog">关闭</button></div><div class="dialog-body"><p>保存当前输入、硬件画像、示例基线、有效测量点和淘汰原因。文件中保留各项数据来源；没有实际运行的作业不记录为已完成。</p><pre id="package-code" tabindex="0"></pre><button id="download-package" class="primary">下载 JSON 方案包</button></div></dialog>
+<dialog id="package-dialog" class="dialog" aria-labelledby="package-title"><div class="dialog-head"><h2 id="package-title">方案、范围与实验记录</h2><button data-close="package-dialog">关闭</button></div><div class="dialog-body"><p>保存当前输入、硬件画像、基线、有效测量点和淘汰原因。文件中保留各项数据来源；没有实际运行的作业不记录为已完成。</p><pre id="package-code" tabindex="0"></pre><button id="download-package" class="primary">下载 JSON 方案包</button></div></dialog>
 <div id="metric-tooltip" class="metric-tooltip" role="tooltip" hidden></div>
 <div id="toast" class="toast" role="status" hidden></div>
 <script id="hardware-data" type="application/json">[
@@ -1563,7 +1631,8 @@ const A_ID='ATLAS_800_A3_752T_128G_DIE',B_ID='ATLAS_850_486T_128G',C_ID='ATLAS_8
 const MODELS={
  qwen32:{name:'Qwen3-32B',id:'Qwen/Qwen3-32B',icon:'wan',factor:1},
  qwen8:{name:'Qwen3-8B',id:'Qwen/Qwen3-8B',icon:'wan',factor:.55},
- distill32:{name:'DeepSeek-R1-Distill-Qwen-32B',id:'deepseek-ai/DeepSeek-R1-Distill-Qwen-32B',icon:'deepseek',factor:1.12}
+ distill32:{name:'DeepSeek-R1-Distill-Qwen-32B',id:'deepseek-ai/DeepSeek-R1-Distill-Qwen-32B',icon:'deepseek',factor:1.12},
+ loopDemo:{name:'GLM-5.4',id:'glm-5.4',icon:'glm',factor:.55}
 };
 const PRESETS={A:{id:A_ID,count:16,name:'Atlas 800 A3'},B:{id:B_ID,count:8,name:'Atlas 850'},C:{id:C_ID,count:8,name:'Atlas 800 A2'}};
 const LOADS={standard:{name:'标准问答',input:2048,output:256,concurrency:32},long:{name:'长上下文',input:8192,output:512,concurrency:16}};
@@ -1571,7 +1640,18 @@ const LOADS={standard:{name:'标准问答',input:2048,output:256,concurrency:32}
 const DEMO_VALUES={A:{1:[3.4,2200,72,148],2:[3,1650,59,82],4:[2.6,1050,44,47],8:[2.25,920,52,35],16:[2.1,850,50,29]},B:{1:[4.3,1950,68,270],2:[3.8,1580,58,148],4:[3.2,810,36,76],8:[2.45,760,48,58]},C:{1:[2.8,2600,78,160],2:[2.4,1950,65,91],4:[2.1,1320,49,53],8:[1.65,1180,54,41]}};
 function makeEnvironment(id,count){const p=clone(HARDWARE.find(p=>p.name===id));return {schema:'msmodeling-hardware-workbench/v1',source:{base_profile:id,interconnect_profile:id,mode:'builtin'},device_profile:{...p,comm_grid:{shape:p.grid,topologies:p.topologies}},deployment:{num_devices:count,granularity:id.includes('_DIE')?'die':'card'}}}
 function freshState(){return {step:1,revision:1,comparedRevision:0,scenario:'throughput',simulations:sim.defaultSimulation(),load:'standard',model:'qwen32',activeEnvironments:['A','B'],targets:{ttft:1500,tpot:55,qps:2,memory:128},environments:Object.fromEntries(Object.entries(PRESETS).map(([slot,p])=>[slot,makeEnvironment(p.id,p.count)])),stack:'DEMO-STACK-v1',selected:'A4',points:{},measurementSource:'example'}}
-let state=freshState(),toastTimer,measurementDraftScope='',searchTimer,searching=false,searchToken=0,sortKey=null,sortDirection=null;
+let state=freshState(),toastTimer,measurementDraftScope='',searching=false,searchToken=0,sortKey=null,sortDirection=null;
+function nextEnvironmentSlot(){
+ const used=new Set(activeSlots());
+ for(let index=1;;index++){
+  let label='';
+  for(let n=index;n>0;n=Math.floor((n-1)/26))label=String.fromCharCode(65+(n-1)%26)+label;
+  if(!used.has(label))return label;
+ }
+}
+function presetForEnvironment(slot){
+ return Object.keys(PRESETS).find(key=>PRESETS[key].id===state.environments[slot].source.base_profile);
+}
 function activeSlots(){return state.activeEnvironments}
 function modelName(){return sim.modelSourceMode()==='custom'?(sim.modelId()||'自定义模型'):(sim.isVideo()?sim.current().videoModel:MODELS[state.model].name)}
 function environmentName(slot){const p=envProfile(slot);return Object.values(PRESETS).find(x=>x.id===p.name)?.name||p.name}
@@ -1580,6 +1660,7 @@ function scopeFor(row){
  const legacyPrecision={'W8A8_DYNAMIC':'W8A8','W4A8_DYNAMIC':'W4A8','W8A8_DYNAMIC · Attention INT8':'W8A8C8'};
  return JSON.stringify({
   scenario:state.scenario,model:modelName(),load:sim.workload(),mode:cfg.mode,
+  ...(sim.isLoopModel()?{loopIterations:cfg.loopIterations}:{}),
   precision:legacyPrecision[precision]??precision,prefix:cfg.mode==='decode'?0:cfg.prefix,
   ...(row.prefillDp?{prefillDevices:cfg.prefillDevices,decodeDevices:cfg.decodeDevices}:{}),
   stack:state.stack,environment:state.environments[row.slot],tp:row.tp,pp:row.pp,dp:row.dp,partition:row.partition
@@ -1598,8 +1679,8 @@ function inputIssues(){
  return issues.length?issues:sim.inputIssues();
 }
 function demoBaseline(row){
- const key=Object.keys(PRESETS).find(k=>PRESETS[k].id===state.environments[row.slot].source.base_profile)||row.slot;
- const values=DEMO_VALUES[key][row.tp]||[1.1,800,60,24];
+ const key=presetForEnvironment(row.slot);
+ const values=DEMO_VALUES[key]?.[row.tp]||[1.1,800,60,24];
  const f=MODELS[state.model].factor,load=sim.workload(),context=Math.max(.25,load.input/2048),pressure=Math.max(.25,(load.concurrency??32)/32);
  return sim.adjustBaseline([values[0]/f/context**.9*pressure**.24,values[1]*f*context**.7*pressure**.23,
    values[2]*f*context**.09*pressure**.12,values[3]*f*(1+(context**.22-1)*.45)],row);
@@ -1618,7 +1699,7 @@ function rows(){
    row.scope=scopeFor(row);
    row.point=state.points[row.scope]||null;
    row.values=row.point?.values||row.baseline;
-   row.source=row.point?(row.point.source==='example'?'示例测量点':'手工录入点'):'演示仿真结果';
+   row.source=row.point?(row.point.source==='example'?'测量点':'手工录入点'):'仿真结果';
    row.limits=Object.fromEntries(metrics.map(k=>[k,k==='memory'?Math.min(row.capacity,sim.targetFor(k)??Infinity):sim.targetFor(k)]));
    row.margins=Object.fromEntries(metrics.filter(k=>row.limits[k]!==null).map(k=>{
     const limit=row.limits[k];
@@ -1637,7 +1718,7 @@ function rows(){
   ||direction*(a.values[metric]-b.values[metric])||a.id.localeCompare(b.id));
 }
 function chosen(){return rows().find(r=>r.id===state.selected)||rows()[0]}
-function cancelSearch(){if(searching)state.comparedRevision=0;clearTimeout(searchTimer);searchToken++;searching=false;$('search-loading').hidden=true;$('search-results').hidden=false;$('view-2').setAttribute('aria-busy','false')}
+function cancelSearch(){if(searching)state.comparedRevision=0;searchToken++;searching=false;$('search-loading').hidden=true;$('search-results').hidden=false;$('view-2').setAttribute('aria-busy','false')}
 function markChanged(){cancelSearch();state.revision++;state.step=1;renderSteps();renderInputStatus();updateEnvironmentCounts()}
 function renderInputs(){
  $('target-fields').innerHTML=numeric('qps','最低 QPS（验收）',state.targets.qps,20,.1,'req/s')
@@ -1655,12 +1736,37 @@ function renderInputs(){
  sim.renderForm();
 }
 function environmentStats(slot){const p=envProfile(slot),n=count(slot),valid=Number.isInteger(n)&&n>0,total=p.memory_size_bytes/GIB*n,unit=grain(slot)==='die'?'die':grain(slot)==='card'?'卡':'单元';const item=(label,value,unit='',title='',key='')=>'<div'+(key?' data-stat="'+key+'"':'')+'><span'+(title?' title="'+esc(title)+'"':'')+'>'+label+'</span><b>'+value+(unit?' <small>'+unit+'</small>':'')+'</b></div>';return item('设备单元',valid?fmt(n,0):'—',unit,'本次选用的设备单元数量','count')+item('总设备内存',valid?fmt(total>=1024?total/1024:total):'—',total>=1024?'TiB':'GiB','全部所选单元的容量之和，不代表跨设备统一可用内存','total-memory')+item('单元矩阵算力 · BF16',p.mma_ops?.bfloat16>0?fmt(p.mma_ops.bfloat16/1e12):'—','T op/s','峰值，未乘计算效率','compute')+item('单元内存带宽',p.memory_bandwidth_bytes_ps>0?fmt(p.memory_bandwidth_bytes_ps/GIB,0):'—','GiB/s','峰值，未乘访存效率','bandwidth')+item('单元设备内存',fmt(p.memory_size_bytes/GIB),'GiB','每个建模单元的设备内存容量','unit-memory')+item('拓扑最大单元数',fmt(cap(slot),0),'单元','通信网格 ['+envGrid(slot).join(', ')+'] 各维相乘得到的最大单元数，不是通信带宽','topology')}
-function renderEnvironments(){const slots=activeSlots();$('to-hardware').disabled=slots.length>=3;$('environment-grid').classList.toggle('three',slots.length===3);$('environment-grid').innerHTML=slots.map(slot=>{const p=envProfile(slot);return '<section class="environment" data-environment="'+slot+'"><div class="environment-head"><h2><span class="letter">'+slot+'</span>目标环境</h2><div class="environment-actions"><button class="text-action" data-edit="'+slot+'">编辑</button><button class="remove-environment" data-remove="'+slot+'" aria-label="移除环境 '+slot+'">移除</button></div></div><h3 class="env-title">'+esc(environmentName(slot))+'</h3><p class="env-description">'+(grain(slot)==='die'?'按单 die 建模':'按单卡建模')+' · '+(state.environments[slot].source.mode==='builtin'?'内置画像':'自定义画像')+'</p>'+miniMatrix(slot)+(count(slot)>16?'<p class="tiny preview-note">布局预览前 16 个单元 · 共启用 '+fmt(count(slot),0)+' 个</p>':'')+'<div class="env-stats">'+environmentStats(slot)+'</div><div class="env-count"><label for="count-'+slot+'">启用设备单元数<small>范围 1–'+fmt(cap(slot),0)+'</small></label><div class="numeric"><input id="count-slider-'+slot+'" type="range" min="1" max="'+cap(slot)+'" step="1" value="'+count(slot)+'" aria-label="环境 '+slot+' 设备单元滑动调节"><input id="count-'+slot+'" type="number" min="1" max="'+cap(slot)+'" step="1" value="'+count(slot)+'"></div></div><p class="subtle" id="env-count-note-'+slot+'"></p><div class="env-foot">'+esc(state.environments[slot].source.interconnect_profile||'自定义互连')+'</div></section>'}).join('')+(slots.length<3?'<div class="environment-add"><button id="add-environment" class="add-environment" aria-expanded="false" aria-controls="environment-picker"><span aria-hidden="true">＋</span>添加对比环境</button><div id="environment-picker" class="environment-picker" hidden>'+Object.keys(PRESETS).filter(k=>!slots.includes(k)).map(k=>'<button data-add="'+k+'">环境 '+k+' · '+PRESETS[k].name+'<small>'+PRESETS[k].count+' 个设备单元 · 可编辑画像与数量</small></button>').join('')+'</div></div>':'');for(const slot of slots){$('count-'+slot).addEventListener('input',e=>{state.environments[slot].deployment.num_devices=e.target.value===''?NaN:Number(e.target.value);$('count-slider-'+slot).value=e.target.value;markChanged()});$('count-slider-'+slot).addEventListener('input',e=>{state.environments[slot].deployment.num_devices=Number(e.target.value);$('count-'+slot).value=e.target.value;markChanged()})}updateEnvironmentCounts()}
+function renderEnvironments(){const slots=activeSlots();$('environment-grid').classList.toggle('three',slots.length>=3);$('environment-grid').innerHTML=slots.map(slot=>{const p=envProfile(slot);return '<section class="environment" data-environment="'+slot+'"><div class="environment-head"><h2><span class="letter">'+slot+'</span>目标环境</h2><div class="environment-actions"><button class="text-action" data-edit="'+slot+'">编辑</button><button class="remove-environment" data-remove="'+slot+'" aria-label="移除环境 '+slot+'">移除</button></div></div><h3 class="env-title">'+esc(environmentName(slot))+'</h3><p class="env-description">'+(grain(slot)==='die'?'按单 die 建模':'按单卡建模')+' · '+(state.environments[slot].source.mode==='builtin'?'内置画像':'自定义画像')+'</p>'+miniMatrix(slot)+(count(slot)>16?'<p class="tiny preview-note">布局预览前 16 个单元 · 共启用 '+fmt(count(slot),0)+' 个</p>':'')+'<div class="env-stats">'+environmentStats(slot)+'</div><div class="env-count"><label for="count-'+slot+'">启用设备单元数<small>范围 1–'+fmt(cap(slot),0)+'</small></label><div class="numeric"><input id="count-slider-'+slot+'" type="range" min="1" max="'+cap(slot)+'" step="1" value="'+count(slot)+'" aria-label="环境 '+slot+' 设备单元滑动调节"><input id="count-'+slot+'" type="number" min="1" max="'+cap(slot)+'" step="1" value="'+count(slot)+'"></div></div><p class="subtle" id="env-count-note-'+slot+'"></p><div class="env-foot">'+esc(state.environments[slot].source.interconnect_profile||'自定义互连')+'</div></section>'}).join('')+(Object.keys(PRESETS).some(k=>!slots.includes(k))?'<div class="environment-add"><button id="add-environment" class="add-environment" aria-expanded="false" aria-controls="environment-picker"><span aria-hidden="true">＋</span>添加硬件环境</button><div id="environment-picker" class="environment-picker" hidden>'+Object.keys(PRESETS).filter(k=>!slots.includes(k)).map(k=>'<button data-add="'+k+'">环境 '+k+' · '+PRESETS[k].name+'<small>'+PRESETS[k].count+' 个设备单元 · 可编辑画像与数量</small></button>').join('')+'</div></div>':'');for(const slot of slots){$('count-'+slot).addEventListener('input',e=>{state.environments[slot].deployment.num_devices=e.target.value===''?NaN:Number(e.target.value);$('count-slider-'+slot).value=e.target.value;markChanged()});$('count-slider-'+slot).addEventListener('input',e=>{state.environments[slot].deployment.num_devices=Number(e.target.value);$('count-'+slot).value=e.target.value;markChanged()})}updateEnvironmentCounts()}
 function updateEnvironmentCounts(){for(const slot of activeSlots()){const node=$('env-count-note-'+slot);if(!node)continue;node.closest('.environment').querySelector('.env-stats').innerHTML=environmentStats(slot);const cards=physicalCards(slot);node.textContent=(cards===null?'物理卡折算待确认':Number.isFinite(cards)?'折算 '+fmt(cards)+' 张物理卡':'数量待填写')+' · 最多启用 '+fmt(cap(slot),0)+' 个单元';const card=node.closest('.environment'),svg=card.querySelector('.mini-matrix');if(svg)svg.outerHTML=miniMatrix(slot);card.querySelector('.preview-note')?.remove();if(count(slot)>16)card.querySelector('.mini-matrix').insertAdjacentHTML('afterend','<p class="tiny preview-note">布局预览前 16 个单元 · 共启用 '+fmt(count(slot),0)+' 个</p>')}}
 function renderInputStatus(){window.prototypeFlow?.syncTask();sim.syncFormStatus();const issues=inputIssues();$('environment-errors').hidden=!issues.length;$('environment-errors').textContent=issues.join(' ');$('compare').disabled=!!issues.length;document.querySelectorAll('#view-1 input[type=number]').forEach(e=>e.setAttribute('aria-invalid',String(!e.checkValidity())));}
-function renderSteps(){for(const view of [1,2,4,5])$('view-'+view).hidden=state.step!==view;const active=state.step===2?3:state.step;document.querySelectorAll('.flow-tabs a').forEach(link=>{if(Number(link.dataset.flowStep)===active)link.setAttribute('aria-current','step');else link.removeAttribute('aria-current')});syncFlowChrome();window.prototypeFlow?.sync()}
-function go(step){if((step===4||step===5)&&(sim.isVideo()||sim.phaseOnly())){notify('当前场景可查看仿真结果。PD 混部或 PD 配比可继续寻优或复测。');return}if(step===1&&searching)cancelSearch();if(step>1&&(state.comparedRevision!==state.revision||searching)){if(!searching&&step===2)startSearch();else if(!searching){notify('请先完成仿真评估并选定候选。');startSearch()}return}state.step=step;renderSteps();if(step===1){renderInputs();renderEnvironments();renderInputStatus()}if(step===2)renderCandidates();if(step===5)renderExperiment();window.scrollTo?.({top:0,behavior:'instant'})}
-function startSearch(){if(inputIssues().length)return;cancelSearch();const token=searchToken;state.comparedRevision=state.revision;sortKey=null;sortDirection=null;searching=true;state.step=2;$('search-loading').hidden=false;$('search-results').hidden=true;$('view-2').setAttribute('aria-busy','true');$('export-selected-plan').disabled=true;sim.renderResult([]);renderSteps();window.scrollTo?.({top:0,behavior:'instant'});searchTimer=setTimeout(()=>{if(token!==searchToken||state.step!==2)return;searching=false;$('search-loading').hidden=true;$('search-results').hidden=false;$('view-2').setAttribute('aria-busy','false');const list=rows();state.selected=(list.find(r=>r.feasible)||list[0])?.id;renderCandidates()},500)}
+function renderCopyOrigin(){
+ const source=state.copyOrigin;
+ $('copy-origin').hidden=$('copy-footer-origin').hidden=!source;
+ $('simulation-title').textContent=source?'基于历史任务调整推理参数':'推理仿真';
+ $('compare').textContent=source?'开始新的仿真':'开始仿真';
+ if(!source)return;
+ $('copy-origin-name').textContent=source.name;
+ $('copy-origin-time').textContent=new Date(source.started).toLocaleString('zh-CN',{hour12:false})+' · 任务编号 '+source.id;
+ $('copy-footer-origin').textContent='基于 '+source.name+' 调整';
+}
+function renderSteps(){for(const view of [1,2,4,5,6,7,8,9])$('view-'+view).hidden=state.step!==view;const active=state.step===8?6:state.step===2?3:state.step;document.querySelectorAll('.flow-tabs a').forEach(link=>{if(Number(link.dataset.flowStep)===active)link.setAttribute('aria-current','step');else link.removeAttribute('aria-current')});if(state.step===1)renderCopyOrigin();syncFlowChrome();window.prototypeFlow?.sync()}
+function go(step){if((step===4||step===5)&&(sim.isVideo()||sim.phaseOnly())){notify('当前场景可查看仿真结果。PD 混部或 PD 配比可继续寻优或复测。');return}if(step===2&&searching){state.step=2;renderSteps();return}if(step>1&&(state.comparedRevision!==state.revision||searching)){if(!searching&&step===2)startSearch();else if(!searching){notify('请先完成仿真评估并选定候选。');startSearch()}return}state.step=step;renderSteps();if(step===1){renderInputs();renderEnvironments();renderInputStatus()}if(step===2)renderCandidates();if(step===5)renderExperiment();window.scrollTo?.({top:0,behavior:'instant'})}
+function startSearch(){if(inputIssues().length)return;cancelSearch();const token=searchToken;state.comparedRevision=state.revision;sortKey=null;sortDirection=null;searching=true;state.step=2;$('search-loading').hidden=false;$('search-results').hidden=true;$('view-2').setAttribute('aria-busy','true');$('export-selected-plan').disabled=true;sim.renderResult([]);renderSteps();window.scrollTo?.({top:0,behavior:'instant'});taskHistory.submit(task=>{
+ if(token!==searchToken)return;
+ searching=false;
+ $('search-loading').hidden=true;
+ $('search-results').hidden=false;
+ $('view-2').setAttribute('aria-busy','false');
+ if(task.status!=='completed'){
+  state.comparedRevision=0;
+  if(state.step===2)go(1);
+  notify(task.error||'仿真已中断');
+  return;
+ }
+ state.selected=task.results[0]?.id;
+ if(state.step===2)renderCandidates();
+})}
+
 const RECOMMENDATION_BADGE='<span class="recommendation" aria-label="推荐方案"><svg viewBox="0 0 20 20" aria-hidden="true"><use href="#simulation-recommendation-icon"/></svg>推荐</span>';
 function renderCandidates(){const ranked=rows();sim.renderResult(ranked);if(sim.isVideo()){renderSteps();return}const feasible=ranked.filter(r=>r.feasible),best=feasible[0],list=sortKey?[...ranked].sort((a,b)=>Number(b.id===best?.id)-Number(a.id===best?.id)||(sortDirection==='desc'?-1:1)*(a.values[sortKey]-b.values[sortKey])||a.id.localeCompare(b.id)):[...ranked];const context=[...sim.summaryLabels(),sim.workloadLabel(),...sim.activeMetrics().filter(k=>sim.targetFor(k)!==null).map(k=>k.toUpperCase()+(k==='qps'?' ≥ ':' ≤ ')+sim.targetFor(k))].map(s=>'<span class="context-item">'+esc(s)+'</span>').join('');const scales=Object.fromEntries(['qps','ttft','tpot','memory'].map(k=>[k,Math.max(sim.targetFor(k)??0,...list.map(r=>r.values[k]))*1.1]));document.querySelectorAll('[data-metric]').forEach(th=>{const k=th.dataset.metric,active=k===sortKey;th.setAttribute('aria-sort',active?(sortDirection==='desc'?'descending':'ascending'):'none');th.querySelector('span').textContent=active?(sortDirection==='desc'?'↓':'↑'):'↕'});$('candidate-rows').innerHTML=list.map(r=>{const rank=feasible.findIndex(x=>x.id===r.id)+1;return '<tr class="'+(r.id===state.selected?'selected':'')+'" data-candidate-id="'+r.id+'"><td><input type="radio" name="candidate" data-case="'+r.id+'" aria-label="选择候选 '+r.id+'"'+(r.id===state.selected?' checked':'')+'></td><td class="case-name"><div class="candidate-name"><strong>环境 '+r.slot+' · TP'+r.tp+'</strong>'+(rank>0&&rank<=3?'<span class="top-badge '+(rank===1?'first':'')+'">TOP '+rank+'</span>':'')+(best?.id===r.id?RECOMMENDATION_BADGE:'')+'</div><small>'+esc(environmentName(r.slot))+'</small><small>'+sim.candidateLabel(r)+' · '+count(r.slot)+' 单元</small><small>'+(r.cards===null?'物理卡折算待确认':fmt(r.cards)+' 张物理卡')+'</small>'+'</td>'+['qps','ttft','tpot','memory'].map(k=>'<td data-result-metric="'+k+'" class="'+(r.limits[k]==null?'':r.failed[k]?'metric-failed':'metric-passed')+'"><span class="metric-value"'+(k==='memory'?' tabindex="0" data-tooltip="设备容量 '+fmt(r.capacity)+' GiB；有效内存上限 '+fmt(r.limits.memory)+' GiB（业务目标与设备容量取较小值）"':'')+'>'+fmt(r.values[k],k==='qps'?2:1)+'</span><div class="metric-track" aria-hidden="true"><i style="width:'+r.values[k]/scales[k]*100+'%"></i>'+(sim.targetFor(k)===null?'':'<em class="metric-target" style="left:'+sim.targetFor(k)/scales[k]*100+'%" title="目标 '+(k==='qps'?'≥ ':'≤ ')+fmt(sim.targetFor(k))+'"></em>')+'</div></td>').join('')+'<td class="candidate-action"><button class="secondary" data-export-plan="'+r.id+'" aria-label="导出候选 '+r.id+' 的实验计划">导出</button></td></tr>'}).join('');$('no-feasible').hidden=feasible.length>0;$('no-feasible').innerHTML='<strong>当前没有满足全部目标的候选</strong><p>请核对标红指标，可返回上一步调整环境或目标，也可以继续选择候选补充实验。</p>';const r=chosen();if(!r)return;$('candidate-explanation').innerHTML='<div><h2>当前选中：'+r.id+'</h2><p>'+esc(environmentName(r.slot))+' · '+sim.candidateLabel(r)+'</p><div class="fact '+(r.feasible?'':'problem')+'"><strong>'+(best?.id===r.id?'推荐优先验证':r.feasible?'满足当前仿真目标':'未满足当前目标')+'</strong><p>'+esc(r.reasons.join('；')||(best?.id===r.id?'达标候选中'+sim.rankingReason()+'。':'该方案满足当前目标，可与推荐方案继续比较。'))+'</p></div></div><div><h3>本次对比条件</h3><div class="comparison-context" id="comparison-context">'+context+'</div><p class="metric-legend"><i></i>竖线表示统一的业务目标。内存还受各环境设备容量限制，悬停内存数值可查看。绿色达标，红色未达标；各指标分别按统一列刻度比较。</p><h3>推荐依据</h3><p>'+recommendationDetails(r,ranked,feasible)+'</p><h3>下一步</h3><p>从下方选择继续路径。</p></div>';$('export-selected-plan').disabled=false;renderSteps()}
 function recommendationDetails(current,ranked,feasible){
@@ -1701,22 +1807,22 @@ function syncFlowChrome(){
  if(height>0)root.style.setProperty('--footer-height',Math.ceil(height)+'px');
 }
 function delta(a,b){const v=(a/b-1)*100;return (v>=0?'+':'')+fmt(v)+'%'}
-function renderMeasurementSource(){document.querySelectorAll('[data-source]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.source===state.measurementSource)));$('measurement-source-note').textContent=state.measurementSource==='example'?'构造数据，用于演示复测结论及后续去向。':'在真实设备完成测试后，填写同一模型、负载、设备数量和 TP / DP 下的 QPS、平均 TTFT、平均 TPOT、单元内存峰值，并注明报告或运行记录标识。';$('load-measurement').disabled=$('load-failed-measurement').disabled=state.measurementSource!=='example';$('verification-baseline').hidden=state.measurementSource!=='manual';}
+function renderMeasurementSource(){document.querySelectorAll('[data-source]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.source===state.measurementSource)));$('measurement-source-note').textContent=state.measurementSource==='example'?'构造数据，用于复测结论及后续去向。':'在真实设备完成测试后，填写同一模型、负载、设备数量和 TP / DP 下的 QPS、平均 TTFT、平均 TPOT、单元内存峰值，并注明报告或运行记录标识。';$('load-measurement').disabled=$('load-failed-measurement').disabled=state.measurementSource!=='example';$('verification-baseline').hidden=state.measurementSource!=='manual';}
 function saveJson(name,data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function openPackage(){$('package-code').textContent=JSON.stringify(packageData(),null,2);$('package-dialog').showModal()}
 function editEnvironment(slot,create=false){
+ taskHistory.finishPending();
  const context={slot,task:clone(state),...(create?{create:true}:{environment:state.environments[slot]})};
  window.location.href='硬件画像.html#assessment='+encodeURIComponent(JSON.stringify(context));
 }
 function createEnvironment(){
- const slot=Object.keys(PRESETS).find(key=>!activeSlots().includes(key));
- if(slot)editEnvironment(slot,true);
+ editEnvironment(nextEnvironmentSlot(),true);
 }
-function renderExperiment(){const r=window.prototypeFlow.verificationCandidate(),p=r.point;$('experiment-plan').innerHTML=[['候选',r.id+' · '+sim.candidateLabel(r)],['设备',environmentName(r.slot)],['数量',count(r.slot)+' 单元 / '+fmt(r.cards)+' 物理卡'],['模型',modelName()+' · '+sim.precisionLabel()],['部署',sim.summaryLabels()[2]],['Prefix Cache',sim.current().prefix+'%'],['PP 层分配',r.partition.join(' / ')],['请求',sim.workload().input+' 输入 / '+sim.workload().output+' 输出'],['单实例并发上限',sim.workload().concurrency??'不限'],['复测配置',r.tuning?window.prototypeFlow.tuningLabel(r.tuning):'直接复测候选'],['软件栈',state.stack]].map(([a,b])=>'<div><span>'+a+'</span><b>'+esc(b)+'</b></div>').join('');const newScope=measurementDraftScope!==r.scope;if(newScope){measurementDraftScope=r.scope;$('measurement-run').value=p?.runId||'';for(const k of ['qps','ttft','tpot','memory'])$('measure-'+k).value=p?.values[k]??'';state.measurementSource=p?.source||'example';window.prototypeFlow.loadBaseline(p?.baseline);$('measurement-error').hidden=true}renderMeasurementSource();$('measurement-status').textContent=p?'本候选已应用'+(p.source==='example'?'示例测量':'手工录入')+'，记录 '+p.runId+'。修改输入框后需再次应用。':'尚未应用测量点。可先载入构造的示例数据，查看是否达标及后续建议。';renderChart();}
-function renderChart(){const r=window.prototypeFlow.verificationCandidate(),point=r.point,baseline=point?.baseline?.values||(state.measurementSource==='example'?r.baseline:null);$('chart-baseline-label').textContent=point?.baseline?.runId?'基线 '+point.baseline.runId:'构造示例基线';$('chart-source-label').textContent=point?(point.source==='example'?'示例测量点':'手工录入点'):'尚未回填';if(!baseline){$('measurement-chart').innerHTML='';$('chart-caption').textContent='请回填同一负载下的基线和复测结果。';renderValidation();return}let svg='';const metrics=[['ttft','TTFT','ms'],['tpot','TPOT','ms/token'],['qps','QPS','req/s'],['memory','单元显存','GiB']];metrics.forEach(([k,label,unit],i)=>{const y=30+i*63,a=baseline[k],b=point?.values[k],max=Math.max(a,b||0)*1.2;svg+='<text x="12" y="'+y+'" fill="var(--foreground-secondary)" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="12">'+label+'</text><rect x="90" y="'+(y-13)+'" width="'+(a/max*410)+'" height="12" rx="3" fill="var(--brand-outline)"/><text x="'+(100+a/max*410)+'" y="'+(y-3)+'" font-family="Consolas,monospace" font-size="12" fill="var(--foreground-secondary)">'+fmt(a)+' '+unit+'</text>';if(b!==undefined)svg+='<rect x="90" y="'+(y+8)+'" width="'+(b/max*410)+'" height="12" rx="3" fill="var(--brand-blue)"/><text x="'+(100+b/max*410)+'" y="'+(y+19)+'" font-family="Consolas,monospace" font-size="12" fill="var(--foreground)">'+fmt(b)+' '+unit+'</text>'});$('measurement-chart').innerHTML=svg;$('measurement-chart').setAttribute('aria-label',r.id+' 的同负载基线与'+(point?r.source:'尚未录入的测量点')+'对比');$('chart-caption').textContent=point?'当前 '+r.source+' 相对基线：TTFT '+delta(point.values.ttft,baseline.ttft)+'，TPOT '+delta(point.values.tpot,baseline.tpot)+'，QPS '+delta(point.values.qps,baseline.qps)+'，单元显存 '+delta(point.values.memory,baseline.memory)+'。每项单独缩放，不跨指标比较条长。':'应用复测记录后，在这里查看与同负载基线的差异。';renderValidation();}
+function renderExperiment(){const r=window.prototypeFlow.verificationCandidate(),p=r.point;$('experiment-plan').innerHTML=[['候选',r.id+' · '+sim.candidateLabel(r)],['设备',environmentName(r.slot)],['数量',count(r.slot)+' 单元 / '+fmt(r.cards)+' 物理卡'],['模型',modelName()+' · '+sim.precisionLabel()],['部署',sim.summaryLabels()[2]],['Prefix Cache',sim.current().prefix+'%'],['PP 层分配',r.partition.join(' / ')],['请求',sim.workload().input+' 输入 / '+sim.workload().output+' 输出'],['单实例并发上限',sim.workload().concurrency??'不限'],['复测配置',r.tuning?window.prototypeFlow.tuningLabel(r.tuning):'直接复测候选'],['软件栈',state.stack]].map(([a,b])=>'<div><span>'+a+'</span><b>'+esc(b)+'</b></div>').join('');const newScope=measurementDraftScope!==r.scope;if(newScope){measurementDraftScope=r.scope;$('measurement-run').value=p?.runId||'';for(const k of ['qps','ttft','tpot','memory'])$('measure-'+k).value=p?.values[k]??'';state.measurementSource=p?.source||'example';window.prototypeFlow.loadBaseline(p?.baseline);$('measurement-error').hidden=true}renderMeasurementSource();$('measurement-status').textContent=p?'本候选已应用'+(p.source==='example'?'测量':'手工录入')+'，记录 '+p.runId+'。修改输入框后需再次应用。':'尚未应用测量点。可先载入构造的数据，查看是否达标及后续建议。';renderChart();}
+function renderChart(){const r=window.prototypeFlow.verificationCandidate(),point=r.point,baseline=point?.baseline?.values||(state.measurementSource==='example'?r.baseline:null);$('chart-baseline-label').textContent=point?.baseline?.runId?'基线 '+point.baseline.runId:'构造基线';$('chart-source-label').textContent=point?(point.source==='example'?'测量点':'手工录入点'):'尚未回填';if(!baseline){$('measurement-chart').innerHTML='';$('chart-caption').textContent='请回填同一负载下的基线和复测结果。';renderValidation();return}let svg='';const metrics=[['ttft','TTFT','ms'],['tpot','TPOT','ms/token'],['qps','QPS','req/s'],['memory','单元显存','GiB']];metrics.forEach(([k,label,unit],i)=>{const y=30+i*63,a=baseline[k],b=point?.values[k],max=Math.max(a,b||0)*1.2;svg+='<text x="12" y="'+y+'" fill="var(--foreground-secondary)" font-family="Segoe UI,Microsoft YaHei,sans-serif" font-size="12">'+label+'</text><rect x="90" y="'+(y-13)+'" width="'+(a/max*410)+'" height="12" rx="3" fill="var(--brand-outline)"/><text x="'+(100+a/max*410)+'" y="'+(y-3)+'" font-family="Consolas,monospace" font-size="12" fill="var(--foreground-secondary)">'+fmt(a)+' '+unit+'</text>';if(b!==undefined)svg+='<rect x="90" y="'+(y+8)+'" width="'+(b/max*410)+'" height="12" rx="3" fill="var(--brand-blue)"/><text x="'+(100+b/max*410)+'" y="'+(y+19)+'" font-family="Consolas,monospace" font-size="12" fill="var(--foreground)">'+fmt(b)+' '+unit+'</text>'});$('measurement-chart').innerHTML=svg;$('measurement-chart').setAttribute('aria-label',r.id+' 的同负载基线与'+(point?r.source:'尚未录入的测量点')+'对比');$('chart-caption').textContent=point?'当前 '+r.source+' 相对基线：TTFT '+delta(point.values.ttft,baseline.ttft)+'，TPOT '+delta(point.values.tpot,baseline.tpot)+'，QPS '+delta(point.values.qps,baseline.qps)+'，单元显存 '+delta(point.values.memory,baseline.memory)+'。每项单独缩放，不跨指标比较条长。':'应用复测记录后，在这里查看与同负载基线的差异。';renderValidation();}
 
 
-function renderValidation(){const r=window.prototypeFlow.verificationCandidate(),point=r.point,all=rows(),sample=point?.source==='example',source=sample?'示例结果':'录入结果',keys=[['qps','QPS','req/s'],['ttft','平均 TTFT','ms'],['tpot','平均 TPOT','ms/token'],['memory','单元内存峰值','GiB']];const pending=all.filter(x=>x.id!==r.id&&!x.point&&x.feasible),next=pending[0];let headline,detail,nextText;if(!point){headline='当前方案待验证';detail='先按左侧配置完成测试，再录入结果，检查这套方案是否满足业务目标。';nextText='优先验证当前选中的 '+r.id+'。可以导出实验计划；体验流程可载入示例测量并应用。'}else if(r.feasible){headline=source+'满足当前目标';detail='保留该方案，继续验证代表性业务负载、P99 尾延迟和持续运行稳定性。';nextText='当前已设置的指标与资源条件均达标。补充稳定性和尾延迟验证后，再评估是否进入真实部署。'}else{headline=source+'未满足当前目标';detail=r.reasons.join('；')+'。当前配置需要调整，或继续验证其他候选。';nextText=next?'建议下一步验证 '+next.id+'（'+environmentName(next.slot)+' · TP'+next.tp+' × DP'+next.dp+'）。该方案目前仅仿真达标，尚不能认定其实际表现更好。':'当前没有其他“仿真达标且待验证”的候选。请返回候选表检查配置与目标，或重新规划资源。'}$('validation-summary').innerHTML='<div class="validation-conclusion '+(!point?'waiting':r.feasible?'passed':'failed')+'"><strong>'+esc(headline)+'</strong><p>'+esc(detail)+'</p><small>'+(!point?'未录入对应测试结果':sample?'当前为构造的示例测量，不能作为真实验证结论。':'依据用户录入的测试结果判断；页面未核验报告与运行环境。')+'</small></div>';$('validation-metrics').innerHTML=keys.map(([k,label,unit])=>{const limit=r.limits[k],pass=point&&limit!=null&&!r.failed[k];return '<tr><th scope="row">'+label+'</th><td class="number">'+(point?fmt(point.values[k],k==='qps'?2:1)+' '+unit:'—')+'</td><td class="number">'+(limit==null?'—':(k==='qps'?'≥ ':'≤ ')+fmt(limit)+' '+unit)+'</td><td><span class="verification-status '+(!point||limit==null?'waiting':pass?'passed':'failed')+'">'+(limit==null?'未设目标':!point?'待验证':(sample?'示例':'')+(pass?'达标':'未达标'))+'</span></td></tr>'}).join('');const others=all.filter(x=>x.id!==r.id),shown=[...others.filter(x=>!x.point&&x.feasible),...others.filter(x=>x.point),...others.filter(x=>!x.point&&!x.feasible)].slice(0,3);$('validation-candidates').innerHTML=shown.length?shown.map(row=>'<div class="validation-candidate"><div><strong>'+row.id+' · '+esc(environmentName(row.slot))+'</strong><small>TP'+row.tp+' × DP'+row.dp+' · '+(row.point?(row.point.source==='example'?'示例测量':'用户录入')+' · '+(row.feasible?'达标':'未达标'):'待验证 · 仿真'+(row.feasible?'达标':'未达标'))+'</small></div>'+(!row.point&&row.feasible?'<button class="text-action" data-verify="'+row.id+'">'+(point&&!r.feasible&&next?.id===row.id?'优先验证':'查看计划')+'</button>':'')+'</div>').join('')+(others.length>shown.length?'<p class="tiny">其余 '+(others.length-shown.length)+' 个候选可返回候选表查看。</p>':''):'<p class="subtle">本次没有其他候选，可返回调整环境或设备数量。</p>';$('next-experiment').textContent=nextText;window.prototypeFlow.renderAcceptance(r);}
+function renderValidation(){const r=window.prototypeFlow.verificationCandidate(),point=r.point,all=rows(),sample=point?.source==='example',source=sample?'结果':'录入结果',keys=[['qps','QPS','req/s'],['ttft','平均 TTFT','ms'],['tpot','平均 TPOT','ms/token'],['memory','单元内存峰值','GiB']];const pending=all.filter(x=>x.id!==r.id&&!x.point&&x.feasible),next=pending[0];let headline,detail,nextText;if(!point){headline='当前方案待验证';detail='先按左侧配置完成测试，再录入结果，检查这套方案是否满足业务目标。';nextText='优先验证当前选中的 '+r.id+'。可以导出实验计划；体验流程可载入测量并应用。'}else if(r.feasible){headline=source+'满足当前目标';detail='保留该方案，继续验证代表性业务负载、P99 尾延迟和持续运行稳定性。';nextText='当前已设置的指标与资源条件均达标。补充稳定性和尾延迟验证后，再评估是否进入真实部署。'}else{headline=source+'未满足当前目标';detail=r.reasons.join('；')+'。当前配置需要调整，或继续验证其他候选。';nextText=next?'建议下一步验证 '+next.id+'（'+environmentName(next.slot)+' · TP'+next.tp+' × DP'+next.dp+'）。该方案目前仅仿真达标，尚不能认定其实际表现更好。':'当前没有其他“仿真达标且待验证”的候选。请返回候选表检查配置与目标，或重新规划资源。'}$('validation-summary').innerHTML='<div class="validation-conclusion '+(!point?'waiting':r.feasible?'passed':'failed')+'"><strong>'+esc(headline)+'</strong><p>'+esc(detail)+'</p><small>'+(!point?'未录入对应测试结果':sample?'当前为构造的测量，不能作为真实验证结论。':'依据用户录入的测试结果判断；页面未核验报告与运行环境。')+'</small></div>';$('validation-metrics').innerHTML=keys.map(([k,label,unit])=>{const limit=r.limits[k],pass=point&&limit!=null&&!r.failed[k];return '<tr><th scope="row">'+label+'</th><td class="number">'+(point?fmt(point.values[k],k==='qps'?2:1)+' '+unit:'—')+'</td><td class="number">'+(limit==null?'—':(k==='qps'?'≥ ':'≤ ')+fmt(limit)+' '+unit)+'</td><td><span class="verification-status '+(!point||limit==null?'waiting':pass?'passed':'failed')+'">'+(limit==null?'未设目标':!point?'待验证':(sample?'':'')+(pass?'达标':'未达标'))+'</span></td></tr>'}).join('');const others=all.filter(x=>x.id!==r.id),shown=[...others.filter(x=>!x.point&&x.feasible),...others.filter(x=>x.point),...others.filter(x=>!x.point&&!x.feasible)].slice(0,3);$('validation-candidates').innerHTML=shown.length?shown.map(row=>'<div class="validation-candidate"><div><strong>'+row.id+' · '+esc(environmentName(row.slot))+'</strong><small>TP'+row.tp+' × DP'+row.dp+' · '+(row.point?(row.point.source==='example'?'测量':'用户录入')+' · '+(row.feasible?'达标':'未达标'):'待验证 · 仿真'+(row.feasible?'达标':'未达标'))+'</small></div>'+(!row.point&&row.feasible?'<button class="text-action" data-verify="'+row.id+'">'+(point&&!r.feasible&&next?.id===row.id?'优先验证':'查看计划')+'</button>':'')+'</div>').join('')+(others.length>shown.length?'<p class="tiny">其余 '+(others.length-shown.length)+' 个候选可返回候选表查看。</p>':''):'<p class="subtle">本次没有其他候选，可返回调整环境或设备数量。</p>';$('next-experiment').textContent=nextText;window.prototypeFlow.renderAcceptance(r);}
 function applyPoint(){window.prototypeFlow.applyRetest()}
 
 let handoffStep=1;
@@ -1725,12 +1831,12 @@ function readHandoff(){
  if(!encoded)return;
  try{
   const {slot,task:saved,environment,step,capacityLoad}=JSON.parse(encoded);
-  if(!Object.hasOwn(PRESETS,slot)||(!environment&&!saved))throw Error('缺少任务或目标环境');
+  if(typeof slot!=='string'||!/^[A-Z]+$/.test(slot)||(!environment&&!saved))throw Error('缺少任务或目标环境');
   if(saved){
    if(!saved.environments||(!LOADS[saved.load]&&!(saved.load==='custom'&&saved.customLoad))||!saved.targets||!saved.points)throw Error('原方案结构不完整');
    const defaults=freshState();
    state={...defaults,...saved,simulations:sim.restoreSimulations(saved.simulations,saved.model),environments:{...defaults.environments,...saved.environments},targets:{...defaults.targets,...saved.targets},model:Object.hasOwn(MODELS,saved.model)?saved.model:'qwen32',activeEnvironments:Array.isArray(saved.activeEnvironments)?saved.activeEnvironments:['A','B'],step:1,measurementSource:'example'};
-   if(state.activeEnvironments.some(key=>!Object.hasOwn(PRESETS,key))||new Set(state.activeEnvironments).size!==state.activeEnvironments.length)throw Error('环境列表不正确');
+   if(state.activeEnvironments.some(key=>typeof key!=='string'||!/^[A-Z]+$/.test(key)||!state.environments[key])||new Set(state.activeEnvironments).size!==state.activeEnvironments.length)throw Error('环境列表不正确');
   }
   if(environment){
    const profile=environment.device_profile,grid=profile?.comm_grid?.shape||profile?.grid,topologies=profile?.comm_grid?.topologies||profile?.topologies;
@@ -1755,13 +1861,13 @@ function readHandoff(){
    delete sim.current().maxConcurrency;
    state.targets={...state.targets,ttft,tpot};
   }
-  handoffStep=[1,3,4,5].includes(step)?step:1;
+  handoffStep=[1,3,4,5,6,7,9].includes(step)?step:1;
  }catch(error){
   state=freshState();
-  notify('未载入环境：'+error.message+'。已恢复示例。');
+  notify('未载入环境：'+error.message+'。已恢复。');
  }
 }
-document.addEventListener('click',e=>{const step=e.target.closest('[data-step]');if(step)go(Number(step.dataset.step));const dest=e.target.closest('[data-go]');if(dest)go(Number(dest.dataset.go));const addButton=e.target.closest('#add-environment');if(addButton){const remaining=Object.keys(PRESETS).filter(k=>!activeSlots().includes(k));if(remaining.length===1&&activeSlots().length<3){state.activeEnvironments.push(remaining[0]);markChanged();renderEnvironments();requestAnimationFrame(()=>$('environment-grid').lastElementChild?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'}))}else{const picker=$('environment-picker');picker.hidden=!picker.hidden;addButton.setAttribute('aria-expanded',String(!picker.hidden))}}const add=e.target.closest('[data-add]');if(add&&!activeSlots().includes(add.dataset.add)&&activeSlots().length<3){state.activeEnvironments.push(add.dataset.add);markChanged();renderEnvironments()}const remove=e.target.closest('[data-remove]');if(remove){state.activeEnvironments=activeSlots().filter(k=>k!==remove.dataset.remove);markChanged();renderEnvironments()}const sort=e.target.closest('[data-sort]');if(sort&&!searching){if(sortKey!==sort.dataset.sort){sortKey=sort.dataset.sort;sortDirection='desc'}else if(sortDirection==='desc'){sortDirection='asc'}else{sortKey=null;sortDirection=null}renderCandidates()}const load=e.target.closest('[data-load]');if(load)sim.applyLoadPreset(load.dataset.load);const env=e.target.closest('[data-edit]');if(env)editEnvironment(env.dataset.edit);const row=e.target.closest('tr[data-candidate-id]');if(row&&!e.target.closest('[data-export-plan]')){selectCandidate(row.dataset.candidateId)}const exportButton=e.target.closest('[data-export-plan]');if(exportButton&&canExportPlans()){const candidate=rows().find(r=>r.id===exportButton.dataset.exportPlan);if(candidate)saveJson('实验计划-'+candidate.id+'.json',plan(candidate))}const verify=e.target.closest('[data-verify]');if(verify){state.selected=verify.dataset.verify;renderCandidates();openExperiment()}const source=e.target.closest('[data-source]');if(source&&state.measurementSource!==source.dataset.source){state.measurementSource=source.dataset.source;for(const k of ['qps','ttft','tpot','memory'])$('measure-'+k).value='';$('measurement-run').value='';$('measurement-error').hidden=true;renderMeasurementSource();renderChart()}const close=e.target.closest('[data-close]');if(close)$(close.dataset.close).close();if(!e.target.closest('.environment-add')&&$('environment-picker')){$('environment-picker').hidden=true;$('add-environment').setAttribute('aria-expanded','false')}});
+document.addEventListener('click',e=>{const step=e.target.closest('[data-step]');if(step)go(Number(step.dataset.step));const dest=e.target.closest('[data-go]');if(dest)go(Number(dest.dataset.go));const addButton=e.target.closest('#add-environment');if(addButton){const remaining=Object.keys(PRESETS).filter(k=>!activeSlots().includes(k));if(remaining.length===1){state.activeEnvironments.push(remaining[0]);markChanged();renderEnvironments();requestAnimationFrame(()=>$('environment-grid').lastElementChild?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'}))}else{const picker=$('environment-picker');picker.hidden=!picker.hidden;addButton.setAttribute('aria-expanded',String(!picker.hidden))}}const add=e.target.closest('[data-add]');if(add&&!activeSlots().includes(add.dataset.add)){state.activeEnvironments.push(add.dataset.add);markChanged();renderEnvironments()}const remove=e.target.closest('[data-remove]');if(remove){state.activeEnvironments=activeSlots().filter(k=>k!==remove.dataset.remove);markChanged();renderEnvironments()}const sort=e.target.closest('[data-sort]');if(sort&&!searching){if(sortKey!==sort.dataset.sort){sortKey=sort.dataset.sort;sortDirection='desc'}else if(sortDirection==='desc'){sortDirection='asc'}else{sortKey=null;sortDirection=null}renderCandidates()}const load=e.target.closest('[data-load]');if(load)sim.applyLoadPreset(load.dataset.load);const env=e.target.closest('[data-edit]');if(env)editEnvironment(env.dataset.edit);const row=e.target.closest('tr[data-candidate-id]');if(row&&!e.target.closest('[data-export-plan]')){selectCandidate(row.dataset.candidateId)}const exportButton=e.target.closest('[data-export-plan]');if(exportButton&&canExportPlans()){const candidate=rows().find(r=>r.id===exportButton.dataset.exportPlan);if(candidate)saveJson('实验计划-'+candidate.id+'.json',plan(candidate))}const verify=e.target.closest('[data-verify]');if(verify){state.selected=verify.dataset.verify;renderCandidates();openExperiment()}const source=e.target.closest('[data-source]');if(source&&state.measurementSource!==source.dataset.source){state.measurementSource=source.dataset.source;for(const k of ['qps','ttft','tpot','memory'])$('measure-'+k).value='';$('measurement-run').value='';$('measurement-error').hidden=true;renderMeasurementSource();renderChart()}const close=e.target.closest('[data-close]');if(close)$(close.dataset.close).close();if(!e.target.closest('.environment-add')&&$('environment-picker')){$('environment-picker').hidden=true;$('add-environment').setAttribute('aria-expanded','false')}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('environment-picker')){$('environment-picker').hidden=true;$('add-environment').setAttribute('aria-expanded','false')}});
 $('compare').addEventListener('click',startSearch);$('export-selected-plan').addEventListener('click',exportSelectedPlan);$('load-measurement').addEventListener('click',()=>window.prototypeFlow.loadRetestExample(true));$('load-failed-measurement').addEventListener('click',()=>window.prototypeFlow.loadRetestExample(false));$('apply-measurement').addEventListener('click',applyPoint);$('download-plan').addEventListener('click',()=>saveJson('实验计划-'+chosen().id+'.json',plan()));$('finish-export').addEventListener('click',openPackage);$('download-package').addEventListener('click',()=>saveJson('部署方案评估-v'+state.revision+'.json',packageData()));
 const metricTooltip=$('metric-tooltip');
@@ -1791,6 +1897,298 @@ if(typeof ResizeObserver==='function'){
  const target=document.getElementById(button.dataset.evidenceTarget);if(target){target.scrollIntoView({block:'center',behavior:'instant'});target.classList.add('ev-highlight');setTimeout(()=>target.classList.remove('ev-highlight'),2200);if(!target.hasAttribute('tabindex'))target.setAttribute('tabindex','-1');target.focus({preventScroll:true})}});
 })();
 </script>
-<script src="prototype-flow.js"></script>
+<script src="task-history.js"></script>
+<script id="asset-library-script">
+'use strict';
+const assetLibrary=(()=>{
+  const prefix='msmodeling.asset.v1.';
+  const content=$('asset-content'), feedback=$('asset-feedback');
+  let category='hardware', items=[], expandedCategory=null;
+  const uid=()=>crypto.randomUUID();
+  const configKeys=['scenario','simulations','model','load','customLoad','stack','targets','activeEnvironments','environments'];
+  const builtin=HARDWARE.map(profile=>({
+    id:'builtin:'+profile.name,category:'hardware',name:profile.name,builtin:true,
+    environment:makeEnvironment(profile.name,1)
+  }));
+  function read() {
+    return Object.keys(localStorage).filter(key=>key.startsWith(prefix)).flatMap(key=>{
+      try { const item=JSON.parse(localStorage.getItem(key)); return item?.id?[item]:[]; }
+      catch { return []; }
+    }).sort((a,b)=>b.updated-a.updated);
+  }
+  function save(item) {
+    item.updated=Date.now();
+    localStorage.setItem(prefix+item.id,JSON.stringify(item));
+  }
+  function btn(key,label) {
+    return '<button type="button" class="secondary" data-asset-action="'+key+'">'+label+'</button>';
+  }
+  const date=t=>new Date(t).toLocaleString('zh-CN',{hour12:false});
+  function assetFacts(facts){
+    return '<dl class="asset-facts">'+facts.map(([label,value])=>'<div><dt>'+esc(label)+'</dt><dd title="'+esc(value)+'">'+esc(value)+'</dd></div>').join('')+'</dl>';
+  }
+  function assetCard(item,kind){
+    let facts,description,tag='',title=item.name,subtitle='',sceneType='',actions,scene='';
+    if(kind==='hardware'){
+      const env=item.environment,p=env.device_profile;
+      const unit=env.deployment.granularity==='die'?'die':'卡';
+      title=Object.values(PRESETS).find(preset=>preset.id===p.name)?.name||item.name;
+      subtitle=p.name;
+      const shape=p.comm_grid?.shape||p.grid||[];
+      const capacity=shape.reduce((n,d)=>n*d,1);
+      description='按'+(unit==='die'?'单 die':'单卡')+'建模 · '+(item.builtin?'内置规格':'自定义画像');
+      facts=[
+        ['每'+unit+'显存',fmt(p.memory_size_bytes/GIB)+' GiB'],
+        ['显存带宽',fmt(p.memory_bandwidth_bytes_ps/GIB)+' GiB/s'],
+        ['BF16 峰值算力',p.mma_ops?.bfloat16?fmt(p.mma_ops.bfloat16/1e12)+' T op/s':'未提供'],
+        ['应用时带入数量',env.deployment.num_devices+' '+unit],
+        ['拓扑容量',capacity+' 单元']
+      ];
+      const live=state;
+      try{state={...freshState(),activeEnvironments:['A'],environments:{A:clone(env)}};scene='<div class="asset-device-scene">'+miniMatrix('A')+'</div>';}finally{state=live;}
+      actions=btn('edit','查看')+btn('apply-hardware','应用');
+    }else if(kind==='calibration'){
+      subtitle=item.filename;
+      tag=item.example?'<span class="asset-system-tag">数据</span>':'';
+      description=item.example?'用于查看校准数据结构与测量条件。':'关联硬件 · '+(item.hardware||'未提供');
+      const meta=item.measurement||{};
+      facts=[
+        ['适用硬件',item.hardware||'未提供'],
+        ['测量项目',meta.metric||'未提供'],
+        ['测量结果',meta.result||'未提供'],
+        ['采集条件',meta.conditions||'未提供'],
+        ['采集日期',meta.collected||'未提供']
+      ];
+      actions=btn('preview','查看数据')+btn('download','下载');
+    }else{
+      tag=item.builtin?'<span class="asset-system-tag">系统模板</span>':'';
+      const live=state;
+      try{
+        state={...freshState(),...clone(item.config)};
+        const scene={throughput:'吞吐优化',text:'文本生成',video:'视频生成'}[state.scenario];
+        subtitle=scene;
+        sceneType=state.scenario;
+        description=item.description||'复用已保存的模型、负载、硬件和验收目标。';
+        facts=[
+          ['模型',modelName()],
+          ['请求配置',sim.workloadLabel()],
+          ['部署方式',sim.summaryLabels().slice(2).join(' · ')],
+          ['硬件环境',activeSlots().map(slot=>environmentName(slot)+' × '+count(slot)).join('、')],
+          ['验收目标',sim.activeMetrics().filter(k=>sim.targetFor(k)!=null).map(k=>k.toUpperCase()+(k==='qps'?' ≥ ':' ≤ ')+sim.targetFor(k)+({qps:' req/s',ttft:' ms',tpot:' ms/token',memory:' GiB'}[k])).join('、')||'未设置']
+        ];
+      }finally{state=live;}
+      actions=btn('preview-template','查看')+btn('apply-template','使用模板');
+    }
+    const icon={hardware:'sharpicons_processor',calibration:'calibration-data',template:'simulation-template'}[kind];
+    return '<article class="asset-card" data-asset="'+esc(item.id)+'"><header><h3><img class="hardware-asset-icon" src="assets/'+icon+'.svg" width="32" height="32" alt=""><span class="asset-card-name" title="'+esc(title)+'">'+esc(title)+'</span></h3><div class="asset-card-meta"><span '+(sceneType?'class="asset-scene-tag scene-'+sceneType+'"':'')+' title="'+esc(subtitle)+'">'+esc(subtitle)+'</span>'+tag+'</div></header>'+
+      '<p class="asset-card-description" title="'+esc(description)+'">'+esc(description)+'</p>'+scene+assetFacts(facts)+'<footer class="asset-row-actions">'+actions+'</footer></article>';
+  }
+  function presetTemplates(){
+    const templateDefinitions=[
+      {name:'标准问答',scenario:'throughput',description:'适合常规问答，快速评估默认模型在两套硬件上的表现。'},
+      {name:'长上下文',scenario:'throughput',description:'适合长文档问答，关注长输入带来的首字等待与显存变化。'},
+      {name:'文本生成评估',scenario:'text',description:'评估文本 Prefill 阶段的首字等待时间和单元显存占用。'},
+      {name:'视频生成评估',scenario:'video',description:'以 720p、81 帧、30 步去噪为起点，评估视频生成耗时与显存。'}
+    ];
+    return templateDefinitions.map((definition,index)=>{
+      const config=freshState();
+      config.scenario=definition.scenario;
+      if(index===1)config.load='long';
+      return {...definition,id:'plaza-template-'+index,category:'template',config,builtin:index<2};
+    });
+  }
+  function render() {
+    try { items=[...builtin,...read()]; }
+    catch { items=[...builtin]; feedback.textContent='当前浏览器无法读取本机资产。'; }
+    for(const el of $('asset-categories').querySelectorAll('button'))el.setAttribute('aria-pressed',String(el.dataset.category===category));
+    let form;
+    if(category==='hardware'){
+      form='';
+    }else if(category==='template'){
+      form='<label>模板名称 <input id="asset-name" required maxlength="100" placeholder="例如：长上下文吞吐评估"></label><button class="primary">将当前推理配置保存为模板</button>';
+    }else{
+      form='<label>关联硬件 <select id="asset-hardware">'+items.filter(i=>i.category==='hardware').map(i=>'<option value="'+esc(i.id)+'">'+esc(i.name)+'</option>').join('')+'</select></label><label>校准文件 <input type="file" required id="asset-file" accept=".csv,.json"></label><button class="primary">导入校准数据</button>';
+    }
+
+    const templates=presetTemplates();
+    const calibrations=items.filter(i=>i.category==='calibration');
+    const sampleMeasurements=[
+      {name:'A3 带宽校准',hardware:'Atlas 800 A3 · 单 die',metric:'显存读取带宽',result:'2,800 GiB/s',conditions:'BF16 · 1 GiB 数据块',collected:'2026-12-01'},
+      {name:'A2 算力校准',hardware:'Atlas 800 A2 · 单卡',metric:'矩阵计算吞吐',result:'300 T op/s',conditions:'BF16 · 8192 × 8192 GEMM',collected:'2026-12-02'},
+      {name:'850 通信校准',hardware:'Atlas 850 · 8 卡',metric:'AllReduce 有效带宽',result:'180 GB/s',conditions:'BF16 · 256 MiB · 8 ranks',collected:'2026-12-03'}
+    ];
+    while(calibrations.length<3){
+      const index=calibrations.length, sample=sampleMeasurements[index];
+      const measurement={metric:sample.metric,result:sample.result,conditions:sample.conditions,collected:sample.collected};
+      calibrations.push({id:'calibration-example-'+index,category:'calibration',name:sample.name,hardware:sample.hardware,filename:'calibration-'+index+'.json',example:true,measurement,
+        text:JSON.stringify({source:'constructed_example',hardware:sample.hardware,...measurement},null,2)});
+    }
+    items.push(...templates,...calibrations.filter(i=>i.id.startsWith('calibration-example')));
+    const featuredIds=[A_ID,C_ID];
+    const groups=[
+      ['hardware','硬件画像',[...featuredIds.map(id=>items.find(i=>i.id==='builtin:'+id)),...items.filter(i=>i.category==='hardware'&&!featuredIds.some(id=>i.id==='builtin:'+id))]],
+      ['calibration','真机校准数据',calibrations],
+      ['template','推理仿真模板',[...templates,...items.filter(i=>i.category==='template'&&!i.id.startsWith('plaza-template'))]]
+    ];
+    groups.sort((a,b)=>['template','hardware','calibration'].indexOf(a[0])-['template','hardware','calibration'].indexOf(b[0]));
+    const visibleGroups=expandedCategory?groups.filter(([kind])=>kind===expandedCategory):groups;
+    content.innerHTML=(expandedCategory?'<button type="button" class="text-action asset-back" data-asset-overview>← 返回资产库</button>':'')+visibleGroups.map(([kind,title,list])=>{
+      const shown=expandedCategory?list:list.slice(0,4);
+      return '<section class="asset-plaza" data-asset-category="'+kind+'"><header class="asset-section-heading"><h2 tabindex="-1">'+title+(expandedCategory?'<span class="asset-total">'+list.length+'</span>':'')+'</h2>'+(!expandedCategory&&list.length>=4?'<button type="button" class="text-action asset-more" data-asset-more="'+kind+'" aria-label="查看更多'+title+'">查看更多 &gt;</button>':'')+'</header><div class="asset-card-grid">'+shown.map(item=>assetCard(item,kind)).join('')+'</div></section>';
+    }).join('')+'<div id="asset-preview"></div>';
+
+
+  }
+  function listTemplates(){
+    let saved=[];
+    try{saved=read().filter(item=>item.category==='template');}catch{}
+    return [...presetTemplates(),...saved];
+  }
+  function applyTemplate(item){
+    cancelSearch();
+    document.querySelector('[name="config-source"][value="template"]').checked=true;
+    $('simulation-template').closest('.template-choice').hidden=false;
+    const config=clone(item.config);
+    state={...freshState(),...config,step:1,comparedRevision:0,templateSource:{id:item.id,name:item.name,scenario:config.scenario||'throughput'}};
+    state.simulations=sim.restoreSimulations(config.simulations,state.model);
+    go(1);
+  }
+  const templateTrigger=$('simulation-template'),templateMenu=$('simulation-template-menu');
+  document.querySelectorAll('[name="config-source"]').forEach(input=>input.addEventListener('change',()=>{
+    templateTrigger.closest('.template-choice').hidden=input.value!=='template';
+    if(input.value==='custom')closeTemplateMenu();
+  }));
+  function closeTemplateMenu(){
+    templateMenu.hidden=false;
+    templateTrigger.setAttribute('aria-expanded','false');
+  }
+  function refreshTemplates(){
+    const available=listTemplates().filter(item=>(item.config.scenario||'throughput')===state.scenario);
+    const selected=state.templateSource?.scenario===state.scenario?available.find(item=>item.id===state.templateSource.id):null;
+    $('simulation-template-value').textContent=selected?.name||'请选择模板';
+    templateMenu.innerHTML=available.length?available.map(item=>'<button type="button" role="option" tabindex="0" data-template-id="'+esc(item.id)+'" aria-selected="'+(item.id===selected?.id)+'"><span>'+esc(item.name)+'</span>'+(item.builtin?'<span class="asset-system-tag">系统模板</span>':'')+'</button>').join(''):'<div class="template-empty">暂无可用模板</div>';
+    closeTemplateMenu();
+  }
+  function openTemplateMenu(){
+    refreshTemplates();
+    templateMenu.hidden=false;
+    templateTrigger.setAttribute('aria-expanded','true');
+  }
+  templateTrigger.addEventListener('click',()=>{
+    if(templateMenu.hidden)openTemplateMenu();else closeTemplateMenu();
+  });
+  templateMenu.addEventListener('click',event=>{
+    const option=event.target.closest('[data-template-id]');
+    if(!option)return;
+    const item=listTemplates().find(item=>item.id===option.dataset.templateId);
+    if(!item||(item.config.scenario||'throughput')!==state.scenario)return;
+    applyTemplate(item);
+    templateTrigger.focus({preventScroll:true});
+  });
+  const dropdown=templateTrigger.closest('.template-dropdown');
+  dropdown.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){closeTemplateMenu();templateTrigger.focus({preventScroll:true});return;}
+    if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
+    event.preventDefault();
+    if(templateMenu.hidden)openTemplateMenu();
+    const options=[...templateMenu.querySelectorAll('[role="option"]')];
+    if(!options.length)return;
+    let index=options.indexOf(document.activeElement);
+    if(event.key==='Home')index=0;
+    else if(event.key==='End')index=options.length-1;
+    else index=(index+(event.key==='ArrowDown'?1:-1)+options.length)%options.length;
+    options[index].focus({preventScroll:true});
+  });
+  document.addEventListener('pointerdown',event=>{if(!dropdown.contains(event.target))closeTemplateMenu();});
+  dropdown.addEventListener('focusout',event=>{if(!dropdown.contains(event.relatedTarget))closeTemplateMenu();});
+  window.simulationTemplates={refresh:refreshTemplates};
+  refreshTemplates();
+  function appendEnvironment(item){
+    const slot=nextEnvironmentSlot();
+    state.environments[slot]=clone(item.environment);
+    state.activeEnvironments.push(slot);
+    markChanged();
+    go(1);
+    notify('已新增环境 '+slot+' · '+item.name);
+    document.querySelector('[data-environment="'+slot+'"]')?.scrollIntoView({block:'center'});
+  }
+  $('asset-categories').addEventListener('click',e=>{
+    const b=e.target.closest('[data-category]');if(!b)return;
+    category=b.dataset.category;feedback.textContent='';render();
+  });
+  content.addEventListener('submit',async e=>{
+    e.preventDefault();
+    try {
+      if(category==='template'){
+        const name=$('asset-name').value.trim();
+        if(!name){feedback.textContent='请输入模板名称。';return;}
+        const config=Object.fromEntries(configKeys.filter(k=>state[k]!==undefined).map(k=>[k,clone(state[k])]));
+        save({id:uid(),category,name,config,model:modelName(),workload:sim.workloadLabel()});
+      }else if(category==='calibration'){
+        const file=$('asset-file').files[0], hw=items.find(i=>i.id===$('asset-hardware').value);
+        if(!file||!hw)return;
+        if(!/\.(json|csv)$/i.test(file.name))throw Error('请选择 JSON 或 CSV 文件。');
+        const text=await file.text();
+        if(!text.trim())throw Error('文件为空。');
+        if(/\.json$/i.test(file.name))JSON.parse(text);
+        save({id:uid(),category:'calibration',name:file.name,filename:file.name,hardware:hw.name,hardwareId:hw.id,text});
+      }else return;
+      render();feedback.textContent='已保存到本机资产库。';
+    }catch(error){feedback.textContent='保存失败：'+error.message;}
+  });
+  content.addEventListener('click',e=>{
+    const more=e.target.closest('[data-asset-more]'),back=e.target.closest('[data-asset-overview]');
+    if(more||back){expandedCategory=more?more.dataset.assetMore:null;render();content.querySelector('h2')?.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});return;}
+    const b=e.target.closest('[data-asset-action]');if(!b)return;
+    const item=items.find(i=>i.id===b.closest('[data-asset]').dataset.asset);
+    try{
+      switch(b.dataset.assetAction){
+        case 'edit': {
+          taskHistory.finishPending();
+          const context={slot:'A',task:clone(state),environment:item.environment,libraryId:item.builtin?uid():item.id};
+          location.href='硬件画像.html#assessment='+encodeURIComponent(JSON.stringify(context));
+          break;
+        }
+        case 'apply-hardware': appendEnvironment(item);break;
+        case 'apply-template':
+          applyTemplate(item);break;
+        case 'preview-template':{
+          const preview=$('asset-preview');
+          preview.innerHTML='<h3></h3><pre tabindex="0"></pre>';
+          preview.firstChild.textContent=item.name;
+          preview.lastChild.textContent=JSON.stringify(item.config,null,2);
+          preview.scrollIntoView({block:'nearest'});break;
+        }
+        case 'preview':{
+          const preview=$('asset-preview');preview.innerHTML='<h3></h3><pre tabindex="0"></pre>';
+          preview.firstChild.textContent=item.filename;preview.lastChild.textContent=item.text;preview.scrollIntoView({block:'nearest'});break;
+        }
+        case 'download':{
+          const url=URL.createObjectURL(new Blob([item.text],{type:'text/plain;charset=utf-8'})),a=document.createElement('a');
+          a.href=url;a.download=item.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break;
+        }
+        case 'remove':
+          if(!item.builtin && confirm('删除「'+item.name+'」？')){localStorage.removeItem(prefix+item.id);render();feedback.textContent='已删除。';}break;
+      }
+    }catch(error){feedback.textContent='操作失败：'+error.message;}
+  });
+  const handoff=new URLSearchParams(location.hash.slice(1)).get('assessment');
+  if(handoff && handoffStep===9){
+    try{
+      const item=JSON.parse(handoff).libraryAsset;
+      if(item){
+        const env=item.environment;
+        if(!HARDWARE.some(p=>p.name===env.source.base_profile)||!env.device_profile?.name)throw Error('画像格式无效');
+        save({id:item.id,category:'hardware',name:env.device_profile.name,environment:env});
+        history.replaceState(null,'','#flow=9');
+        feedback.textContent='硬件画像已保存到资产库。';
+      }
+    }catch(error){feedback.textContent='画像保存失败：'+error.message;}
+  }
+  return {render};
+})();
+</script>
+<script src="prototype-flow.js?v=asset-navigation-2"></script>
+<script src="configuration-layout.js"></script>
 </body>
 </html>
