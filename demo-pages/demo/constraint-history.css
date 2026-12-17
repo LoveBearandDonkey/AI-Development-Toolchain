@@ -1,0 +1,39 @@
+#chatMessages .constraint-tool-call{margin:8px 0 12px;min-width:0}
+#chatMessages :is(.constraint-tool-call>summary,.constraint-tool-status){display:flex;align-items:center;gap:6px;color:#aaa;font-size:12px;padding:4px 0}
+#chatMessages .constraint-tool-call>summary{cursor:pointer;list-style:none}
+#chatMessages .constraint-tool-call>summary::-webkit-details-marker{display:none}
+#chatMessages :is(.constraint-tool-call>summary,.constraint-tool-status)>.codicon{font-size:13px}
+#chatMessages .constraint-tool-status{margin:8px 0 12px}
+#chatMessages .constraint-tool-status>.codicon-loading{color:var(--vscode-textLink-foreground,#4daafc)}
+#chatMessages .constraint-tool-call[open]>summary>.codicon-chevron-right{transform:rotate(90deg)}
+#chatMessages .constraint-tool-name{min-width:0;overflow-wrap:anywhere}
+#chatMessages .constraint-tool-server{margin-left:auto;flex-shrink:0;color:#808080;font-size:11px}
+#chatMessages .constraint-answer{margin:12px 0 0;line-height:1.7}
+#chatMessages .constraint-inline-card{margin:8px 0;border:1px solid #444;border-radius:14px;overflow:hidden;background:#fff;min-width:0}
+#chatMessages .constraint-inline-card iframe{display:block;width:100%;height:880px;border:0;background:#fff;color-scheme:light}
+#chatMessages .constraint-inline-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:#f4f5f6;color:#596575;font-size:11px}
+#chatMessages .constraint-inline-heading a{color:#36648e;text-decoration:none;white-space:nowrap}
+#chatMessages .constraint-inline-card[data-theme=dark]{background:#161616;border-color:rgba(255,255,255,.10)}
+#chatMessages .constraint-inline-card[data-theme=dark] iframe{background:#161616;color-scheme:dark}
+#chatMessages .constraint-inline-card[data-theme=dark] .constraint-inline-heading{background:#1C1C1C;color:#B3B3B3}
+#chatMessages .constraint-inline-card[data-theme=dark] .constraint-inline-heading a{color:#317AF7}
+
+.agent-client[data-ms-theme] #chatMessages .constraint-inline-card {
+  border-color:var(--divider-strong);
+  border-radius:16px;
+}
+.agent-client[data-ms-theme] #chatMessages .constraint-inline-card,
+.agent-client[data-ms-theme] #chatMessages .constraint-inline-card iframe {
+  background:var(--surface-1);
+}
+.agent-client[data-ms-theme] #chatMessages .constraint-inline-card .constraint-inline-heading {
+  padding:8px 16px;
+  gap:8px;
+  background:var(--surface-2);
+  color:var(--foreground-secondary);
+}
+.agent-client[data-ms-theme] #chatMessages :is(.constraint-tool-call>summary,.constraint-inline-heading a):focus-visible {
+  outline:2px solid var(--brand-blue);
+  outline-offset:2px;
+  border-radius:4px;
+}
