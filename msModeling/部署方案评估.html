@@ -1686,6 +1686,7 @@ function demoBaseline(row){
    values[2]*f*context**.09*pressure**.12,values[3]*f*(1+(context**.22-1)*.45)],row);
 }
 function rows(){
+ if(window.taskHistory?.reportRows)return window.taskHistory.reportRows;
  const result=[];
  const video=sim.isVideo(),metrics=sim.activeMetrics();
  for(const slot of activeSlots()){
@@ -1749,7 +1750,7 @@ function renderCopyOrigin(){
  $('copy-origin-time').textContent=new Date(source.started).toLocaleString('zh-CN',{hour12:false})+' · 任务编号 '+source.id;
  $('copy-footer-origin').textContent='基于 '+source.name+' 调整';
 }
-function renderSteps(){for(const view of [1,2,4,5,6,7,8,9])$('view-'+view).hidden=state.step!==view;const active=state.step===8?6:state.step===2?3:state.step;document.querySelectorAll('.flow-tabs a').forEach(link=>{if(Number(link.dataset.flowStep)===active)link.setAttribute('aria-current','step');else link.removeAttribute('aria-current')});if(state.step===1)renderCopyOrigin();syncFlowChrome();window.prototypeFlow?.sync()}
+function renderSteps(){for(const view of [1,2,4,5,6,7,8,9])$('view-'+view).hidden=state.step!==view;const active=state.historyReportTaskId?6:state.step===8?6:state.step===2?3:state.step;document.querySelectorAll('.flow-tabs a').forEach(link=>{if(Number(link.dataset.flowStep)===active)link.setAttribute('aria-current','step');else link.removeAttribute('aria-current')});if(state.step===1)renderCopyOrigin();syncFlowChrome();window.prototypeFlow?.sync()}
 function go(step){if((step===4||step===5)&&(sim.isVideo()||sim.phaseOnly())){notify('当前场景可查看仿真结果。PD 混部或 PD 配比可继续寻优或复测。');return}if(step===2&&searching){state.step=2;renderSteps();return}if(step>1&&(state.comparedRevision!==state.revision||searching)){if(!searching&&step===2)startSearch();else if(!searching){notify('请先完成仿真评估并选定候选。');startSearch()}return}state.step=step;renderSteps();if(step===1){renderInputs();renderEnvironments();renderInputStatus()}if(step===2)renderCandidates();if(step===5)renderExperiment();window.scrollTo?.({top:0,behavior:'instant'})}
 function startSearch(){if(inputIssues().length)return;cancelSearch();const token=searchToken;state.comparedRevision=state.revision;sortKey=null;sortDirection=null;searching=true;state.step=2;$('search-loading').hidden=false;$('search-results').hidden=true;$('view-2').setAttribute('aria-busy','true');$('export-selected-plan').disabled=true;sim.renderResult([]);renderSteps();window.scrollTo?.({top:0,behavior:'instant'});taskHistory.submit(task=>{
  if(token!==searchToken)return;
@@ -1905,7 +1906,7 @@ const assetLibrary=(()=>{
   const content=$('asset-content'), feedback=$('asset-feedback');
   let category='hardware', items=[], expandedCategory=null;
   const uid=()=>crypto.randomUUID();
-  const configKeys=['scenario','simulations','model','load','customLoad','stack','targets','activeEnvironments','environments'];
+  const configKeys=['scenario','simulations','model','load','customLoad','stack','targets','activeEnvironments','environments','configurationFields','extraParameters'];
   const builtin=HARDWARE.map(profile=>({
     id:'builtin:'+profile.name,category:'hardware',name:profile.name,builtin:true,
     environment:makeEnvironment(profile.name,1)
@@ -2045,6 +2046,7 @@ const assetLibrary=(()=>{
     return [...presetTemplates(),...saved];
   }
   function applyTemplate(item){
+    window.configurationControls?.beforeTemplate();
     cancelSearch();
     document.querySelector('[name="config-source"][value="template"]').checked=true;
     $('simulation-template').closest('.template-choice').hidden=false;
@@ -2185,10 +2187,17 @@ const assetLibrary=(()=>{
       }
     }catch(error){feedback.textContent='画像保存失败：'+error.message;}
   }
-  return {render};
+  return {render,saveTemplate(name,snapshot){
+    const config=Object.fromEntries(configKeys.filter(k=>snapshot[k]!==undefined).map(k=>[k,clone(snapshot[k])]));
+    const live=state;let model,workload;
+    try{state=clone(snapshot);model=modelName();workload=sim.workloadLabel();}finally{state=live;}
+    save({id:uid(),category:'template',name,config,model,workload});render();refreshTemplates();
+  }};
 })();
 </script>
 <script src="prototype-flow.js?v=asset-navigation-2"></script>
 <script src="configuration-layout.js"></script>
+<script src="configuration-controls.js"></script>
+<script src="report-configuration.js"></script>
 </body>
 </html>
