@@ -280,8 +280,7 @@
     </details>`;
   }
 
-  function syncTask() {
-    const list = $('draft-task');
+  function syncTask(list = $('draft-task'), options = {}) {
     const opened = new Set(Array.from(list.querySelectorAll('details[open]'), entry => entry.dataset.slot));
     const environments = activeSlots().map(slot => checklistEnvironment(slot, opened.has(slot))).join('');
     const section=(id,title,body)=>'<section><h3>'+title+'</h3>'+body+'</section>';
@@ -293,7 +292,7 @@
       const plans=cfg.pp.flatMap(pp=>cfg.tp.filter(tp=>(cfg.mode==='pd'?[cfg.prefillDevices,cfg.decodeDevices]:[n]).every(size=>Number.isInteger(size)&&size%(tp*pp)===0)).map(tp=>'TP '+tp+' / PP '+pp+' / '+(cfg.mode==='pd'?'P DP '+cfg.prefillDevices/(tp*pp)+' / D DP '+cfg.decodeDevices/(tp*pp):'DP '+n/(tp*pp))));
       return [['环境 '+slot,plans.length?plans.join('；'):'暂无设备匹配组合']];
     });
-    list.innerHTML=section('config-task','任务设置',fields([['场景',sim.summaryLabels()[0]],['配置方式',document.querySelector('[name="config-source"]:checked')?.value==='template'?'模板配置':'自定义配置']]))+
+    list.innerHTML=section('config-task','任务设置',fields([['场景',sim.summaryLabels()[0]],['配置方式',options.source || (document.querySelector('[name="config-source"]:checked')?.value==='template'?'模板配置':'自定义配置')]]))+
       section('config-model','模型与推理配置',fields([['模型',modelName()],['精度',sim.precisionLabel()],['请求',sim.workloadLabel()],...(sim.isLoopModel()?[['循环次数',sim.current().loopIterations]]:[])]))+
       section('config-target','目标与并行方案',fields([...parallelSummary,...sim.activeMetrics().filter(key=>sim.targetFor(key)!==null).map(key=>[metrics[key][0],(key==='qps'?'≥ ':'≤ ')+metricValue(key,sim.targetFor(key))])]))+
       section('config-resource','资源与部署',fields([['部署',sim.summaryLabels().slice(2).join(' · ')]])+environments)+

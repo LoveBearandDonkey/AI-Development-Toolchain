@@ -915,7 +915,7 @@
     }
   }
 
-  window.simulationDemo = {activeMetrics, adjustBaseline, applyLoadPreset, bind, bindNumberSliders, candidateLabel, combinations, current,
+  window.simulationDemo = {resetReportView(){comparisonOpen=false;focusId=referenceId='';},activeMetrics, adjustBaseline, applyLoadPreset, bind, bindNumberSliders, candidateLabel, combinations, current,
     defaultSimulation, deviceParams, inputIssues, isLoopModel, isOptimizer, isText, isVideo, modelId, modelSourceMode, parameterLabels, phaseOnly, precisionLabel,
     rankingMetric, rankingReason, renderForm, renderResult, restoreSimulations, summaryLabels, syncFormStatus, targetFor, videoStats, workload, workloadLabel};
 })();

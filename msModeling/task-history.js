@@ -37,7 +37,7 @@ const taskHistory = (() => {
 
   function captureResults() {
     return rows().map(row => ({
-      id:row.id, label:environmentName(row.slot) + ' · ' + sim.candidateLabel(row),
+      report:clone(row), id:row.id, label:environmentName(row.slot) + ' · ' + sim.candidateLabel(row),
       partition:row.partition, devices:count(row.slot),
       values:row.video ? {duration:row.video.duration,memory:row.video.memory} :
         Object.fromEntries(sim.activeMetrics().map(key => [key,row.values[key]])),
@@ -738,18 +738,7 @@ const taskHistory = (() => {
       return '<tr><th>'+metrics[key][0]+'</th><td>'+value(key,n)+'</td><td>'+(limit==null?'—':(key==='qps'?'≥ ':'≤ ')+value(key,limit))+'</td><td>'+(limit==null?'—':row.failed[key]?'未达标':'达标')+'</td></tr>';
     }).join('')+'</tbody></table>'+(row.phases||[]).map(([label,n])=>'<p>'+esc(label)+' · '+value('duration',n)+'</p>').join('');
   }
-  function showDetail(task,full=false) {
-    detailId=task.id;
-    $('task-detail-title').textContent=task.name;
-    const targets=Object.entries(task.targets).map(([k,n])=>metrics[k][0]+(k==='qps'?' ≥ ':' ≤ ')+value(k,n)).join('、');
-    body.innerHTML='<p class="task-meta">'+statusNames[task.status]+' · '+esc(date(task.started))+' · '+esc(task.id)+'</p><h3>'+esc(summary(task))+'</h3>'+
-      (task.results.length?'<details id="task-results" '+(full?'open':'')+'><summary>查看完整结果（'+task.results.length+' 套候选）</summary>'+task.results.map(r=>'<section><h3>'+esc(r.id+' · '+r.label)+'</h3><p>'+esc(r.source)+' · '+r.devices+' 单元'+(r.partition?.length?' · 层分配 '+esc(r.partition.join(' / ')):'')+'</p>'+metricTable(r)+'</section>').join('')+'</details>':'')+
-      '<h3>提交时的配置</h3><p>'+task.labels.map(esc).join(' · ')+'</p><p>'+esc(task.workload)+'</p><p>'+esc(task.hardware.join('、'))+'</p><p>验收目标 · '+esc(targets||'未设置')+'</p>'+
-      '<details><summary>完整运行参数</summary><pre>'+esc(task.parameters.map(([key,n])=>'--'+key+(n===true?'':' '+n)).join('\n'))+'</pre></details>'+
-      '<div class="task-actions">'+action('copy','复制并调整')+'</div>';
-    if (!dialog.open) dialog.showModal();
-    if (full) $('task-results').scrollIntoView({block:'nearest'});
-  }
+  function showDetail(task) { showResult(task); }
   function compare() {
     setupRows=null;baselineTaskId=null;
     compareItems=[...selected].slice(0,10).map(id=>records.get(id)).filter(t=>t?.results.length)
@@ -772,37 +761,74 @@ const taskHistory = (() => {
       ? '<small class="result-miss">'+(key==='qps'?'低于下限 ':'超出上限 ')+value(key,Math.abs(n-limit))+'</small>' : '';
     return fmt(n,key==='qps'?2:1)+gap;
   }
-  function showResult(task) {
+  let historicalReport=null;
+  function restoreLiveReport(){
+    if(!historicalReport)return;
+    const saved=historicalReport;historicalReport=null;state=saved.state;
+    const back=$('view-2').querySelector('.report-back');back.textContent='← 返回配置';
+    if(state.comparedRevision===state.revision)renderCandidates();
+  }
+  function showHistoricalReport(task){
+    const live=historicalReport?.state||state;
     returnScroll=window.scrollY;
-    const keys=Object.keys(task.results[0].values);
-    const targets=Object.entries(task.targets).map(([key,n])=>metrics[key][0]+(key==='qps'?' ≥ ':' ≤ ')+value(key,n));
-    const source=[...new Set(task.results.map(r=>r.source))].join('、');
-    const best=task.results[0];
-    const misses=keys.filter(key=>best.failed[key]);
-    const explanation=Object.keys(task.targets).length && !task.results.some(r=>r.feasible) && misses.length
-      ? '<p>排名首位的方案 '+esc(best.id)+' 中，'+misses.map(key=>resultMetrics[key][0]+(key==='qps'?'低于下限 ':'超出上限 ')+value(key,Math.abs(best.values[key]-best.limits[key]))).join('、')+'。</p>' : '';
-    const host=$('view-8');
-    host.dataset.run=task.id;
-    host.innerHTML=action('back-list','← 返回任务管理','text-action')+
-      '<h1 class="flow-title" id="result-title" tabindex="-1">'+esc(task.name)+'</h1><p class="task-meta">'+esc(date(task.started))+' · '+esc(task.model)+' · '+esc(source)+'</p>'+
-      '<section class="flow-panel"><h2>本次结论</h2><strong>'+esc(summary(task))+'</strong>'+explanation+'</section>'+
-      '<section class="flow-panel"><h2>各方案表现</h2><div class="table-wrap"><table class="task-table"><thead><tr><th>方案与硬件</th>'+
-      keys.map(key=>'<th>'+resultMetrics[key][0]+'<small>'+resultMetrics[key][1]+'</small></th>').join('')+
-      '</tr></thead><tbody>'+task.results.map((r,i)=>'<tr><th scope="row"><label><input type="radio" name="history-candidate" value="'+i+'" '+(i===0?'checked':'')+'> '+caseCode({task,row:r})+'</label><small>'+esc(r.id+' · '+r.label)+(r.devices?' · '+r.devices+' 单元':'')+'</small></th>'+
-        keys.map(key=>'<td>'+resultCell(r,key)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><div id="result-candidate"></div></section>'+
-      '<section class="flow-panel"><h2>提交时的配置</h2><p>'+task.labels.map(esc).join(' · ')+'</p><p>'+esc(task.workload)+'</p><p>'+esc(task.hardware.join('、'))+'</p><p>验收目标 · '+esc(targets.join('、')||'未设置')+'</p>'+
-      '<details><summary>完整运行参数</summary><pre>'+esc(task.parameters.map(([k,n])=>'--'+k+(n===true?'':' '+n)).join('\n'))+'</pre></details><div class="task-actions">'+action('copy','复制并调整','primary')+action('command',task.loopDemo?'复制配置':'复制命令')+'</div></section>';
-    renderCandidateDetail(best);
-    openTab(8);
-    $('result-title').focus({preventScroll:true});
+    cancelSearch();
+    state=clone(task.snapshot);state.step=2;state.comparedRevision=state.revision;state.historyReportTaskId=task.id;
+    const structural=rows();
+    const results=task.results.map((record,i)=>{
+      const tp=Number(record.label.match(/TP[= ]?(\d+)/)?.[1]||1);
+      const pp=Number(record.label.match(/PP[= ]?(\d+)/)?.[1]||1);
+      const shape=record.report||structural.find(r=>r.id===record.id)||structural.find(r=>r.tp===tp&&r.pp===pp)||structural[i]||structural[0];
+      const row={...clone(shape),id:record.id,values:clone(record.values),baseline:clone(record.values),limits:clone(record.limits||task.targets),phaseMetrics:clone(record.phaseMetrics),source:record.source,point:null};
+      row.failed=Object.fromEntries(Object.entries(row.limits).map(([k,n])=>[k,Number.isFinite(n)&&Number.isFinite(row.values[k])&&(k==='qps'?row.values[k]<n:row.values[k]>n)]));
+      row.reasons=Object.keys(row.failed).filter(k=>row.failed[k]).map(k=>metrics[k][0]+' 未达目标');
+      row.feasible=!row.reasons.length;
+      row.margins=Object.fromEntries(Object.entries(row.limits).filter(([,n])=>Number.isFinite(n)&&n!==0).map(([k,n])=>[k,(k==='qps'?row.values[k]-n:n-row.values[k])/n]));
+      if(record.values.duration!==undefined)row.video={...(row.video||{}),duration:record.values.duration,memory:record.values.memory,phases:record.phases||row.video?.phases||[]};
+      return row;
+    });
+    historicalReport={state:live,rows:results,task};
+    state.selected=defaultCandidate(task).id;sortKey=null;sortDirection=null;sim.resetReportView();
+    $('search-loading').hidden=true;$('search-results').hidden=false;
+    $('view-2').querySelector('.report-back').textContent='← 返回任务管理';
+    renderCandidates();window.scrollTo(0,0);
+  }
+  document.addEventListener('click',event=>{
+    if(!historicalReport)return;
+    if(event.target.closest('#view-2 .report-back')){
+      event.preventDefault();event.stopImmediatePropagation();const task=historicalReport.task,top=returnScroll;
+      restoreLiveReport();openTab(6);window.scrollTo(0,top);
+      document.querySelector('[data-run="'+task.id+'"] .task-name-link')?.focus({preventScroll:true});
+    }else if(event.target.closest('[data-flow-step]'))restoreLiveReport();
+  },true);
+  function historyMetric(task,row,key){
+    const n=row.values[key],limit=row.limits?.[key]??task.targets[key],hasLimit=Number.isFinite(limit),valid=Number.isFinite(n);
+    const failed=valid&&hasLimit&&(key==='qps'?n<limit:n>limit),scale=Math.max(1,n||0,limit||0)*1.12;
+    return '<article class="demo-conclusion-metric '+(!hasLimit?'no-target':failed?'misses-target':'meets-target')+'"><div class="demo-conclusion-metric-head"><h3>'+esc(metrics[key][0])+'</h3></div><div class="demo-conclusion-metric-value"><span><strong>'+(valid?fmt(n,key==='qps'?2:1):'—')+'</strong> '+esc(metrics[key][1])+'</span><span class="demo-conclusion-target">'+(hasLimit?esc(targetLabel(key,limit)):'未设目标')+'</span></div>'+(valid&&hasLimit?'<div class="demo-conclusion-track" aria-hidden="true" style="--actual:'+n/scale*100+'%;--limit:'+limit/scale*100+'%"><i></i><b></b></div>':'')+'</article>';
+  }
+  function historyBanner(task,row){
+    const keys=row?Object.keys(row.values).filter(k=>metrics[k]):[];
+    const passed=row&&Object.entries(row.limits||task.targets).every(([k,n])=>!Number.isFinite(n)||(Number.isFinite(row.values[k])&&(k==='qps'?row.values[k]>=n:row.values[k]<=n)));
+    const status=row?(passed?'当前方案满足验收目标':'当前方案未满足全部验收目标'):'尚无可查看的仿真结果';
+    return '<div class="demo-comparison-banner'+((row&&!passed)||(!row&&['failed','interrupted'].includes(task.status))?' no-pass':'')+'"><div class="demo-conclusion-copy"><h2 id="result-title" tabindex="-1">'+esc(task.name)+'</h2><p class="demo-conclusion-note"><span class="task-status '+task.status+'">'+statusNames[task.status]+'</span> '+esc(status)+'</p><dl class="demo-conclusion-config">'+[['模型',task.model],['硬件环境',row?row.label:task.hardware.join('、')],['提交时间',date(task.started)]].map(([label,n])=>'<div><dt>'+label+'</dt><dd>'+esc(n)+'</dd></div>').join('')+'</dl><div class="demo-conclusion-actions">'+action('copy','复制并调整','primary')+action('command',task.loopDemo?'复制配置':'复制命令')+'</div></div><div class="demo-conclusion-metrics'+(keys.length<=2?' phase':'')+'">'+(row?keys.map(k=>historyMetric(task,row,k)).join(''):'<div class="history-report-empty"><strong>'+esc(statusNames[task.status])+'</strong><p>'+esc(task.error||summary(task))+'</p></div>')+'</div></div>';
+  }
+  function showResult(task) {
+    if(task.results.length){showHistoricalReport(task);return;}
+    returnScroll=window.scrollY;
+    const best=task.results.length?defaultCandidate(task):null,keys=best?Object.keys(best.values).filter(k=>metrics[k]):[];
+    const host=$('view-8');host.dataset.run=task.id;host.classList.add('history-report');
+    const fields=[['任务 ID',task.id],['仿真场景',task.labels[0]],['请求负载',task.workload],['硬件环境',task.hardware.join('、')],['验收目标',Object.entries(task.targets).map(([key,n])=>targetLabel(key,n)+' '+metrics[key][0]).join('、')||'未设置']];
+    host.innerHTML='<div class="history-report-back">'+action('back-list','← 返回任务管理','text-action report-back')+'</div><section class="history-report-summary" aria-label="任务评估结论">'+historyBanner(task,best)+'</section>'+
+      (best?'<section class="history-report-candidates"><h2 class="scatter-title">候选明细</h2><div class="table-wrap"><table class="candidates"><thead><tr><th>候选与部署</th>'+keys.map(k=>'<th>'+metrics[k][0]+'<small>'+metrics[k][1]+'</small></th>').join('')+'</tr></thead><tbody>'+task.results.map((r,i)=>'<tr><th scope="row"><label><input type="radio" name="history-candidate" value="'+i+'" '+(r===best?'checked':'')+'> '+caseCode({task,row:r})+'</label><small>'+esc(r.id+' · '+r.label)+'</small></th>'+keys.map(k=>'<td>'+resultCell(r,k)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><section class="flow-panel" id="result-candidate"></section></section>':'')+
+      '<section class="flow-panel history-report-config"><h2>提交时的配置</h2><dl class="history-report-fields">'+fields.map(([label,n])=>'<div><dt>'+label+'</dt><dd>'+esc(n)+'</dd></div>').join('')+'</dl><details><summary>完整运行参数</summary><pre>'+esc(task.parameters.map(([k,n])=>'--'+k+(n===true?'':' '+n)).join('\n'))+'</pre></details></section>';
+    if(best)renderCandidateDetail(best);openTab(8);$('result-title').focus({preventScroll:true});
   }
   function renderCandidateDetail(row) {
-    const task=records.get($('view-8').dataset.run);
-    $('result-candidate').innerHTML='<h3>'+caseCode({task,row})+' · '+esc(row.id)+' · 指标明细</h3><p>'+esc(row.source)+'</p>'+metricTable(row);
+    const task=records.get($('view-8').dataset.run);if(!row||!task)return;
+    $('view-8').querySelector('.history-report-summary').innerHTML=historyBanner(task,row);
+    $('result-candidate').innerHTML='<div class="flow-panel-head"><h2>当前候选指标</h2><span class="task-meta">'+caseCode({task,row})+' · '+esc(row.id)+'</span></div>'+metricTable(row);
   }
   $('view-8').addEventListener('change',event=>{
-    if (event.target.name==='history-candidate')
-      renderCandidateDetail(records.get($('view-8').dataset.run).results[Number(event.target.value)]);
+    if(event.target.name==='history-candidate')renderCandidateDetail(records.get($('view-8').dataset.run).results[Number(event.target.value)]);
   });
   function refresh() {
     if (state.step===6||state.step===7) render();
@@ -910,5 +936,7 @@ const taskHistory = (() => {
   $('task-close').addEventListener('click',()=>dialog.close());
   $('task-clear-selection').addEventListener('click',()=>{ selected.clear();syncSelection(); });
   $('task-compare').addEventListener('click',compare);
-  return {submit,finishPending,render};
+  return {submit,finishPending,render,get reportRows(){return historicalReport?.rows||null;},get reportSnapshot(){return clone(state.step===8?records.get($('view-8').dataset.run)?.snapshot||state:state);},loadReportConfiguration(snapshot){restoreLiveReport();window.configurationControls.loadCustom(snapshot);}};
 })();
+
+window.taskHistory=taskHistory;
