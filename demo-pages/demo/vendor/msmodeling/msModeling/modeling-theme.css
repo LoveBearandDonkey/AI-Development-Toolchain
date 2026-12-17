@@ -1,0 +1,107 @@
+:root[data-ms-theme] {
+  --fg: var(--foreground);
+  --muted: var(--foreground-secondary);
+  --light: var(--msds-ink-tertiary);
+  --soft: var(--msds-ink-tertiary);
+  --line: var(--divider-weak);
+  --blue: var(--brand-blue);
+  --tint: var(--brand-fill);
+  --bg: var(--surface-1);
+  --mono: var(--font-mono);
+  --modeling-hover: color-mix(in srgb, var(--foreground) 6%, var(--surface-1));
+  --modeling-shadow-8: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --modeling-success-ink: color-mix(in srgb, var(--brand-green) 65%, var(--foreground));
+  --modeling-success-fill: color-mix(in srgb, var(--brand-green) 12%, var(--surface-1));
+  --modeling-warning-ink: color-mix(in srgb, var(--warning) 54%, var(--foreground));
+  --modeling-warning-fill: color-mix(in srgb, var(--warning) 14%, var(--surface-1));
+  --modeling-danger-ink: color-mix(in srgb, var(--danger) 75%, var(--foreground));
+  --modeling-danger-fill: color-mix(in srgb, var(--danger) 10%, var(--surface-1));
+  --modeling-purple-ink: color-mix(in srgb, var(--brand-purple) 60%, var(--foreground));
+  --modeling-purple-fill: color-mix(in srgb, var(--brand-purple) 12%, var(--surface-1));
+  --modeling-env-a: var(--brand-blue);
+  --modeling-env-b: var(--modeling-success-ink);
+  --modeling-env-c: var(--modeling-purple-ink);
+  --modeling-chart-on-fill: var(--msds-brand-on-fill);
+  --modeling-neutral-front: color-mix(in srgb, var(--foreground) 5%, var(--surface-2));
+  --modeling-neutral-right: color-mix(in srgb, var(--foreground) 10%, var(--surface-2));
+  --modeling-neutral-top: var(--surface-2);
+  --modeling-peer-front: color-mix(in srgb, var(--brand-blue) 12%, var(--surface-2));
+  --modeling-peer-right: color-mix(in srgb, var(--brand-blue) 20%, var(--surface-2));
+  --modeling-peer-top: color-mix(in srgb, var(--brand-blue) 7%, var(--surface-2));
+  --modeling-active-front: color-mix(in srgb, var(--brand-blue) 27%, var(--surface-2));
+  --modeling-active-right: color-mix(in srgb, var(--brand-blue) 40%, var(--surface-2));
+  --modeling-active-top: color-mix(in srgb, var(--brand-blue) 18%, var(--surface-2));
+  --modeling-scene-edge: color-mix(in srgb, var(--foreground) 24%, var(--surface-2));
+  --modeling-peer-edge: color-mix(in srgb, var(--brand-blue) 55%, var(--surface-2));
+}
+
+:root[data-ms-theme="chase"] {
+  --modeling-chart-on-fill: var(--surface-1);
+  --modeling-neutral-front: color-mix(in srgb, var(--foreground) 14%, var(--surface-2));
+  --modeling-neutral-right: color-mix(in srgb, var(--foreground) 8%, var(--surface-2));
+  --modeling-neutral-top: color-mix(in srgb, var(--foreground) 20%, var(--surface-2));
+  --modeling-scene-edge: color-mix(in srgb, var(--foreground) 44%, var(--surface-2));
+  --modeling-peer-edge: color-mix(in srgb, var(--brand-blue) 82%, var(--surface-2));
+}
+
+[data-ms-theme] dialog {
+  color: var(--foreground);
+  background: var(--surface-1);
+}
+
+[data-ms-theme] .primary:enabled:hover {
+  background: var(--brand-blue-hover);
+  border-color: var(--brand-blue-hover);
+}
+
+.modeling-theme-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.modeling-theme-picker label {
+  position: relative;
+  cursor: pointer;
+}
+
+.modeling-theme-picker input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.modeling-theme-picker span {
+  display: block;
+  padding: 4px 8px;
+  border-radius: 4px;
+  color: var(--foreground-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.modeling-theme-picker label:hover span {
+  background: var(--modeling-hover);
+}
+
+.modeling-theme-picker input:checked + span {
+  background: var(--brand-fill);
+  color: var(--brand-blue);
+}
+
+.modeling-theme-picker input:focus-visible + span {
+  outline: 2px solid var(--brand-blue);
+  outline-offset: 2px;
+}
+
+@media (max-width: 380px) {
+  .modeling-theme-picker span {
+    padding-inline: 4px;
+  }
+}

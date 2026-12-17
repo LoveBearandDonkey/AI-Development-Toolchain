@@ -8,7 +8,7 @@
     memory: ['单元内存峰值', 'GiB']
   };
   const metricKeys = Object.keys(metrics);
-  const empty = '<p class="subtle">填写搜索范围后，可查看示例参数和对比指标。</p>';
+  const empty = '<p class="subtle">填写搜索范围后，可查看参数和对比指标。</p>';
   let loadedExample = null;
   let singleOpen = false;
   let diagnosticScene = '';
@@ -67,7 +67,7 @@
     }));
     return {
       ...row, scope, tuning, point, values, failed, reasons, margins,
-      source: point?.source === 'manual' ? '手工录入点' : point ? '示例测量点' : '寻优示例',
+      source: point?.source === 'manual' ? '手工录入点' : point ? '测量点' : '寻优',
       feasible: reasons.length === 0
     };
   }
@@ -77,20 +77,31 @@
     if (!row || !canExportPlans()) return;
     const used = row.baseline.memory;
     const logContext = Math.log2(Math.max(1, sim.workload().input / 2048));
-    const kv = used * Math.min(.54, .20 + logContext * .09);
-    const memory = window.demoCharts.memoryBar([['权重', used * .85 - kv], ['KV Cache', kv],
-      ['激活', used * .09], ['预留', used * .06]], row.capacity);
+    const parts=row.memoryBreakdown;
+    const available=parts&&['weights','kvCache','activation'].every(k=>Number.isFinite(parts[k]));
+    const fill=Math.max(0,Math.min(100,100*used/row.capacity));
+    const memory=available?window.demoCharts.memoryBar([['权重',parts.weights],['KV Cache',parts.kvCache],['激活',parts.activation]],row.capacity):
+      '<section class="memory-availability"><h3>单元显存构成</h3><div class="memory-capacity-readout"><strong>'+fmt(used)+' <small>GiB</small></strong><span>/ '+fmt(row.capacity)+' GiB</span></div><div class="memory-capacity-track" role="meter" aria-label="单元显存占用" aria-valuemin="0" aria-valuemax="'+row.capacity+'" aria-valuenow="'+used+'"><i style="width:'+fill+'%"></i></div><p class="subtle">总占用 '+fmt(fill)+'% · '+(used>row.capacity?'超出容量 '+fmt(used-row.capacity):'剩余容量 '+fmt(row.capacity-used))+' GiB</p><div class="memory-part-grid">'+[['权重','weights'],['KV Cache','kvCache'],['激活','activation']].map(([label,key])=>'<div><span>'+label+'</span><strong>'+(Number.isFinite(parts?.[key])?fmt(parts[key])+' GiB':'未提供')+'</strong></div>').join('')+'</div></section>';
     const matmul = 39 - Math.min(12, Math.log2(row.tp) * 3);
     const attention = 21 + Math.min(11, logContext * 4);
     const communication = 9 + Math.log2(row.tp) * 5 + (row.pp - 1) * 2;
     const hotspots = [['MatMul', '计算', matmul], ['Attention / KV Cache', '访存', attention],
       ['AllReduce / P2P', '通信', communication], ['其余算子', '混合', 100 - matmul - attention - communication]]
       .sort((a, b) => b[2] - a[2]);
+    const ratio=used/row.capacity;
+    const pressure=ratio>1?'显存占用已超出容量 '+fmt(used-row.capacity)+' GiB。':ratio>=.9?'显存占用接近容量，剩余 '+fmt(row.capacity-used)+' GiB。':'当前显存占用 '+fmt(ratio*100)+'%，剩余 '+fmt(row.capacity-used)+' GiB。';
+    let advice;
+    if(available){
+      const main=Object.entries(parts).filter(([key,value])=>['weights','kvCache','activation'].includes(key)&&Number.isFinite(value)).sort((a,b)=>b[1]-a[1])[0][0];
+      advice=main==='kvCache'?'KV Cache 占用最高，可优先比较降低并发或 KV 量化后的显存与吞吐变化。':main==='weights'?'权重占用最高，可优先比较权重量化或增加模型切分后的效果。':'激活占用最高，可优先比较减小 Batch 或调整执行策略后的效果。';
+    }else advice='显存分项尚未提供，暂不能判断主要占用来源。'+(ratio>=.9?'可先降低并发验证容量是否满足，再补充分项定位原因。':'可继续结合时延和吞吐选择方案，暂不必仅为显存余量增加设备。');
+    const timeAdvice=hotspots[0][1]==='通信'?'耗时以通信为主，可比较减少跨设备通信或调整并行组合后的效果。':'耗时以 '+hotspots[0][0]+' 为主，可调整并行组合后比较时延与吞吐。';
+    const conclusion='<section class="single-conclusion" aria-label="当前方案结论"><h3>当前方案结论</h3><p>'+esc(pressure+advice)+'</p><p>'+esc(timeAdvice)+'</p></section>';
     const panel = $('single-output');
     panel.hidden = false;
     panel.innerHTML = '<h3>' + row.id + ' · ' + esc(sim.candidateLabel(row)) + '</h3><p class="subtle">' +
       esc(modelName() + ' · ' + sim.precisionLabel() + ' · ' + sim.workloadLabel()) +
-      ' · 构造仿真</p><div class="demo-diagnosis">' + memory + '<div><h3>算子耗时占比</h3>' +
+      ' · 仿真结果</p>'+conclusion+'<div class="demo-diagnosis">' + memory + '<div><h3>算子耗时占比</h3>' +
       hotspots.map(([name, bound, share]) => '<div class="demo-time-row"><span>' + name + '<small>' + bound +
       '</small></span><i style="--bar:' + share + '%"></i><b>' + share + '%</b></div>').join('') + '</div></div>';
   }
@@ -102,9 +113,9 @@
     const wait = Math.round(row.baseline.ttft * .18);
     $('serving-output').hidden = false;
     $('serving-output').innerHTML =
-      '<h3>示例交付 · 细粒度服务仿真</h3><p>沿用 ' + esc(row.id + ' · ' + sim.workload().name) +
+      '<h3>交付 · 细粒度服务仿真</h3><p>沿用 ' + esc(row.id + ' · ' + sim.workload().name) +
       '，示意对同一实例布局发出多个请求时的响应。</p>' +
-      '<table><thead><tr><th>指标</th><th>示例值</th></tr></thead><tbody>' +
+      '<table><thead><tr><th>指标</th><th>值</th></tr></thead><tbody>' +
       '<tr><td>接纳等待</td><td>' + fmt(wait) + ' ms</td></tr><tr><td>客户端 TTFT</td><td>' +
       fmt(row.baseline.ttft + wait) + ' ms</td></tr><tr><td>请求吞吐</td><td>' +
       metricValue('qps', row.baseline.qps) + '</td></tr></tbody></table>' +
@@ -112,10 +123,10 @@
   }
 
   function tuningTable(result) {
-    const title = result.feasible ? '示例推荐' : '当前较优示例';
+    const title = result.feasible ? '推荐' : '当前较优';
     const note = result.feasible
-      ? '示例指标达到目标，可把此参数带到同负载复测。'
-      : '本轮没有示例组合达到全部目标。可调整范围，或带当前参数去复测。';
+      ? '指标达到目标，可把此参数带到同负载复测。'
+      : '本轮没有组合达到全部目标。可调整范围，或带当前参数去复测。';
     return '<h3>' + title + ' · ' + esc(tuningLabel(result)) + '</h3>' +
       '<p class="subtle">' + note + ' 下表为构造数据。</p><div class="flow-preview flow-table-scroll">' +
       '<table><thead><tr><th>并发上限</th><th>QPS</th><th>TTFT</th><th>TPOT</th><th>单元内存</th><th>目标</th></tr></thead><tbody>' +
@@ -196,7 +207,7 @@
     loadedExample = {scope:row.scope, values, runId:'EXAMPLE-' + row.id + (passes ? '-PASS' : '-RETRY')};
     $('measurement-run').value = loadedExample.runId;
     for (const key of metricKeys) $('measure-'+key).value = values[key];
-    $('measurement-status').textContent = '已填入示例，点击「应用验证结果」查看结果。';
+    $('measurement-status').textContent = '已填入，点击「应用验证结果」查看结果。';
   }
 
   function readMetrics(prefix) {
@@ -218,7 +229,7 @@
       if (!Object.values(baseline.values).every(positive)) issues.push('请为四项基线指标填写正数。');
     } else if (loadedExample?.scope !== row.scope || loadedExample.runId !== runId ||
                metricKeys.some(key => loadedExample.values[key] !== values[key])) {
-      issues.push('请先载入达标或未达标示例。');
+      issues.push('请先载入达标或未达标。');
     }
     $('measurement-error').hidden = !issues.length;
     $('measurement-error').textContent = issues.join(' ');
@@ -234,7 +245,7 @@
     $('accept-actions').innerHTML = !row.point ? '' : row.feasible
       ? '<button class="primary" id="accept-plan">'+(confirmed?'下载已选方案':'保留这套方案')+'</button>'
       : '<button class="secondary" data-view="3">返回仿真换候选</button><button class="secondary" data-view="4">返回实机寻优</button>';
-    $('accept-status').textContent = confirmed ? '已保留 '+row.id+' · '+(row.point.source==='example'?'示例结论':'用户录入结论') : '';
+    $('accept-status').textContent = confirmed ? '已保留 '+row.id+' · '+(row.point.source==='example'?'结论':'用户录入结论') : '';
   }
 
   function saveAccepted() {
@@ -273,16 +284,21 @@
     const list = $('draft-task');
     const opened = new Set(Array.from(list.querySelectorAll('details[open]'), entry => entry.dataset.slot));
     const environments = activeSlots().map(slot => checklistEnvironment(slot, opened.has(slot))).join('');
-    const sections = [
-      ['模型与部署', sim.summaryLabels()],
-      [sim.isOptimizer() ? '负载与目标' : '请求输入', workloadLabels()]
-    ];
-    list.innerHTML = sections.map(([title, values]) => '<section><h3>' + title + '</h3><ul>' +
-      values.map(value => '<li>' + esc(value) + '</li>').join('') + '</ul></section>').join('') +
-      '<section><h3>硬件环境</h3>' + (environments || '<ul><li>尚未选择环境</li></ul>') + '</section>' +
-      '<details class="checklist-environment checklist-parameters" data-slot="parameters"' + (opened.has('parameters') ? ' open' : '') +
-      '><summary>运行参数</summary><ul>' + sim.parameterLabels().map(([key, value]) =>
-        '<li><code>--' + key + (value === true ? '' : ' ' + esc(value)) + '</code></li>').join('') + '</ul></details>';
+    const section=(id,title,body)=>'<section><h3>'+title+'</h3>'+body+'</section>';
+    const fields=items=>'<ul>'+items.map(([key,value])=>'<li class="preview-detail"><span>'+esc(key)+'</span><strong>'+esc(value)+'</strong></li>').join('')+'</ul>';
+    const cfg=sim.current();
+    const parallelSummary=activeSlots().flatMap(slot=>{
+      const n=count(slot);
+      if(sim.isVideo())return [['环境 '+slot,'Ulysses '+n/(cfg.cfgParallel?2:1)+(cfg.cfgParallel?' × CFG 2':'')]];
+      const plans=cfg.pp.flatMap(pp=>cfg.tp.filter(tp=>(cfg.mode==='pd'?[cfg.prefillDevices,cfg.decodeDevices]:[n]).every(size=>Number.isInteger(size)&&size%(tp*pp)===0)).map(tp=>'TP '+tp+' / PP '+pp+' / '+(cfg.mode==='pd'?'P DP '+cfg.prefillDevices/(tp*pp)+' / D DP '+cfg.decodeDevices/(tp*pp):'DP '+n/(tp*pp))));
+      return [['环境 '+slot,plans.length?plans.join('；'):'暂无设备匹配组合']];
+    });
+    list.innerHTML=section('config-task','任务设置',fields([['场景',sim.summaryLabels()[0]],['配置方式',document.querySelector('[name="config-source"]:checked')?.value==='template'?'模板配置':'自定义配置']]))+
+      section('config-model','模型与推理配置',fields([['模型',modelName()],['精度',sim.precisionLabel()],['请求',sim.workloadLabel()],...(sim.isLoopModel()?[['循环次数',sim.current().loopIterations]]:[])]))+
+      section('config-target','目标与并行方案',fields([...parallelSummary,...sim.activeMetrics().filter(key=>sim.targetFor(key)!==null).map(key=>[metrics[key][0],(key==='qps'?'≥ ':'≤ ')+metricValue(key,sim.targetFor(key))])]))+
+      section('config-resource','资源与部署',fields([['部署',sim.summaryLabels().slice(2).join(' · ')]])+environments)+
+      '<details class="checklist-environment checklist-parameters" data-slot="parameters"'+(opened.has('parameters')?' open':'')+'><summary>运行参数</summary>'+fields(sim.parameterLabels())+'</details>';
+
   }
 
   function sync() {
@@ -293,7 +309,7 @@
         diagnosticScene = state.scenario;
         singleOpen = state.scenario === 'text';
       }
-      $('candidate-routes').hidden = !row || !canExportPlans();
+      $('candidate-routes').hidden = true;
       $('single-output').hidden = !row || !singleOpen || !canExportPlans();
       $('serving-output').hidden = !row || servingScope !== row.scope;
       $('preview-single').disabled = !canExportPlans();
@@ -305,10 +321,24 @@
   }
 
   function navigate(step) {
-    if (step === 2) {
-      const slot = chosen()?.slot || activeSlots()[0];
-      if (slot) editEnvironment(slot);
-      else createEnvironment();
+    if (step === 6 || step === 7) {
+      window.scrollTo({top:0,behavior:'instant'});
+      state.step = step;
+      taskHistory.render();
+      renderSteps();
+      window.scrollTo({top: 0, behavior: 'instant'});
+      return;
+    }
+    if (step === 9 || step === 2) {
+      state.step=9;
+      renderSteps();
+      try {
+        assetLibrary.render();
+      } catch (error) {
+        console.error('资产库加载失败',error);
+        $('asset-feedback').textContent='资产加载失败，请重新打开页面后再试。';
+      }
+      window.scrollTo(0,0);
       return;
     }
     if (step === 5 && canExportPlans() && !sim.isVideo() && !sim.phaseOnly()) {
@@ -336,13 +366,13 @@
   $('use-tuning').addEventListener('click', () => openRetest('tuned'));
   $('export-tuning').addEventListener('click', () => {
     const result = currentTuning();
-    if (result) saveJson('示例寻优-'+result.candidate+'.json', result);
+    if (result) saveJson('寻优-'+result.candidate+'.json', result);
   });
   $('save-planning').addEventListener('click', () => {
     const row = chosen();
     if (row) {
       saveJson('部署规划-'+row.id+'.json', {...plan(row), kind:'deployment_planning_example', status:'planning_saved'});
-      notify('已保存 '+row.id+' 的部署规划示例。');
+      notify('已保存 '+row.id+' 的部署规划。');
     }
   });
   $('view-4').addEventListener('input', event => {
@@ -371,6 +401,8 @@
 
   const direct = Number(new URLSearchParams(location.hash.slice(1)).get('flow'));
   sync();
-  const initial = handoffStep !== 1 ? handoffStep : direct;
-  if ([3,4,5].includes(initial)) navigate(initial);
+  const reloaded=performance.getEntriesByType('navigation')[0]?.type==='reload';
+  if(reloaded){state.step=1;state.scenario='throughput';renderInputs();renderSteps();}
+  const initial = reloaded?1:handoffStep !== 1 ? handoffStep : direct;
+  if ([3,4,5,6,7,9].includes(initial)) navigate(initial);
 })();

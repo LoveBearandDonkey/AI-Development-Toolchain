@@ -1,0 +1,17 @@
+﻿.agent-removable-card { position: relative; min-width: 0; }
+.agent-removable-card > .wzh-settings-agent-card { width: 100%; }
+.agent-removable-card:hover > .wzh-settings-agent-card:not(:disabled) { border-color: var(--brand-blue); }
+.agent-removable-card > .agent-card-remove {
+  position: absolute; top: 4px; right: 4px; display: grid; place-items: center;
+  width: 24px; height: 24px; padding: 3px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--foreground-secondary); cursor: pointer;
+  opacity: 0; pointer-events: none;
+}
+.agent-card-remove svg { width: 18px; height: 18px; }
+.agent-removable-card:hover > .agent-card-remove,
+.agent-removable-card > .is-selected + .agent-card-remove,
+.agent-removable-card > .agent-card-remove:focus-visible { opacity: 1; pointer-events: auto; }
+.agent-remove-warning { z-index: 5; }
+.agent-remove-warning .wzh-settings-warning-card { position: relative; }
+.agent-remove-warning .wzh-settings-warning-card h3 { padding-inline-end: 28px; }
+.agent-remove-warning .agent-remove-close { position: absolute; top: 12px; right: 12px; }

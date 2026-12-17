@@ -1,0 +1,34 @@
+.preview-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--foreground);
+  background: transparent;
+  cursor: pointer;
+}
+.preview-toggle:is(:hover, :focus-visible) { background: var(--state-hover); }
+.preview-toggle:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: -2px; }
+.preview-toggle-icon {
+  width: 18px;
+  height: 16px;
+  background: url('../src/pic/icon/Collapsed.svg') center / contain no-repeat;
+  transform: scaleX(-1);
+}
+.preview-toggle[aria-expanded="true"] .preview-toggle-icon {
+  background-image: url('../src/pic/icon/Expanded.svg');
+}
+.preview-toggle:is(:hover, :focus-visible) .preview-toggle-icon {
+  background-image: url('../src/pic/icon/Expand.svg');
+}
+.preview-toggle[aria-expanded="true"]:is(:hover, :focus-visible) .preview-toggle-icon {
+  background-image: url('../src/pic/icon/Collapse.svg');
+}
+:root[data-theme-id="infinite"] .pto-ide-frame .preview-toggle-icon,
+.agent-client[data-theme-id="infinite"] .preview-toggle-icon { filter: invert(10%); }
+:root[data-theme="dark"] .pto-ide-frame .preview-toggle-icon,
+.agent-client[data-theme="dark"] .preview-toggle-icon { filter: invert(90%); }
