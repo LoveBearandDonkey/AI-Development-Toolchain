@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="zh-CN" data-ms-theme="calc">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>垂直工具在Agent应用体系的用户触点</title>
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/themes/tokens.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/themes/calculate.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--surface-1); color: var(--foreground); }
+    h1, h2, h3, h4, p, ul { margin: 0; }
+
+    .viewport { overflow: auto; }
+    .stage { width: 1680px; margin-inline: auto; overflow: hidden; }
+
+    .diagram {
+      --relationship-scale-y: 0.75;
+      --relationship-pivot-y: 403px;
+      --relationship-offset-y: 76px;
+      --execution-offset-y: 32px;
+      position: relative;
+      width: 1680px;
+      height: 1080px;
+      transform-origin: top left;
+      background: var(--surface-1);
+    }
+
+    .page-title {
+      position: absolute;
+      top: 40px;
+      left: 44px;
+      font-size: 32px;
+      line-height: 44px;
+    }
+
+    .relationship-drawing {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: translateY(var(--relationship-offset-y)) scaleY(var(--relationship-scale-y));
+      transform-origin: 0 var(--relationship-pivot-y);
+      pointer-events: none;
+    }
+
+    .caption, .protocol, .plane-icons {
+      position: absolute;
+      top: calc(var(--relationship-offset-y) + var(--label-offset-y, 0px) + var(--relationship-pivot-y)
+        + (var(--label-y) - var(--relationship-pivot-y)) * var(--relationship-scale-y));
+    }
+
+    .caption { width: 248px; margin-top: -10px; }
+    .caption h2 { font-size: 14px; line-height: 20px; }
+    .caption p {
+      margin-top: 8px;
+      color: var(--foreground-secondary);
+      font-size: 12px;
+      line-height: 18px;
+    }
+
+    .user { --label-y: 44px; left: 44px; }
+    .workspace { --label-y: 297px; left: 44px; }
+    .business { --label-y: 210px; left: 398px; }
+    .mcp-app { --label-y: 354px; left: 430px; }
+    .basic-app { --label-y: 452px; left: 44px; }
+    .plane-icons {
+      --icon-gap: 20px;
+      display: flex;
+      gap: var(--icon-gap);
+      transform: translate(-50%, calc(-50% - 8px));
+    }
+
+    .plane-icons img, .figma-icon { width: 24px; height: 24px; border-radius: 6px; }
+    .plane-icons img { display: block; object-fit: contain; }
+    .plane-icons > :is(:first-child, :last-child):not(:only-child) { transform: translateY(-4px); }
+
+    .business-icons { --label-y: 197px; left: 638px; }
+    .basic-app-icons { --label-y: 444px; left: 361px; }
+    .mcp-app-icons { --label-y: 323px; --icon-gap: 14px; left: 417px; }
+    .figma-icon { overflow: hidden; }
+    .figma-icon img { scale: 1.4; }
+
+    .agent { --label-y: 574px; left: 44px; }
+    .model { --label-y: 725px; left: 44px; }
+    .skill { --label-y: 587px; left: 815px; }
+    .agent-icon { --label-y: 560px; left: 315px; }
+    .skill-icon { --label-y: 528px; left: 523px; }
+    .agent, .model, .skill, .agent-icon, .skill-icon { --label-offset-y: var(--execution-offset-y); }
+
+    .protocol {
+      --label-y: 482px;
+      --label-offset-y: calc(var(--execution-offset-y) / 2);
+      left: 375px;
+      transform: translateX(-50%);
+      margin-top: -11px;
+      padding-inline: 7px;
+      background: var(--surface-1);
+      color: var(--foreground-secondary);
+      font-size: 14px;
+      line-height: 22px;
+    }
+
+    .protocol-right { left: 655px; }
+
+    .foundation {
+      position: absolute;
+      top: calc(148px + var(--relationship-offset-y));
+      right: 44px;
+      width: 480.75px;
+    }
+
+    .foundation-body {
+      display: grid;
+      gap: 9px;
+      padding: 17px;
+      border: 1px solid color-mix(in srgb, var(--foreground) 14%, var(--surface-1));
+      border-radius: 17px;
+      background: var(--surface-1);
+    }
+
+    .foundation-body > h2 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      line-height: 32px;
+      text-align: center;
+    }
+
+    .capability {
+      display: grid;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 11px;
+      background: var(--card-neutral-bg);
+    }
+
+    .capability h3 { font-size: 16px; line-height: 21px; }
+    .capability ul {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .capability li {
+      display: flex;
+      min-height: 29px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      background: var(--surface-2);
+      font-size: 14px;
+    }
+
+    .components {
+      background: color-mix(in srgb, var(--brand-blue) 4%, var(--surface-1));
+      outline: 1px dashed var(--brand-blue);
+      outline-offset: -1px;
+    }
+    .components h3 { color: var(--brand-blue); }
+    .components li {
+      min-height: 50px;
+      flex-direction: column;
+      gap: 3px;
+      background: color-mix(in srgb, var(--brand-blue) var(--brand-tint), var(--surface-1));
+    }
+
+    .components canvas { display: block; width: 18px; height: 18px; }
+
+    .governance {
+      display: grid;
+      min-height: 34px;
+      place-items: center;
+      border-radius: 7px;
+      background: var(--surface-2);
+      color: var(--foreground-secondary);
+      font-size: 14px;
+      font-weight: 400;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main class="viewport">
+    <div class="stage">
+      <div class="diagram">
+        <h1 class="page-title">垂直工具在Agent应用体系的用户触点</h1>
+        <canvas class="relationship-drawing" width="1680" height="1080" aria-hidden="true"></canvas>
+
+        <section aria-label="用户与模型之间的应用关系" aria-describedby="relationship-summary">
+          <p class="visually-hidden" id="relationship-summary">用户通过基础 AI 应用及其 MCP App，或通过业务应用，委派任务给 Agent。Agent 使用模型、加载 Skill、通过 MCP Server 调用外部能力，并从知识库检索资料。业务应用、MCP App 和 Agent 可以复用右侧共享能力底座。</p>
+          <div class="caption user">
+            <h2 id="user">用户、会用电脑的 AgentClient</h2>
+            <p>提出目标、判断、决策、验收</p>
+          </div>
+          <div class="caption business">
+            <h2 id="business">业务应用</h2>
+            <p>垂直业务环境，包含应用增补助手框<br>（AI Embedded）、AI 原生应用</p>
+          </div>
+          <div class="plane-icons business-icons">
+            <img src="../pic/飞书.png" alt="飞书">
+            <img src="../pic/vscode.png" alt="VS Code">
+            <img src="../pic/jimeng.png" alt="即梦 AI">
+          </div>
+          <div class="caption workspace">
+            <h2 id="workspace">Client / Workspace 层</h2>
+            <p>衔接 Agent 与用户</p>
+          </div>
+          <div class="caption mcp-app">
+            <h2 id="mcp-app">MCP App</h2>
+            <p>附属在 ChatGPT、Claude 客户端<br>的扩展应用，全屏或侧面板打开</p>
+          </div>
+          <div class="plane-icons mcp-app-icons">
+            <img src="../pic/chatgpt-plugin-canva.svg" alt="Canva">
+            <span class="figma-icon"><img src="../pic/figma.png" alt="Figma"></span>
+            <img src="../pic/adobe-icon.webp" alt="Adobe">
+          </div>
+          <div class="caption basic-app">
+            <h2 id="basic-app">基础 AI 应用</h2>
+            <p>通用对话和工作</p>
+          </div>
+          <div class="plane-icons basic-app-icons">
+            <img src="../pic/claude%20app.png" alt="Claude">
+            <img src="../pic/google-gemini.svg" alt="Google Gemini">
+            <img src="../pic/codex.svg" alt="Codex">
+          </div>
+          <p class="protocol">ACP 等协议引用</p>
+          <p class="protocol protocol-right">ACP 等协议引用</p>
+          <div class="caption agent">
+            <h2 id="agent">Agent 智能执行层</h2>
+            <p>Agent Harness 执行框架<br>任务规划、执行循环、上下文、<br>权限、工具调用</p>
+          </div>
+          <div class="plane-icons agent-icon">
+            <img src="../pic/MindStudio.svg" alt="MindStudio Agent（独立执行）">
+          </div>
+          <div class="caption skill"><h2 id="skill">Skill、MCP Server 和知识库</h2></div>
+          <div class="plane-icons skill-icon">
+            <img src="../pic/MindStudio.svg" alt="MindStudio Agent（提供 Skill、MCP Server 和知识库）">
+          </div>
+          <div class="caption model">
+            <h2 id="model">Model 模型层</h2>
+            <p>独立安装或由 Client 带入</p>
+          </div>
+        </section>
+
+        <section class="foundation" aria-labelledby="foundation-title">
+          <div class="foundation-body">
+            <h2 id="foundation-title">计算工具共享能力底座</h2>
+            <section class="capability components" aria-labelledby="components-title">
+              <h3 id="components-title">专业级业务视图 Patterns</h3>
+              <ul>
+                <li><canvas data-icon="topology" aria-hidden="true"></canvas>集群拓扑</li>
+                <li><canvas data-icon="model" aria-hidden="true"></canvas>模型结构</li>
+                <li><canvas data-icon="performanceAnalysis" aria-hidden="true"></canvas>性能分析</li>
+                <li><canvas data-icon="monitor" aria-hidden="true"></canvas>监控大盘</li>
+                <li><canvas data-icon="precisionAlignment" aria-hidden="true"></canvas>精度对齐</li>
+                <li><canvas data-icon="simulationOptimization" aria-hidden="true"></canvas>仿真寻优</li>
+              </ul>
+            </section>
+            <section class="capability" aria-labelledby="tools-title">
+              <h3 id="tools-title">专业工具能力 · API / MCP Server</h3>
+              <ul>
+                <li>性能分析</li><li>配置校验</li><li>推理仿真</li>
+                <li>实验管理</li><li>数据查询</li><li>任务执行</li>
+              </ul>
+            </section>
+            <section class="capability" aria-labelledby="skills-title">
+              <h3 id="skills-title">领域知识与作业流程 · Skills</h3>
+              <ul>
+                <li>训练调优 SOP</li><li>通信瓶颈诊断</li><li>并行策略规范</li>
+                <li>低精度训练</li><li>MoE 负载均衡</li><li>实验验证规则</li>
+              </ul>
+            </section>
+            <p class="governance">统一业务数据、任务状态、权限、审批、审计与安全控制</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const density = Math.max(1, window.devicePixelRatio);
+
+    function prepareCanvas(canvas, width, height) {
+      canvas.width = width * density;
+      canvas.height = height * density;
+      const context = canvas.getContext('2d');
+      context.scale(density, density);
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+      return context;
+    }
+
+    const canvas = document.querySelector('.relationship-drawing');
+    const { width, height } = canvas;
+    const drawing = prepareCanvas(canvas, width, height);
+
+    const theme = getComputedStyle(document.documentElement);
+    const blue = theme.getPropertyValue('--brand-blue').trim();
+    const green = theme.getPropertyValue('--brand-green').trim();
+    const ink = theme.getPropertyValue('--foreground').trim();
+    const surface = theme.getPropertyValue('--surface-1').trim();
+    const relationshipStyle = getComputedStyle(canvas);
+    const relationshipScaleY = Number(relationshipStyle.getPropertyValue('--relationship-scale-y'));
+    const executionShiftY = parseFloat(relationshipStyle.getPropertyValue('--execution-offset-y')) / relationshipScaleY;
+
+    // 上方平面的短轴占比更小，往下逐层展开。
+    const userPlane = [523, 80, 282, 26];
+    const businessPlane = [638, 194, 117, 15];
+    const applicationPlaneRight = 478;
+    const mcpPlane = [applicationPlaneRight - 70, 320, 70, 14];
+    const basicPlane = [applicationPlaneRight - 117, 436, 117, 25];
+    const agentPlane = [523, 558 + executionShiftY, 282, 64];
+    const skillPlaneScale = Math.sqrt(2 / 3);
+    const skillPlane = [
+      agentPlane[0], agentPlane[1] - 24 / relationshipScaleY,
+      137 * skillPlaneScale, 32 * skillPlaneScale,
+    ];
+    const modelPlane = [523, 709 + executionShiftY, 282, 74];
+
+    function drawPlane([x, y, radiusX, radiusY], fillOpacity, { color = ink, outlined = false } = {}) {
+      drawing.beginPath();
+      drawing.ellipse(x, y, radiusX, radiusY, 0, 0, Math.PI * 2);
+      drawing.fillStyle = color;
+      drawing.globalAlpha = fillOpacity;
+      drawing.fill();
+      drawing.globalAlpha = 1;
+      if (outlined) {
+        drawing.strokeStyle = color;
+        drawing.lineWidth = 1.5;
+        drawing.stroke();
+      }
+    }
+
+    function liftGradient(y, depth) {
+      const fade = drawing.createLinearGradient(0, y, 0, y + depth);
+      fade.addColorStop(0, green);
+      fade.addColorStop(1, `rgb(from ${green} r g b / 0)`);
+      return fade;
+    }
+
+    function drawLiftGlow(plane, depth, { followFrontEdge = false } = {}) {
+      const [x, y, radiusX, radiusY] = plane;
+      drawing.save();
+      drawing.globalAlpha = 0.12;
+
+      if (followFrontEdge) {
+        // 短渐变沿前缘逐列绘制，避免被圆面的短轴遮住。
+        const left = x - radiusX;
+        const columns = Math.ceil(radiusX * 2 * density);
+        const columnWidth = radiusX * 2 / columns;
+        for (let column = 0; column < columns; column += 1) {
+          const columnX = left + column * columnWidth;
+          const edgeY = frontEdgeAt(plane, columnX + columnWidth / 2);
+          drawing.fillStyle = liftGradient(edgeY, depth);
+          drawing.fillRect(columnX, edgeY, columnWidth, depth);
+        }
+        drawing.restore();
+        return;
+      }
+
+      // 以圆面的前缘裁切光晕，让渐变只出现在圆面下方。
+      drawing.beginPath();
+      drawing.ellipse(x, y, radiusX, radiusY, 0, Math.PI, 0, true);
+      drawing.lineTo(x + radiusX, y + depth);
+      drawing.lineTo(x - radiusX, y + depth);
+      drawing.closePath();
+      drawing.clip();
+
+      drawing.fillStyle = liftGradient(y, depth);
+      drawing.fillRect(x - radiusX, y, radiusX * 2, depth);
+      drawing.restore();
+    }
+
+    const mcpGlowDepth = 74;
+    drawLiftGlow(businessPlane, 172);
+    drawLiftGlow(mcpPlane, mcpGlowDepth);
+    drawLiftGlow(skillPlane, mcpGlowDepth / 3, { followFrontEdge: true });
+
+    const greenPlaneStyle = { color: green, outlined: true };
+    drawPlane(userPlane, 0.06);
+    drawPlane(businessPlane, 0.24, greenPlaneStyle);
+    drawPlane(mcpPlane, 0.24, greenPlaneStyle);
+    drawPlane(basicPlane, 0.06);
+    drawPlane(agentPlane, 0.06);
+    drawPlane(skillPlane, 0.24, greenPlaneStyle);
+    drawPlane(modelPlane, 0.06);
+
+    drawing.strokeStyle = ink;
+    drawing.globalAlpha = 0.28;
+    drawing.lineWidth = 0.9;
+    drawing.beginPath();
+    const drawingBounds = canvas.getBoundingClientRect();
+    const drawingScaleX = drawingBounds.width / width;
+    const drawingScaleY = drawingBounds.height / height;
+    const headingText = document.createRange();
+    for (const [id, [centerX, centerY, radiusX, radiusY], edgeDegrees] of [
+      ['user', userPlane, 145],
+      ['business', businessPlane, 178],
+      ['mcp-app', mcpPlane, 100],
+      ['basic-app', basicPlane, 176],
+      ['agent', agentPlane, 178],
+      ['skill', skillPlane, 20],
+      ['model', modelPlane, 178],
+    ]) {
+      const heading = document.getElementById(id);
+      const headingBounds = heading.getBoundingClientRect();
+      headingText.selectNodeContents(heading);
+      const textBounds = headingText.getBoundingClientRect();
+      const headingY = (headingBounds.top + headingBounds.height / 2 - drawingBounds.top) / drawingScaleY;
+
+      // 引线向上时从上半圆斜出，向下时从下半圆斜出。
+      const angle = edgeDegrees * Math.PI / 180;
+      const headingOffsetY = headingY - centerY;
+      const edgeHeightRatio = Math.min(Math.sin(angle), Math.abs(headingOffsetY) / (2 * radiusY));
+      const edgeX = centerX + Math.sign(Math.cos(angle)) * radiusX * Math.sqrt(1 - edgeHeightRatio ** 2);
+      const edgeY = centerY + Math.sign(headingOffsetY) * radiusY * edgeHeightRatio;
+      const direction = textBounds.right < drawingBounds.left + edgeX * drawingScaleX ? -1 : 1;
+      const textEdge = direction < 0 ? textBounds.right : textBounds.left;
+      const endX = (textEdge - drawingBounds.left) / drawingScaleX - direction * 8;
+      const bendX = edgeX + direction * Math.abs(headingY - edgeY) * relationshipScaleY;
+
+      drawing.moveTo(edgeX, edgeY);
+      drawing.lineTo(bendX, headingY);
+      drawing.lineTo(endX, headingY);
+    }
+    drawing.moveTo(228, businessPlane[1] - businessPlane[3]);
+    drawing.lineTo(228, basicPlane[1] + 8);
+    drawing.stroke();
+
+    function frontEdgeAt([centerX, centerY, radiusX, radiusY], x) {
+      return centerY + radiusY * Math.sqrt(1 - ((x - centerX) / radiusX) ** 2);
+    }
+
+    function addVerticalArrowhead(x, y, wingOffsetY) {
+      drawing.moveTo(x - 4.5, y + wingOffsetY);
+      drawing.lineTo(x, y);
+      drawing.lineTo(x + 4.5, y + wingOffsetY);
+    }
+
+    // 从上层的前缘出线，进入下一层的表面。
+    const agentEntryY = agentPlane[1] - 12;
+    drawing.globalAlpha = 0.66;
+    drawing.lineWidth = 1.15;
+    drawing.beginPath();
+    for (const [x, intermediatePlanes] of [
+      [375, [mcpPlane, basicPlane]],
+      [655, [businessPlane]],
+    ]) {
+      const userExitY = frontEdgeAt(userPlane, x) + 3;
+      let exitY = userExitY;
+      for (const plane of intermediatePlanes) {
+        drawing.moveTo(x, exitY);
+        drawing.lineTo(x, plane[1] - 4);
+        exitY = frontEdgeAt(plane, x);
+      }
+      drawing.moveTo(x, exitY);
+      drawing.lineTo(x, agentEntryY);
+      addVerticalArrowhead(x, userExitY, 5);
+      addVerticalArrowhead(x, agentEntryY, -5);
+    }
+
+    const modelRouteX = agentPlane[0];
+    const modelEntryY = modelPlane[1] - 4;
+    drawing.moveTo(modelRouteX, frontEdgeAt(agentPlane, modelRouteX));
+    drawing.lineTo(modelRouteX, modelEntryY);
+    addVerticalArrowhead(modelRouteX, modelEntryY, -5);
+    drawing.stroke();
+
+    const foundationEntry = document.querySelector('.foundation').offsetLeft - 1;
+    const routeJunction = foundationEntry - 23;
+    const mcpEntry = applicationPlaneRight + 10;
+    const mcpRoute = new Path2D(`M ${mcpEntry} 320 C 664 321 ${routeJunction - 195} 403 ${routeJunction} 403`);
+    const businessRoute = new Path2D(`M 765 194 C 850 194 ${routeJunction - 85} 403 ${routeJunction} 403`);
+    drawing.globalAlpha = 1;
+    drawing.strokeStyle = surface;
+    drawing.lineWidth = 5;
+    drawing.stroke(mcpRoute);
+
+    drawing.strokeStyle = ink;
+    drawing.globalAlpha = 0.62;
+    drawing.lineWidth = 1.35;
+    drawing.setLineDash([6, 5]);
+    drawing.stroke(mcpRoute);
+    drawing.stroke(businessRoute);
+    drawing.setLineDash([]);
+    drawing.stroke(new Path2D(`M 770 190 L 765 194 L 770 198
+      M ${mcpEntry + 5} 316 L ${mcpEntry} 320 L ${mcpEntry + 5} 324`));
+
+    const skillEntry = skillPlane[0] + skillPlane[2] + 8;
+    const skillRouteY = skillPlane[1];
+    drawing.globalAlpha = 0.78;
+    drawing.stroke(new Path2D(`M ${skillEntry + 5} ${skillRouteY - 4} L ${skillEntry} ${skillRouteY} L ${skillEntry + 5} ${skillRouteY + 4}
+      M ${skillEntry} ${skillRouteY} C 790 ${skillRouteY} ${routeJunction - 120} 403 ${routeJunction} 403 H ${foundationEntry}
+      M ${foundationEntry - 5} 399 L ${foundationEntry} 403 L ${foundationEntry - 5} 407`));
+
+    const icons = {
+      topology: 'M11 2.8a2 2 0 1 0 0 4 2 2 0 1 0 0-4 M11 6.8v4 M5 16v-3.2h12V16 M5 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4 M17 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4',
+      model: 'M3 3h7v7H3z M12 12h7v7h-7z M6.5 10v5.5H12',
+      performanceAnalysis: 'M3 5v12h7 M6 14v-3 M9 14V8 M12 8V5 M15 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7 M17.5 16l3 3',
+      monitor: 'M5 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M4 12h3l2 3 3-7 2 4h4',
+      precisionAlignment: 'M11 2v3m0 12v3 M3 7h4l2 2h4l2-2h4 M3 15h4l2-2h4l2 2h4',
+      simulationOptimization: 'M18 11a7 7 0 1 1-7-7 M14.5 11a3.5 3.5 0 1 1-3.5-3.5 M11 11l8-8 M15 3h4v4',
+    };
+
+    for (const icon of document.querySelectorAll('[data-icon]')) {
+      const context = prepareCanvas(icon, 22, 22);
+      context.strokeStyle = blue;
+      context.lineWidth = 1.6;
+      context.stroke(new Path2D(icons[icon.dataset.icon]));
+    }
+
+    const viewport = document.querySelector('.viewport');
+    const stage = document.querySelector('.stage');
+    const diagram = document.querySelector('.diagram');
+
+    new ResizeObserver(() => {
+      const scale = Math.max(0.7, Math.min(1, viewport.clientWidth / width));
+      stage.style.width = width * scale + 'px';
+      stage.style.height = height * scale + 'px';
+      diagram.style.transform = 'scale(' + scale + ')';
+    }).observe(viewport);
+  </script>
+</body>
+</html>
