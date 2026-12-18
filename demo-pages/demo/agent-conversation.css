@@ -182,8 +182,6 @@
 .cap-dialog::backdrop{background:#0009}
 .cap-dialog .cap-scroll{max-height:70vh}
 
-.capture-draft{background:none;border:0;padding:0;color:#3689e0;text-align:left;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.capture-followup{display:flex;gap:16px;flex-wrap:wrap}
 .cap-revision{margin:14px 0;border:1px solid #8794a352;border-radius:12px;overflow:hidden}
 .cap-revision header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#8293b01a}
 .cap-revision header span{font:12px Consolas,monospace}

@@ -30,7 +30,7 @@
   const localWebviewSandbox='allow-scripts allow-same-origin allow-forms allow-downloads';
   const fsdp = window.MS_FSDP_DEMO;
   const capture = window.MS_CAPTURE_DEMO;
-  let reportPlan = {steps:5,version:1};
+  let reportPlan = {version:1};
   const inference = window.MS_INFERENCE_DEMO;
   const codeReview = window.MSI_CODE_CHANGE;
   const repairReviewTab = '@repair';
@@ -63,7 +63,7 @@
   function validFiles(files) { return files && !Array.isArray(files) && typeof files === 'object' && Object.keys(files).length > 0 && Object.keys(files).length < 150 && Object.entries(files).every(([p,v]) => p.length < 180 && !p.startsWith('/') && !p.includes('..') && !p.includes('\\') && p.split('/').every(part=>part&&!['__proto__','constructor','prototype'].includes(part)) && typeof v === 'string' && v.length < 200000); }
   function validUrl(value) { if (!value) return true; try { return ['http:','https:'].includes(new URL(value).protocol); } catch (_) { return false; } }
   function notify(text) { $('toast').textContent = text; $('toast').classList.add('visible'); clearTimeout(notify.timer); notify.timer = setTimeout(() => $('toast').classList.remove('visible'), 3300); }
-  function persist() { try { localStorage.setItem(key,JSON.stringify(workspace)); dirty.clear(); renderTabs(); notify('工程内容已保存到本机浏览器'); } catch (_) { notify('浏览器存储不可用，请导出文件保存'); } }
+  function persist() { if(savedProject) return notify("演示工程仅在本次会话内保留，请下载脚本"); try { localStorage.setItem(key,JSON.stringify(workspace)); dirty.clear(); renderTabs(); notify('工程内容已保存到本机浏览器'); } catch (_) { notify('浏览器存储不可用，请导出文件保存'); } }
   function fileIcon(path) {
     const theme=window.SETI_THEME;if(!theme)return icon('file');
     const name=path.split('/').pop().toLowerCase(),ext=name.split('.').pop();
@@ -80,9 +80,10 @@
         const path=prefix+name;
         const guides=`<span class="monaco-tl-indent" aria-hidden="true">${'<span class="indent-guide"></span>'.repeat(depth)}</span>`;
         if(entry.children) return `<button class="tree-row monaco-tl-row folder" role="treeitem" aria-level="${depth+1}" data-folder="${esc(path)}" aria-expanded="${!collapsed.has(path)}" style="padding-left:${8+depth*8}px">${guides}<span class="monaco-tl-twistie codicon codicon-chevron-down ${collapsed.has(path)?'collapsed':''}" aria-hidden="true"></span><span class="monaco-tl-contents"><span class="file-name">${esc(name)}</span></span></button>${collapsed.has(path)?'':branch(entry.children,depth+1,path+'/')}`;
-        return `<button class="tree-row monaco-tl-row ${active===path?'active':''}" role="treeitem" aria-level="${depth+1}" aria-selected="${active===path}" data-file="${esc(path)}" style="padding-left:${8+depth*8}px" title="${esc(path)}">${guides}<span class="tree-empty-twistie"></span><span class="monaco-tl-contents">${fileIcon(path)}<span class="file-name">${esc(name)}</span>${path==='configs/model.yaml'||dirty.has(path)?'<span class="tree-decoration">M</span>':''}</span></button>`;
+        return `<button class="tree-row monaco-tl-row ${active===path?'active':''}" role="treeitem" aria-level="${depth+1}" aria-selected="${active===path}" data-file="${esc(path)}" style="padding-left:${8+depth*8}px" title="${esc(path)}">${guides}<span class="tree-empty-twistie"></span><span class="monaco-tl-contents">${fileIcon(path)}<span class="file-name">${esc(name)}</span>${path==='scripts/run_profile.sh' && workspace.project==='llm-70b-pretrain'?'<span class="tree-decoration" style="color:#63c898" title="Agent 新增">A</span>':path==='configs/model.yaml'||dirty.has(path)?'<span class="tree-decoration">M</span>':''}</span></button>`;
       }).join('');
     }
+    document.querySelector('.terminal-path').textContent='~/'+workspace.project;
     $('fileTree').innerHTML=branch(root); $('projectLabel').textContent=workspace.project.toUpperCase();$('commandProject').textContent=workspace.project+' [SSH: npu-dev-01]';
   }
   function label(path) {
@@ -357,6 +358,9 @@
     input.dispatchEvent(new Event('input'));
   }
   function fillChat(text, start = text.length) {
+    if(savedProject && [mindspeedDemo.question,fsdp.question,inference.question,capacityRound?.question].includes(text)){
+      $('newChat').click();
+    }
     setChatDraft(text);
     const input=$(agentHost && !$('agentGui').hidden?'agentChatInput':'chatInput');
     input.focus();
@@ -380,7 +384,11 @@
   }
   function openDemoWebview(tab) {
     if (agentHost) document.dispatchEvent(new Event('msdemo:reveal-webview'));
-    else expandEditorArea();
+    else if(tab==='@capture'){
+      frame.classList.remove('sidebar-hidden','terminal-maximized');
+      frame.classList.add('terminal-hidden');
+      if(frame.classList.contains('chat-maximized')) $('chatMaximize').click();
+    }else expandEditorArea();
     openFile(tab);
   }
   function renderInteractiveWebview(tab) {
@@ -509,7 +517,7 @@
       if (!current()) return;
       pendingReply=null;
       busy=false;
-      messages.push({role:'assistant',...message,html:message.html+(trailingHtml||'')});
+      messages.push({role:'assistant',...message,html:message.html+(trailingHtml||'')+captureReportLink(message.reportPlan)});
       updateGuide();
       renderChat({followReply:true});
       onComplete?.();
@@ -581,6 +589,11 @@
     $(id)?.closest('[data-demo-view]').remove();
     openDemoWebview(tab);
   }
+  function captureReportLink(plan) {
+    if (!plan) return '';
+    return '<p><a href="#capture" data-action="capture-view" data-plan="'+esc(JSON.stringify(plan))+'">'+
+      icon('link')+' 查看采集报告 · v'+plan.version+'</a></p>';
+  }
   function openCapture(plan) {
     reportPlan=plan;
     openReplyView('@capture','captureFrame');
@@ -609,6 +622,7 @@
     const previous=messages.at(-1)?.capturePlan;
     const captureReply=capture.reply(value,previous,esc);
     if (captureReply) {
+      captureWorkspace(true);
       event.preventDefault();
       event.stopPropagation();
       typeDemoReply(value,()=>({
@@ -745,6 +759,7 @@
     renderTranscript();openFile(stage===0?'configs/model.yaml':stage===7?'@diff':'@s1');updateGuide();renderPanel();
   }
   function startCheck(prompt){
+    if(savedProject){beginChatSession();messages=[];}
     if(story.id!=='S1')return showStoryInfo();if(busy)return;
     if(stage>0)return openFile('@s1');
     if(!fixtureValid()){say('<p>当前文件已偏离故事 1 的固定样例。可编辑和展示自定义文件；不会为其套用预置检查结论。请在演示设置中恢复初始工程，再开始故事。</p>');return;}
@@ -856,8 +871,12 @@
   function handleChatClick(e){
     const action=e.target.closest('[data-action]')?.dataset.action;
     if(['capture-expand','capture-save','capture-copy'].includes(action)) return capture.cardAction(e.target.closest('[data-action]'),action);
-    if(action==='capture-start') return fillChat(capture.question);
-    if(action==='capture-draft') return fillChat(capture.examples[e.target.closest('[data-example]').dataset.example]);
+    if(action==='capture-file'){
+      e.preventDefault();
+      const path=e.target.closest('[data-path]').dataset.path;
+      return revealSource(path==='logs/'?'logs/run_1214.log':path);
+    }
+    if(action==='capture-start') return selectChatHistory('capture-plan');
     if(action==='capture-view'){
       e.preventDefault();
       return openCapture(JSON.parse(e.target.closest('[data-plan]').dataset.plan));
@@ -960,7 +979,6 @@
   const demoHistories=[
     {id:'training-config-check',title:'检查当前训练配置',question:mindspeedDemo.question,answer:()=>mindspeedDemo.history(DEMO.files)},
     {id:'fsdp-training-optimization',title:'训练加速与显存寻优',question:fsdp.question,answer:()=>fsdp.answer(esc)},
-    {id:'capture-plan',title:capture.label,question:capture.question,answer:()=>capture.answer(5,esc)},
     {id:'inference-assessment',title:'推理性能仿真',question:inference.question,answer:()=>inference.history(esc)},
     ...(capacityRound?[{id:capacitySuggestion.action,title:capacitySuggestion.label,question:capacityRound.question,answer:()=>constraintReply(capacityRound)}]:[]),
   ];
@@ -999,6 +1017,13 @@
       {role:'user',html:questionHtml(question),historyTitle:title},
       {role:'assistant',...answer()},
     ]})),
+    {id:'capture-plan',title:capture.label,transcript:()=>capture.completedRounds(esc).flatMap(([question,response],index)=>{
+      const {html,trailingHtml,...metadata}=response;
+      return [
+        {role:'user',html:questionHtml(question).replace(/@([\w./-]+)/g,(_,path)=>'<a href="#" data-action="capture-file" data-path="'+path+'">@'+path+'</a>'),historyTitle:index===0?capture.label:undefined},
+        {role:'assistant',...metadata,html:html+(trailingHtml||'')+captureReportLink(metadata.reportPlan)},
+      ];
+    })},
     ...(constraintHistory?[{id:constraintHistory.id,title:constraintHistory.title,transcript:()=>constraintHistory.rounds.flatMap((round,index)=>[
       {role:'user',html:questionHtml(round.question),historyTitle:index===0?constraintHistory.title:undefined},
       {role:'assistant',...constraintReply(round)},
@@ -1012,14 +1037,45 @@
       ...[...chatSessions].filter(([id])=>!builtInIds.has(id)).map(([id,session])=>({id,title:session.title})),
     ].map(({id,title})=>({id,title:chatTitles.get(id)||title,messageCount:chatSessions.get(id)?.messages.length}));
   }
+  let savedProject;
+  function captureWorkspace(enabled){
+    if(enabled===Boolean(savedProject))return;
+    if(enabled){
+      savedProject={workspace,active,tabs,collapsed,dirty,context,focusLine,stage,panel,
+        navigation:{...navigation},lines:terminalLines.slice(),sidebar:frame.classList.contains('sidebar-hidden'),
+        terminal:frame.classList.contains('terminal-hidden'),maximized:frame.classList.contains('terminal-maximized')};
+      workspace={project:'llm-70b-pretrain',files:{...capture.files}};
+      active=context='scripts/run_pretrain.sh';
+      tabs=[active];collapsed=new Set();dirty=new Set();focusLine=stage=0;panel='terminal';
+      Object.assign(navigation,{back:[],forward:[]});
+      terminalLines.splice(0,terminalLines.length,'llm-70b-pretrain · SSH · Linux · msProf CLI · 演示数据');
+      frame.classList.remove('sidebar-hidden');
+    }else{
+      ({workspace,active,tabs,collapsed,dirty,context,focusLine,stage,panel}=savedProject);
+      Object.assign(navigation,savedProject.navigation);
+      terminalLines.splice(0,terminalLines.length,...savedProject.lines);
+      frame.classList.toggle('sidebar-hidden',savedProject.sidebar);
+      frame.classList.toggle('terminal-hidden',savedProject.terminal);
+      frame.classList.toggle('terminal-maximized',savedProject.maximized);
+      savedProject=null;
+    }
+    renderTree();renderTabs();renderEditor();renderContext();renderPanel();
+  }
   function selectChatHistory(id){
     rememberChat();
     const entry=builtInHistory.find(item=>item.id===id);
     const transcript=chatSessions.get(id)?.messages || entry?.transcript();
-    if (transcript) showChatSession(id,transcript,Boolean(entry));
+    if (!transcript) return;
+    captureWorkspace(id==='capture-plan'||transcript.some(m=>m.capturePlan));
+    showChatSession(id,transcript,Boolean(entry));
+    if(id==='capture-plan') {
+      const firstReport=transcript.find(message=>message.reportPlan)?.reportPlan;
+      if(firstReport) openCapture(firstReport);
+    }
   }
   function beginChatSession(){
     rememberChat();
+    captureWorkspace(false);
     chatSessionId='current-'+ ++chatSequence;
   }
   $('newChat').addEventListener('click',beginChatSession,true);
