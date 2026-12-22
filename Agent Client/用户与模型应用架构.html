@@ -18,7 +18,10 @@
       --relationship-scale-y: 0.75;
       --relationship-pivot-y: 403px;
       --relationship-offset-y: 76px;
+      --relationship-line-width: 1px;
+      --relationship-highlight-width: 2px;
       --execution-offset-y: 32px;
+      --agent-layer-spacing: 96px;
       position: relative;
       width: 1680px;
       height: 1080px;
@@ -34,17 +37,30 @@
       line-height: 44px;
     }
 
-    .relationship-drawing {
+    .page-back {
+      position: absolute;
+      top: 12px;
+      left: 44px;
+      padding-block: 4px;
+      color: var(--brand-blue-hover);
+      font-size: 14px;
+      text-underline-offset: 3px;
+    }
+
+    .relationship-drawing, .relationship-highlight {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      transform: translateY(var(--relationship-offset-y)) scaleY(var(--relationship-scale-y));
-      transform-origin: 0 var(--relationship-pivot-y);
       pointer-events: none;
     }
 
-    .caption, .protocol, .plane-icons {
+    .relationship-drawing {
+      transform: translateY(var(--relationship-offset-y)) scaleY(var(--relationship-scale-y));
+      transform-origin: 0 var(--relationship-pivot-y);
+    }
+
+    .caption, .protocol, .plane-icons, .skill-route-label {
       position: absolute;
       top: calc(var(--relationship-offset-y) + var(--label-offset-y, 0px) + var(--relationship-pivot-y)
         + (var(--label-y) - var(--relationship-pivot-y)) * var(--relationship-scale-y));
@@ -75,7 +91,8 @@
     .plane-icons img { display: block; object-fit: contain; }
     .plane-icons > :is(:first-child, :last-child):not(:only-child) { transform: translateY(-4px); }
 
-    .business-icons { --label-y: 197px; left: 638px; }
+    .business-icons { --label-y: 197px; --icon-gap: 8px; left: 638px; align-items: center; }
+    .business-icons > .architecture-marker:last-child { transform: none; }
     .basic-app-icons { --label-y: 444px; left: 361px; }
     .mcp-app-icons { --label-y: 323px; --icon-gap: 14px; left: 417px; }
     .figma-icon { overflow: hidden; }
@@ -83,10 +100,58 @@
 
     .agent { --label-y: 574px; left: 44px; }
     .model { --label-y: 725px; left: 44px; }
-    .skill { --label-y: 587px; left: 815px; }
+    .skill { --label-y: 548px; left: 815px; }
     .agent-icon { --label-y: 560px; left: 315px; }
-    .skill-icon { --label-y: 528px; left: 523px; }
-    .agent, .model, .skill, .agent-icon, .skill-icon { --label-offset-y: var(--execution-offset-y); }
+    .skill-icon { --label-y: 528px; --icon-gap: 8px; left: 523px; align-items: center; }
+    .skill, .skill-icon, .skill-route-label { --label-offset-y: var(--execution-offset-y); }
+    .agent, .model, .agent-icon { --label-offset-y: calc(var(--execution-offset-y) + var(--agent-layer-spacing)); }
+
+    .architecture-marker {
+      --marker-border-width: var(--relationship-line-width);
+      --marker-border-increase: calc(var(--marker-border-width) - var(--relationship-line-width));
+      display: inline-flex;
+      min-block-size: 26px;
+      align-items: center;
+      gap: 4px;
+      padding: calc(2px - var(--marker-border-increase)) calc(5px - var(--marker-border-increase));
+      border: var(--marker-border-width) solid var(--divider-strong);
+      border-radius: 6px;
+      background: var(--surface-1);
+      color: var(--foreground);
+      font: 500 11px / 14px var(--font-sans);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .architecture-marker img { width: 15px; height: 15px; border-radius: 3px; }
+    .architecture-marker:hover, .architecture-marker[aria-expanded="true"] { border-color: var(--brand-blue); }
+    .architecture-marker:focus-visible, .architecture-hint a:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
+    .architecture-marker[data-relationship-route][aria-expanded="true"], .architecture-marker.is-related {
+      --marker-border-width: var(--relationship-highlight-width);
+      border-color: var(--brand-blue);
+      background: color-mix(in srgb, var(--brand-blue) 8%, var(--surface-1));
+    }
+
+    .architecture-hint {
+      position: fixed;
+      inset: auto;
+      width: min(370px, calc(100vw - 24px));
+      max-height: calc(100dvh - 24px);
+      margin: 0;
+      padding: 14px 16px;
+      overflow: auto;
+      border: 1px solid var(--divider-strong);
+      border-radius: 12px;
+      background: var(--surface-1);
+      color: var(--foreground);
+      box-shadow: 0 8px 26px color-mix(in srgb, var(--foreground) 13%, transparent);
+      font: 400 14px / 1.55 var(--font-sans);
+    }
+    .architecture-hint h3 { font-size: 16px; }
+    .architecture-hint p, .architecture-hint ul { margin-top: 8px; }
+    .architecture-hint ul { padding-inline-start: 20px; }
+    .architecture-hint li + li { margin-top: 6px; }
+    .architecture-hint .hint-location, .architecture-hint .hint-sources { color: var(--foreground-secondary); font-size: 12px; }
+    .architecture-hint a { color: var(--brand-blue-hover); text-underline-offset: 3px; }
 
     .protocol {
       --label-y: 482px;
@@ -102,6 +167,15 @@
     }
 
     .protocol-right { left: 655px; }
+
+    .skill-route-label {
+      --label-y: 587px;
+      left: 510px;
+      transform: translate(-100%, -50%);
+      color: var(--foreground-secondary);
+      font-size: 12px;
+      line-height: 16px;
+    }
 
     .foundation {
       position: absolute;
@@ -193,11 +267,13 @@
   <main class="viewport">
     <div class="stage">
       <div class="diagram">
+        <a class="page-back" href="agent-client-evolution.html">← 返回 Agent 形态研究</a>
         <h1 class="page-title">垂直工具在Agent应用体系的用户触点</h1>
         <canvas class="relationship-drawing" width="1680" height="1080" aria-hidden="true"></canvas>
+        <canvas class="relationship-highlight" width="1680" height="1080" aria-hidden="true" hidden></canvas>
 
         <section aria-label="用户与模型之间的应用关系" aria-describedby="relationship-summary">
-          <p class="visually-hidden" id="relationship-summary">用户通过基础 AI 应用及其 MCP App，或通过业务应用，委派任务给 Agent。Agent 使用模型、加载 Skill、通过 MCP Server 调用外部能力，并从知识库检索资料。业务应用、MCP App 和 Agent 可以复用右侧共享能力底座。</p>
+          <p class="visually-hidden" id="relationship-summary">用户通过基础 AI 应用及其 MCP App，或通过业务应用，委派任务给 Agent。共享能力独立于执行层。基础 AI 应用可按客户端支持接入 Skills 和 MCP Server，Agent 执行任务时可加载 Skill、调用 MCP Server、检索知识库。业务应用复用底座的专业图表与分析工具，MCP App 通过宿主支持的扩展机制接入底座。Insight 2.0 复用 msAgent 的部分 Skills 和 MCP 工具，任务由通过 ACP 连接的本地 Agent 执行。Nsight Compute 内嵌 Copilot 是 Nsight AI 的应用内入口。</p>
           <div class="caption user">
             <h2 id="user">用户、会用电脑的 AgentClient</h2>
             <p>提出目标、判断、决策、验收</p>
@@ -210,6 +286,12 @@
             <img src="../pic/飞书.png" alt="飞书">
             <img src="../pic/vscode.png" alt="VS Code">
             <img src="../pic/jimeng.png" alt="即梦 AI">
+            <button type="button" class="architecture-marker" id="nsight-compute" data-relationship-target="nsight-ai" data-relationship-route="business-skills" popovertarget="nsight-compute-hint" aria-controls="nsight-compute-hint" aria-expanded="false">
+              <img src="../pic/nvidia-nsight-compute.png" alt="">Nsight Compute
+            </button>
+            <button type="button" class="architecture-marker" id="insight-2" data-relationship-target="msagent-assets" data-relationship-route="business-skills" popovertarget="insight-2-hint" aria-controls="insight-2-hint" aria-expanded="false">
+              <img src="../pic/insight.ico" alt="">Insight 2.0
+            </button>
           </div>
           <div class="caption workspace">
             <h2 id="workspace">Client / Workspace 层</h2>
@@ -235,16 +317,24 @@
           </div>
           <p class="protocol">ACP 等协议引用</p>
           <p class="protocol protocol-right">ACP 等协议引用</p>
+          <p class="skill-route-label" aria-hidden="true">调用</p>
           <div class="caption agent">
             <h2 id="agent">Agent 智能执行层</h2>
             <p>Agent Harness 执行框架<br>任务规划、执行循环、上下文、<br>权限、工具调用</p>
           </div>
           <div class="plane-icons agent-icon">
-            <img src="../pic/MindStudio.svg" alt="MindStudio Agent（独立执行）">
+            <button type="button" class="architecture-marker" id="msagent-runtime" data-relationship-target="msagent-assets" data-relationship-route="agent-skills" popovertarget="msagent-runtime-hint" aria-label="msAgent · 独立运行" aria-controls="msagent-runtime-hint" aria-expanded="false">
+              <img src="../pic/MindStudio.svg" alt="">msAgent
+            </button>
           </div>
           <div class="caption skill"><h2 id="skill">Skill、MCP Server 和知识库</h2></div>
           <div class="plane-icons skill-icon">
-            <img src="../pic/MindStudio.svg" alt="MindStudio Agent（提供 Skill、MCP Server 和知识库）">
+            <button type="button" class="architecture-marker" id="nsight-ai" popovertarget="nsight-ai-hint" aria-controls="nsight-ai-hint" aria-expanded="false">
+              <img src="../pic/nvidia-developer.ico" alt="">Nsight AI
+            </button>
+            <button type="button" class="architecture-marker" id="msagent-assets" popovertarget="msagent-assets-hint" aria-label="msAgent · Skills 和 MCP" aria-controls="msagent-assets-hint" aria-expanded="false">
+              <img src="../pic/MindStudio.svg" alt="">msAgent
+            </button>
           </div>
           <div class="caption model">
             <h2 id="model">Model 模型层</h2>
@@ -287,6 +377,52 @@
     </div>
   </main>
 
+  <aside class="architecture-hint" id="nsight-ai-hint" popover aria-labelledby="nsight-ai-hint-title">
+    <h3 id="nsight-ai-hint-title">NVIDIA Nsight AI</h3>
+    <p class="hint-location">Skill、MCP Server 和知识库 · 接入现有 Agent 客户端</p>
+    <ul>
+      <li><strong>在现有 Agent 中使用 Skills。</strong> Porting Agent 由 Codex、Claude Code 等宿主加载，结合 Nsight Systems 的数据迁移 CPU 代码到 GPU，并对照原实现验证。Compute Sanitizer Skill 用于诊断 CUDA 内存访问、竞态和同步问题。
+        <p class="hint-sources"><a href="https://docs.nvidia.com/nsight-ai-porting-agent/quickstart" target="_blank" rel="noopener noreferrer">Porting Agent 接入指南 ↗</a> · <a href="https://github.com/NVIDIA/nsight/blob/main/skills/compute-sanitizer-diagnose-cuda-bugs/SKILL.md" target="_blank" rel="noopener noreferrer">Compute Sanitizer Skill ↗</a></p>
+      </li>
+      <li><strong>通过 MCP 检索 CUDA 知识。</strong> CUDA MCP Server 提供 NVIDIA 文档与代码示例。Nsight Copilot Blueprint 是可自托管的 CUDA 知识检索服务。
+        <p class="hint-sources"><a href="https://developer.nvidia.com/nsight-ai" target="_blank" rel="noopener noreferrer">CUDA MCP 官方说明 ↗</a> · <a href="https://github.com/NVIDIA-AI-Blueprints/nsight-copilot" target="_blank" rel="noopener noreferrer">自托管 Blueprint ↗</a></p>
+      </li>
+    </ul>
+  </aside>
+  <aside class="architecture-hint" id="nsight-compute-hint" popover aria-labelledby="nsight-compute-hint-title">
+    <h3 id="nsight-compute-hint-title">Nsight Compute 内嵌 Copilot</h3>
+    <p class="hint-location">业务应用 · AI Embedded</p>
+    <p><strong>Nsight AI 在性能工具里的入口。</strong> NVIDIA 把内嵌 Copilot 列为 Nsight AI 的应用内用法，与可接入其他 Agent 的 Skills 和 CUDA MCP 并列。</p>
+    <p class="hint-sources"><a href="https://developer.nvidia.com/nsight-ai" target="_blank" rel="noopener noreferrer">Nsight AI 官方产品页 ↗</a></p>
+    <p><strong>在对话栏中解读当前报告。</strong> 可从报告区块、分析规则或源码标记发起提问，自动附带当前 Profiling 结果。2026.4 支持从回答跳到相应指标和源码行。</p>
+    <p class="hint-sources"><a href="https://docs.nvidia.com/nsight-compute/NsightCompute/#pre-formulated-report-queries" target="_blank" rel="noopener noreferrer">报告问答手册 ↗</a> · <a href="https://developer.nvidia.com/nsight-compute-2026_4-new-features" target="_blank" rel="noopener noreferrer">2026.4 发布说明 ↗</a></p>
+  </aside>
+  <aside class="architecture-hint" id="insight-2-hint" popover aria-labelledby="insight-2-hint-title">
+    <h3 id="insight-2-hint-title">Insight 2.0 内嵌助手</h3>
+    <p class="hint-location">业务应用 · AI Embedded · 规划中</p>
+    <ul>
+      <li><strong>在右侧助手对话栏中用。</strong> 带上当前 Profiling 采集、选中的 Rank 或时间区间提问，例如「这段迭代里哪张卡的通信等待最长？」</li>
+      <li><strong>把任务交给本机 Agent。</strong> 助手通过 ACP 连接已安装的 Codex、Claude Code 或 OpenCode。任务规划、工具调用和执行由所连接的 Agent 负责。</li>
+      <li><strong>复用 msAgent 的分析能力。</strong> 通过 msAgent 的部分 Skills 和 MCP 工具辅助定位快慢卡、通信和算子瓶颈。</li>
+      <li><strong>沿着诊断结论回到原图。</strong> Insight 按联动规则，把回答里的证据定位到已有的 Timeline 泳道或通信视图，供用户复核。</li>
+    </ul>
+  </aside>
+  <aside class="architecture-hint" id="msagent-runtime-hint" popover aria-labelledby="msagent-runtime-hint-title">
+    <h3 id="msagent-runtime-hint-title">msAgent 独立运行</h3>
+    <p class="hint-location">Agent 智能执行层 · 终端入口</p>
+    <p>在终端启动 <code>msagent</code>，选择 Profiler 或 Operator 处理性能分析任务。运行时负责管理会话、调用模型和执行任务，按需加载 Skills 和调用 MCP 工具。</p>
+  </aside>
+  <aside class="architecture-hint" id="msagent-assets-hint" popover aria-labelledby="msagent-assets-hint-title">
+    <h3 id="msagent-assets-hint-title">msAgent 的 Skills 和 MCP</h3>
+    <p class="hint-location">Skill、MCP Server 和知识库 · 可接入的分析能力</p>
+    <ul>
+      <li><strong>作为 Skills 使用。</strong> 复用快慢卡诊断、通信分析和算子热点定位等流程与判据。</li>
+      <li><strong>作为 MCP 工具使用。</strong> 通过 <code>msprof-mcp</code> 查询和分析 Timeline、通信、算子等 Profiling 数据。</li>
+      <li><strong>从兼容的客户端接入。</strong> Codex、Claude Code、OpenCode 等可安装所需 Skills 或配置 MCP 服务。Insight 2.0 计划在助手中复用其中一部分。</li>
+    </ul>
+    <p class="hint-sources"><a href="https://gitcode.com/Ascend/msagent/blob/master/docs/zh/user_guide/integration-guide.md" target="_blank" rel="noopener noreferrer">msAgent 接入指南 ↗</a></p>
+  </aside>
+
   <script>
     const density = Math.max(1, window.devicePixelRatio);
 
@@ -311,34 +447,38 @@
     const surface = theme.getPropertyValue('--surface-1').trim();
     const relationshipStyle = getComputedStyle(canvas);
     const relationshipScaleY = Number(relationshipStyle.getPropertyValue('--relationship-scale-y'));
+    const relationshipLineWidth = parseFloat(relationshipStyle.getPropertyValue('--relationship-line-width'));
+    const relationshipHighlightWidth = parseFloat(relationshipStyle.getPropertyValue('--relationship-highlight-width'));
     const executionShiftY = parseFloat(relationshipStyle.getPropertyValue('--execution-offset-y')) / relationshipScaleY;
+    const agentLayerSpacing = parseFloat(relationshipStyle.getPropertyValue('--agent-layer-spacing')) / relationshipScaleY;
 
-    // 上方平面的短轴占比更小，往下逐层展开。
+    // 透视规则：按椭圆中心从上到下，短轴与长轴的比例逐层增大。移动或新增层时也保持这个顺序。
     const userPlane = [523, 80, 282, 26];
-    const businessPlane = [638, 194, 117, 15];
+    const businessPlane = [638, 194, 168, 16];
     const applicationPlaneRight = 478;
     const mcpPlane = [applicationPlaneRight - 70, 320, 70, 14];
     const basicPlane = [applicationPlaneRight - 117, 436, 117, 25];
-    const agentPlane = [523, 558 + executionShiftY, 282, 64];
     const skillPlaneScale = Math.sqrt(2 / 3);
     const skillPlane = [
-      agentPlane[0], agentPlane[1] - 24 / relationshipScaleY,
-      137 * skillPlaneScale, 32 * skillPlaneScale,
+      523, 526 + executionShiftY,
+      150 * skillPlaneScale, 33 * skillPlaneScale,
     ];
-    const modelPlane = [523, 709 + executionShiftY, 282, 74];
+    const agentPlane = [523, 558 + executionShiftY + agentLayerSpacing, 282, 64];
+    const modelPlane = [523, 709 + executionShiftY + agentLayerSpacing, 282, 74];
 
-    function drawPlane([x, y, radiusX, radiusY], fillOpacity, { color = ink, outlined = false } = {}) {
+    function drawPlane([x, y, radiusX, radiusY], fillOpacity, { color = ink, strokeOpacity, strokeWidth = 1 }) {
       drawing.beginPath();
       drawing.ellipse(x, y, radiusX, radiusY, 0, 0, Math.PI * 2);
       drawing.fillStyle = color;
       drawing.globalAlpha = fillOpacity;
       drawing.fill();
-      drawing.globalAlpha = 1;
-      if (outlined) {
+      if (strokeOpacity) {
+        drawing.globalAlpha = strokeOpacity;
         drawing.strokeStyle = color;
-        drawing.lineWidth = 1.5;
+        drawing.lineWidth = strokeWidth;
         drawing.stroke();
       }
+      drawing.globalAlpha = 1;
     }
 
     function liftGradient(y, depth) {
@@ -386,14 +526,15 @@
     drawLiftGlow(mcpPlane, mcpGlowDepth);
     drawLiftGlow(skillPlane, mcpGlowDepth / 3, { followFrontEdge: true });
 
-    const greenPlaneStyle = { color: green, outlined: true };
-    drawPlane(userPlane, 0.06);
+    const greenPlaneStyle = { color: green, strokeOpacity: 1, strokeWidth: 1.5 };
+    const grayPlaneStyle = { strokeOpacity: 0.16 };
+    drawPlane(userPlane, 0.06, grayPlaneStyle);
     drawPlane(businessPlane, 0.24, greenPlaneStyle);
     drawPlane(mcpPlane, 0.24, greenPlaneStyle);
-    drawPlane(basicPlane, 0.06);
-    drawPlane(agentPlane, 0.06);
+    drawPlane(basicPlane, 0.06, grayPlaneStyle);
+    drawPlane(agentPlane, 0.06, grayPlaneStyle);
     drawPlane(skillPlane, 0.24, greenPlaneStyle);
-    drawPlane(modelPlane, 0.06);
+    drawPlane(modelPlane, 0.06, grayPlaneStyle);
 
     drawing.strokeStyle = ink;
     drawing.globalAlpha = 0.28;
@@ -441,20 +582,22 @@
       return centerY + radiusY * Math.sqrt(1 - ((x - centerX) / radiusX) ** 2);
     }
 
-    function addVerticalArrowhead(x, y, wingOffsetY) {
-      drawing.moveTo(x - 4.5, y + wingOffsetY);
-      drawing.lineTo(x, y);
-      drawing.lineTo(x + 4.5, y + wingOffsetY);
+    function addVerticalArrowhead(x, y, wingOffsetY, path = drawing) {
+      path.moveTo(x - 4.5, y + wingOffsetY);
+      path.lineTo(x, y);
+      path.lineTo(x + 4.5, y + wingOffsetY);
     }
 
     // 从上层的前缘出线，进入下一层的表面。
     const agentEntryY = agentPlane[1] - 12;
+    const leftRailX = 375;
+    const rightRailX = 655;
     drawing.globalAlpha = 0.66;
-    drawing.lineWidth = 1.15;
+    drawing.lineWidth = relationshipLineWidth;
     drawing.beginPath();
     for (const [x, intermediatePlanes] of [
-      [375, [mcpPlane, basicPlane]],
-      [655, [businessPlane]],
+      [leftRailX, [mcpPlane, basicPlane]],
+      [rightRailX, [businessPlane]],
     ]) {
       const userExitY = frontEdgeAt(userPlane, x) + 3;
       let exitY = userExitY;
@@ -476,28 +619,61 @@
     addVerticalArrowhead(modelRouteX, modelEntryY, -5);
     drawing.stroke();
 
-    const foundationEntry = document.querySelector('.foundation').offsetLeft - 1;
+    const [skillX, skillRouteY, skillRadiusX, skillRadiusY] = skillPlane;
+    const branchAngle = Math.PI / 4;
+    const branchOffsetX = skillRadiusX * Math.cos(branchAngle);
+    const skillBranchY = skillRouteY - skillRadiusY * Math.sin(branchAngle);
+    const skillRailJoinY = skillBranchY - 24;
+
+    function skillBranch(railX) {
+      const direction = Math.sign(railX - skillX);
+      const branchX = skillX + direction * branchOffsetX;
+      const cornerRadius = 10;
+      const arrowWingX = railX - direction * 5;
+      const branch = new Path2D();
+      branch.moveTo(branchX, skillBranchY);
+      branch.lineTo(branchX, skillRailJoinY + cornerRadius);
+      branch.quadraticCurveTo(branchX, skillRailJoinY, branchX + direction * cornerRadius, skillRailJoinY);
+      branch.lineTo(railX, skillRailJoinY);
+      branch.moveTo(arrowWingX, skillRailJoinY - 4);
+      branch.lineTo(railX, skillRailJoinY);
+      branch.lineTo(arrowWingX, skillRailJoinY + 4);
+      return branch;
+    }
+
+    const rightSkillBranch = skillBranch(rightRailX);
+    drawing.globalAlpha = 0.78;
+    drawing.stroke(skillBranch(leftRailX));
+    drawing.stroke(rightSkillBranch);
+    const agentSkillRoute = new Path2D(`M ${skillX} ${skillRouteY + skillRadiusY} L ${agentPlane[0]} ${agentPlane[1]}`);
+    addVerticalArrowhead(agentPlane[0], agentPlane[1], -5, agentSkillRoute);
+    drawing.stroke(agentSkillRoute);
+
+    const foundationEntry = document.querySelector('.foundation').offsetLeft;
     const routeJunction = foundationEntry - 23;
-    const mcpEntry = applicationPlaneRight + 10;
-    const mcpRoute = new Path2D(`M ${mcpEntry} 320 C 664 321 ${routeJunction - 195} 403 ${routeJunction} 403`);
-    const businessRoute = new Path2D(`M 765 194 C 850 194 ${routeJunction - 85} 403 ${routeJunction} 403`);
+    const [mcpX, mcpY, mcpRadius] = mcpPlane;
+    const mcpEntry = mcpX + mcpRadius;
+    const [businessX, businessY, businessRadius] = businessPlane;
+    const businessEntry = businessX + businessRadius;
+    const mcpRoute = new Path2D(`M ${mcpEntry} ${mcpY} C 664 ${mcpY + 1} ${routeJunction - 195} 403 ${routeJunction} 403`);
+    const businessRoute = new Path2D(`M ${businessEntry} ${businessY} C ${businessEntry + 85} ${businessY} ${routeJunction - 85} 403 ${routeJunction} 403`);
     drawing.globalAlpha = 1;
     drawing.strokeStyle = surface;
     drawing.lineWidth = 5;
     drawing.stroke(mcpRoute);
 
     drawing.strokeStyle = ink;
-    drawing.globalAlpha = 0.62;
     drawing.lineWidth = 1.35;
+    drawing.globalAlpha = 0.78;
+    drawing.stroke(businessRoute);
+    drawing.globalAlpha = 0.62;
     drawing.setLineDash([6, 5]);
     drawing.stroke(mcpRoute);
-    drawing.stroke(businessRoute);
     drawing.setLineDash([]);
-    drawing.stroke(new Path2D(`M 770 190 L 765 194 L 770 198
-      M ${mcpEntry + 5} 316 L ${mcpEntry} 320 L ${mcpEntry + 5} 324`));
+    drawing.stroke(new Path2D(`M ${businessEntry + 5} ${businessY - 4} L ${businessEntry} ${businessY} L ${businessEntry + 5} ${businessY + 4}
+      M ${mcpEntry + 5} ${mcpY - 4} L ${mcpEntry} ${mcpY} L ${mcpEntry + 5} ${mcpY + 4}`));
 
-    const skillEntry = skillPlane[0] + skillPlane[2] + 8;
-    const skillRouteY = skillPlane[1];
+    const skillEntry = skillX + skillRadiusX;
     drawing.globalAlpha = 0.78;
     drawing.stroke(new Path2D(`M ${skillEntry + 5} ${skillRouteY - 4} L ${skillEntry} ${skillRouteY} L ${skillEntry + 5} ${skillRouteY + 4}
       M ${skillEntry} ${skillRouteY} C 790 ${skillRouteY} ${routeJunction - 120} 403 ${routeJunction} 403 H ${foundationEntry}
@@ -522,6 +698,55 @@
     const viewport = document.querySelector('.viewport');
     const stage = document.querySelector('.stage');
     const diagram = document.querySelector('.diagram');
+    const relationshipSources = document.querySelectorAll('[data-relationship-target]');
+    const highlightCanvas = document.querySelector('.relationship-highlight');
+    const highlightDrawing = prepareCanvas(highlightCanvas, width, height);
+    // 先投影几何图形，再描边，避免纵向压缩改变高亮线宽。
+    const highlightProjection = new DOMMatrix(relationshipStyle.transform);
+    const relationshipPivotY = parseFloat(relationshipStyle.getPropertyValue('--relationship-pivot-y'));
+    highlightProjection.f += relationshipPivotY * (1 - relationshipScaleY);
+    const businessSkillRoute = new Path2D(`M ${rightRailX} ${frontEdgeAt(businessPlane, rightRailX)} V ${skillRailJoinY}`);
+    businessSkillRoute.addPath(rightSkillBranch);
+    const highlightRoutes = {
+      'business-skills': { path: businessSkillRoute, planes: [businessPlane, skillPlane] },
+      'agent-skills': { path: agentSkillRoute, planes: [agentPlane, skillPlane] },
+    };
+    let highlightedTarget;
+
+    function drawRelationshipHighlight({ path, planes }) {
+      highlightDrawing.clearRect(0, 0, width, height);
+      highlightDrawing.strokeStyle = blue;
+      highlightDrawing.fillStyle = blue;
+      highlightDrawing.lineWidth = relationshipHighlightWidth;
+      for (const [x, y, radiusX, radiusY] of planes) {
+        highlightDrawing.beginPath();
+        const centerY = highlightProjection.f + y * relationshipScaleY;
+        highlightDrawing.ellipse(x, centerY, radiusX, radiusY * relationshipScaleY, 0, 0, Math.PI * 2);
+        highlightDrawing.globalAlpha = 0.1;
+        highlightDrawing.fill();
+        highlightDrawing.globalAlpha = 0.9;
+        highlightDrawing.stroke();
+      }
+      highlightDrawing.globalAlpha = 1;
+      const projectedPath = new Path2D();
+      projectedPath.addPath(path, highlightProjection);
+      highlightDrawing.stroke(projectedPath);
+    }
+
+    function updateRelationshipHighlight() {
+      const marker = Array.from(relationshipSources).find(source => source.popoverTargetElement.matches(':popover-open'));
+      highlightedTarget?.classList.remove('is-related');
+      highlightCanvas.hidden = !marker;
+      if (!marker) {
+        highlightedTarget = null;
+        return;
+      }
+
+      const target = document.getElementById(marker.dataset.relationshipTarget);
+      highlightedTarget = target;
+      target.classList.add('is-related');
+      drawRelationshipHighlight(highlightRoutes[marker.dataset.relationshipRoute]);
+    }
 
     new ResizeObserver(() => {
       const scale = Math.max(0.7, Math.min(1, viewport.clientWidth / width));
@@ -529,6 +754,92 @@
       stage.style.height = height * scale + 'px';
       diagram.style.transform = 'scale(' + scale + ')';
     }).observe(viewport);
+
+    for (const marker of document.querySelectorAll('.architecture-marker')) {
+      const hint = document.getElementById(marker.getAttribute('popovertarget'));
+      const isOpen = () => hint.matches(':popover-open');
+      const relationshipTargetId = marker.dataset.relationshipTarget;
+      const relationshipTarget = relationshipTargetId && document.getElementById(relationshipTargetId);
+      let pinned = false;
+      let dismissTimer;
+
+      function positionHint() {
+        if (!isOpen()) return;
+        const bounds = marker.getBoundingClientRect();
+        const screenWidth = document.documentElement.clientWidth;
+        const screenHeight = document.documentElement.clientHeight;
+        if (bounds.bottom <= 0 || bounds.top >= screenHeight || bounds.right <= 0 || bounds.left >= screenWidth) {
+          hint.hidePopover();
+          return;
+        }
+        const edge = 12;
+        const gap = 6;
+        const above = Math.max(0, bounds.top - edge - gap);
+        const below = Math.max(0, screenHeight - bounds.bottom - edge - gap);
+        hint.style.maxHeight = '';
+        const hintHeight = hint.offsetHeight;
+        const targetAbove = relationshipTarget && relationshipTarget.getBoundingClientRect().top < bounds.top;
+        if (relationshipTarget && !targetAbove && bounds.right + gap + hint.offsetWidth <= screenWidth - edge) {
+          hint.style.left = bounds.right + gap + 'px';
+          hint.style.top = Math.max(edge, Math.min(bounds.top, screenHeight - edge - hintHeight)) + 'px';
+          return;
+        }
+        let showAbove = below < hintHeight && above > below;
+        const roomAwayFromRoute = targetAbove ? below : above;
+        const minimumRoom = targetAbove ? 96 : 176;
+        if (relationshipTarget && roomAwayFromRoute >= Math.min(minimumRoom, hintHeight)) showAbove = !targetAbove;
+        hint.style.maxHeight = (showAbove ? above : below) + 'px';
+        hint.style.top = (showAbove ? bounds.top - gap - hint.offsetHeight : bounds.bottom + gap) + 'px';
+        hint.style.left = Math.max(edge, Math.min(bounds.left, screenWidth - edge - hint.offsetWidth)) + 'px';
+      }
+
+      function openHint() {
+        clearTimeout(dismissTimer);
+        if (!isOpen()) hint.showPopover({ source: marker });
+        positionHint();
+      }
+
+      function scheduleDismissal() {
+        clearTimeout(dismissTimer);
+        dismissTimer = setTimeout(() => {
+          const focus = document.activeElement;
+          if (isOpen() && !pinned && !marker.matches(':hover') && !hint.matches(':hover')
+              && !marker.matches(':focus-visible') && !hint.contains(focus)) {
+            hint.hidePopover();
+          }
+        }, 160);
+      }
+
+      marker.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse') openHint();
+      });
+      marker.addEventListener('focus', () => {
+        if (marker.matches(':focus-visible')) openHint();
+      });
+      marker.addEventListener('click', event => {
+        event.preventDefault();
+        if (isOpen() && pinned) {
+          hint.hidePopover();
+        } else {
+          pinned = true;
+          openHint();
+        }
+      });
+      marker.addEventListener('pointerleave', scheduleDismissal);
+      marker.addEventListener('blur', scheduleDismissal);
+      hint.addEventListener('pointerenter', () => clearTimeout(dismissTimer));
+      hint.addEventListener('pointerleave', scheduleDismissal);
+      hint.addEventListener('focusout', scheduleDismissal);
+      hint.addEventListener('toggle', () => {
+        const open = isOpen();
+        marker.setAttribute('aria-expanded', String(open));
+        if (relationshipTarget) updateRelationshipHighlight();
+        if (!open) pinned = false;
+      });
+      viewport.addEventListener('scroll', positionHint, { passive: true });
+      window.addEventListener('scroll', positionHint, { passive: true });
+      window.addEventListener('resize', positionHint);
+    }
   </script>
 </body>
 </html>

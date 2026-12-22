@@ -277,7 +277,16 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .competition-regions li::marker { color: var(--accent); font: 500 .8125rem var(--font-mono); }
 .competition-regions li > a { font-size: .9375rem; font-weight: 700; overflow-wrap: anywhere; }
 .competition-regions li > p { margin-top: 4px; color: var(--muted); font-size: .8125rem; overflow-wrap: anywhere; }
+.competition-baseline { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-bottom: 16px; padding: 12px 16px; border-radius: 8px; background: var(--brand-fill); }
+.competition-baseline p { color: var(--muted); font-size: .875rem; }
+.competition-baseline strong, .competition-metric strong { color: var(--ink); }
+.competition-regions li > .competition-metric { margin-top: 8px; }
 .competition-source { margin-top: 12px; color: var(--muted); font-size: .8125rem; }
+.agent-benchmark { margin-top: 28px; }
+.agent-benchmark h3 { margin-bottom: 12px; font-size: 1.25rem; font-weight: var(--font-weight-medium); }
+.agent-benchmark .compare { min-width: 600px; }
+.agent-benchmark .compare td { width: 42%; }
+.agent-benchmark .table-wrap:focus-visible { outline-offset: 2px; }
 .footer { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding-block: 24px; font-size: .8125rem; color: var(--muted); }
 .footer a { white-space: nowrap; }
 @media (max-width: 980px) {
@@ -869,7 +878,11 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
     <div class="section-head">
       <div class="chapter-label">05 / 竞争分析</div>
       <h2 id="competition-title">竞争分析</h2>
-      <p>每个维度列出国外和国内各 3 个对标对象。开发工具按功能重合度和公开界面的参考价值排序，国外算力生态按训练、推理和集群部署的对标优先级排序。昇腾国内一列采用中国数据中心 AI 芯片出货份额。</p>
+      <p>每个维度列出国外和国内各 3 个对标对象。开发工具按功能重合度和公开界面的参考价值排序，国外算力生态按训练、推理和集群部署的对标优先级排序。昇腾国内一列采用中国数据中心 AI 芯片出货份额。人数按来源标明统计对象，工具用户、生态开发者和社区月活各自列示。</p>
+    </div>
+    <div class="competition-baseline" role="group" aria-label="昇腾开发者规模">
+      <p>昇腾认证开发者 <strong>462 万</strong>（2026 年 12 月大会沟通会）。 <a href="https://enterprise.yesky.com/41/389041.shtml" target="_blank" rel="noopener noreferrer">沟通会报道 ↗</a></p>
+      <p>CANN 社区月活 <strong>8,622 人</strong>（2026 年 11 月）。 <a href="https://www.cctime.com/html/2026-12-10/1748148.htm" target="_blank" rel="noopener noreferrer">社区统计报道 ↗</a></p>
     </div>
     <div class="competition-grid">
       <section class="msds-panel competition-group" aria-labelledby="competition-tools">
@@ -881,17 +894,17 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
           <section aria-labelledby="competition-tools-global">
             <h4 id="competition-tools-global">国外 TOP 3</h4>
             <ol>
-              <li><a href="https://developer.nvidia.com/nsight-systems" target="_blank" rel="noopener noreferrer">NVIDIA ↗</a><p>Nsight Systems / Nsight Compute，系统时间线与 CUDA 算子分析。</p></li>
-              <li><a href="https://rocm.docs.amd.com/en/latest/components/profiling-tools-overview.html" target="_blank" rel="noopener noreferrer">AMD ↗</a><p>ROCm Systems Profiler / Compute Profiler，系统追踪与 GPU 算子分析。</p></li>
-              <li><a href="https://dgpu-docs.intel.com/configuration-and-optimization/developer-tools.html" target="_blank" rel="noopener noreferrer">Intel ↗</a><p>VTune Profiler，CPU 与 GPU 协同分析及性能热点定位。</p></li>
+              <li><a href="https://developer.nvidia.com/nsight-systems" target="_blank" rel="noopener noreferrer">NVIDIA ↗</a><p>Nsight Systems / Nsight Compute，系统时间线与 CUDA 算子分析。</p><p class="competition-metric">Nsight 用户数未见公开披露。CUDA 开发者 <strong>超 1,100 万</strong>（2026 年 12 月）。 <a href="https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/" target="_blank" rel="noopener noreferrer">NVIDIA 披露 ↗</a></p></li>
+              <li><a href="https://rocm.docs.amd.com/en/latest/components/profiling-tools-overview.html" target="_blank" rel="noopener noreferrer">AMD ↗</a><p>ROCm Systems Profiler / Compute Profiler，系统追踪与 GPU 算子分析。</p><p class="competition-metric">ROCm Profilers 用户数未见公开披露。</p></li>
+              <li><a href="https://dgpu-docs.intel.com/configuration-and-optimization/developer-tools.html" target="_blank" rel="noopener noreferrer">Intel ↗</a><p>VTune Profiler，CPU 与 GPU 协同分析及性能热点定位。</p><p class="competition-metric">VTune 用户数未见公开披露。通过 Intel 工具使用 oneAPI 的开发者 <strong>680 万</strong>（2024 年 11 月）。 <a href="https://www.intel.com/content/www/us/en/developer/articles/news/oneapi-news-updates.html" target="_blank" rel="noopener noreferrer">Intel 披露 ↗</a></p></li>
             </ol>
           </section>
           <section aria-labelledby="competition-tools-china">
             <h4 id="competition-tools-china">国内 TOP 3</h4>
             <ol>
-              <li><a href="https://developer.t-head.cn/docs_center/doc_guide/index.html?chapterId=748&amp;projectId=40" target="_blank" rel="noopener noreferrer">阿里平头哥 ↗</a><p>Asight Systems / Asight Compute，系统时间线和算子性能分析。</p></li>
-              <li><a href="https://www.cambricon.com/index.php?a=lists&amp;c=index&amp;catid=71&amp;m=content" target="_blank" rel="noopener noreferrer">寒武纪 ↗</a><p>NeuWare 中的 CNPerf-GUI / CNAdvisor，多机多卡分析与专家调优建议。</p></li>
-              <li><a href="https://docs.mthreads.com/mooreperf/mooreperf-doc-online/moore_perf_system/user_guide/" target="_blank" rel="noopener noreferrer">摩尔线程 ↗</a><p>Moore Perf System / Moore Perf Compute，系统和算子级 GUI。</p></li>
+              <li><a href="https://developer.t-head.cn/docs_center/doc_guide/index.html?chapterId=748&amp;projectId=40" target="_blank" rel="noopener noreferrer">阿里平头哥 ↗</a><p>Asight Systems / Asight Compute，系统时间线和算子性能分析。</p><p class="competition-metric">Asight 用户数未见公开披露。</p></li>
+              <li><a href="https://www.cambricon.com/index.php?a=lists&amp;c=index&amp;catid=71&amp;m=content" target="_blank" rel="noopener noreferrer">寒武纪 ↗</a><p>NeuWare 中的 CNPerf-GUI / CNAdvisor，多机多卡分析与专家调优建议。</p><p class="competition-metric">CNPerf-GUI / CNAdvisor 用户数未见公开披露。</p></li>
+              <li><a href="https://docs.mthreads.com/mooreperf/mooreperf-doc-online/moore_perf_system/user_guide/" target="_blank" rel="noopener noreferrer">摩尔线程 ↗</a><p>Moore Perf System / Moore Perf Compute，系统和算子级 GUI。</p><p class="competition-metric">Moore Perf 用户数未见公开披露。公司各类开发者 <strong>超 80 万</strong>（2026 年半年报）。 <a href="https://static.cninfo.com.cn/finalpage/2026-08-10/1225465335.PDF#page=18" target="_blank" rel="noopener noreferrer">摩尔线程半年报 ↗</a></p></li>
             </ol>
           </section>
         </div>
@@ -906,17 +919,17 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
             <section aria-labelledby="competition-ecosystems-global">
               <h4 id="competition-ecosystems-global">国外 TOP 3</h4>
               <ol>
-                <li><a href="https://www.nvidia.com/en-us/data-center/products/" target="_blank" rel="noopener noreferrer">NVIDIA ↗</a><p>数据中心 GPU、CUDA 和 HGX / DGX 集群平台。</p></li>
-                <li><a href="https://www.amd.com/en/products/accelerators/instinct.html" target="_blank" rel="noopener noreferrer">AMD ↗</a><p>Instinct 加速器、ROCm 软件栈和机架级 AI 基础设施。</p></li>
-                <li><a href="https://github.com/GoogleCloudPlatform/cluster-toolkit" target="_blank" rel="noopener noreferrer">Google Cloud ↗</a><p>Cloud TPU 和 Cluster Toolkit，支持大规模云端训练与推理。</p></li>
+                <li><a href="https://www.nvidia.com/en-us/data-center/products/" target="_blank" rel="noopener noreferrer">NVIDIA ↗</a><p>数据中心 GPU、CUDA 和 HGX / DGX 集群平台。</p><p class="competition-metric">CUDA 开发者 <strong>超 1,100 万</strong>（2026 年 12 月）。 <a href="https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/" target="_blank" rel="noopener noreferrer">NVIDIA 披露 ↗</a></p></li>
+                <li><a href="https://www.amd.com/en/products/accelerators/instinct.html" target="_blank" rel="noopener noreferrer">AMD ↗</a><p>Instinct 加速器、ROCm 软件栈和机架级 AI 基础设施。</p><p class="competition-metric">ROCm 生态开发者数未见公开披露。</p></li>
+                <li><a href="https://github.com/GoogleCloudPlatform/cluster-toolkit" target="_blank" rel="noopener noreferrer">Google Cloud ↗</a><p>Cloud TPU 和 Cluster Toolkit，支持大规模云端训练与推理。</p><p class="competition-metric">Cloud TPU 开发者数未见公开披露。</p></li>
               </ol>
             </section>
             <section aria-labelledby="competition-ecosystems-china">
               <h4 id="competition-ecosystems-china">国内 TOP 3</h4>
               <ol>
-                <li><a href="https://www.alibabacloud.com/zh/press-room/alibaba-announces-comprehensive-full-stack-ai" target="_blank" rel="noopener noreferrer">阿里平头哥 ↗</a><p>真武 PPU，出货份额约 7%。</p></li>
-                <li><a href="https://www.cambricon.com/" target="_blank" rel="noopener noreferrer">寒武纪 ↗</a><p>思元系列和 NeuWare，出货份额约 5%。</p></li>
-                <li><a href="https://cloud.baidu.com/product/aihc-private.html" target="_blank" rel="noopener noreferrer">百度昆仑芯 ↗</a><p>昆仑芯 P800 和百舸训推平台，出货份额约 4%。</p></li>
+                <li><a href="https://www.alibabacloud.com/zh/press-room/alibaba-announces-comprehensive-full-stack-ai" target="_blank" rel="noopener noreferrer">阿里平头哥 ↗</a><p>真武 PPU，出货份额约 7%。</p><p class="competition-metric">真武 PPU 生态开发者数未见公开披露。</p></li>
+                <li><a href="https://www.cambricon.com/" target="_blank" rel="noopener noreferrer">寒武纪 ↗</a><p>思元系列和 NeuWare，出货份额约 5%。</p><p class="competition-metric">NeuWare 开发者规模未见可核验的官方人数。</p></li>
+                <li><a href="https://cloud.baidu.com/product/aihc-private.html" target="_blank" rel="noopener noreferrer">百度昆仑芯 ↗</a><p>昆仑芯 P800 和百舸训推平台，出货份额约 4%。</p><p class="competition-metric">昆仑芯生态开发者数未见公开披露。</p></li>
               </ol>
             </section>
           </div>
@@ -924,6 +937,50 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
         </div>
       </section>
     </div>
+    <section class="agent-benchmark" aria-labelledby="agent-benchmark">
+      <h3 id="agent-benchmark">Nsight AI 与 msAgent 对标</h3>
+      <div class="table-wrap msds-panel" tabindex="0" role="region" aria-labelledby="agent-benchmark">
+        <table class="compare" aria-labelledby="agent-benchmark">
+          <thead>
+            <tr><th scope="col">对标维度</th><th scope="col">NVIDIA Nsight AI</th><th scope="col">昇腾 msAgent</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">怎么用</th>
+              <td>在 Nsight Compute 的 Copilot 对话框里问当前报告，也可在 Codex、Claude Code 等客户端中使用 Nsight Skills 和 CUDA MCP。</td>
+              <td>在终端用 <code>msagent</code> 启动独立会话，选择 Profiler、Operator 等领域 Agent。也可在 Codex、Claude Code、OpenCode 等客户端中复用其 Skills 和 MCP。</td>
+            </tr>
+            <tr>
+              <th scope="row">性能调优</th>
+              <td>用 Nsight Systems 的 Profiling 数据指导 CPU 代码迁移到 GPU，并对照原实现验证结果。在 Nsight Compute 中解释 CUDA Kernel 的访存与性能瓶颈。</td>
+              <td>Profiler 覆盖昇腾单卡、多卡与集群，定位快慢卡、通信瓶颈和算子热点。Operator 结合 <code>msprof op</code> 的实测与仿真数据分析算子。</td>
+            </tr>
+            <tr>
+              <th scope="row">图表上下文</th>
+              <td>当前报告可附加到对话。报告的指标区块、规则和源码标记可直接发起带上下文的提问。</td>
+              <td>终端中可指定采集目录、Profiling 数据库或 Trace 文件，让 Agent 围绕这些数据诊断并输出结论。</td>
+            </tr>
+            <tr>
+              <th scope="row">Skills</th>
+              <td>公开 Skills 包括 CPU 到 GPU 迁移，以及用 Compute Sanitizer 诊断 CUDA 内存访问和同步问题。</td>
+              <td>性能 Skills 覆盖快慢卡、通信、计算与调度。技能库还提供精度分析和模型量化等专项流程。</td>
+            </tr>
+            <tr>
+              <th scope="row">MCP 与知识</th>
+              <td>CUDA MCP Server 检索 NVIDIA 的 CUDA 文档和代码示例。Nsight Copilot Blueprint 提供可自托管的 AI 后端。</td>
+              <td><code>msprof-mcp</code> 查询和分析用户的 Timeline、通信、算子及 Profiling 数据库。Profiler 也可通过 <code>ascend-doc-mcp</code> 查证昇腾官方文档。</td>
+            </tr>
+            <tr>
+              <th scope="row">谁执行</th>
+              <td>装入 Skills 后，由所选 Agent 客户端运行 Nsight 工具。报告解读可在 Nsight Compute 内置 Copilot 中进行。</td>
+              <td>直接启动时，由 msAgent 自带的运行时调用模型与工具。复用 Skills 和 MCP 时，由接入这些资产的 Agent 执行。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="competition-source">msAgent 能力按本地上游仓库核对。 <a href="https://developer.nvidia.com/nsight-ai" target="_blank" rel="noopener noreferrer">Nsight AI 官方介绍 ↗</a> · <a href="https://docs.nvidia.com/nsight-compute/NsightCompute/#nsight-copilot" target="_blank" rel="noopener noreferrer">Nsight Copilot 手册 ↗</a> · <a href="https://pypi.org/project/mindstudio-agent/" target="_blank" rel="noopener noreferrer">msAgent 项目说明 ↗</a> · <a href="https://gitcode.com/Ascend/msagent/blob/master/docs/zh/user_guide/integration-guide.md" target="_blank" rel="noopener noreferrer">msAgent 接入指南 ↗</a></p>
+      <aside class="insight"><strong>图表内的助手入口</strong><p>Nsight Compute 已支持从报告指标直接提问。规划中的 Insight 2.0 在现有性能图表旁提供右侧对话，经 ACP 委派给本机 Agent，并把诊断证据定位回图表。 <a href="用户与模型应用架构.html#insight-2">查看两者在架构图中的位置 ↗</a></p></aside>
+    </section>
   </section>
 </main>
 <footer class="frame footer"><p>时间线与调研资料截至 2026 年 12 月 14 日。RSI 章节补录 12 月 15 日访谈。</p><a href="#top">回到顶部 ↑</a></footer>
