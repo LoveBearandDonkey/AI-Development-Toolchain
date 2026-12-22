@@ -78,7 +78,7 @@
     .user { --label-y: 44px; left: 44px; }
     .workspace { --label-y: 297px; left: 44px; }
     .business { --label-y: 210px; left: 398px; }
-    .mcp-app { --label-y: 354px; left: 430px; }
+    .mcp-app { --label-y: 354px; left: 490px; }
     .basic-app { --label-y: 452px; left: 44px; }
     .plane-icons {
       --icon-gap: 20px;
@@ -93,15 +93,15 @@
 
     .business-icons { --label-y: 197px; --icon-gap: 8px; left: 638px; align-items: center; }
     .business-icons > .architecture-marker:last-child { transform: none; }
-    .basic-app-icons { --label-y: 444px; left: 361px; }
+    .basic-app-icons { --label-y: 444px; --icon-gap: 9px; left: 361px; align-items: center; }
     .mcp-app-icons { --label-y: 323px; --icon-gap: 14px; left: 417px; }
     .figma-icon { overflow: hidden; }
     .figma-icon img { scale: 1.4; }
 
     .agent { --label-y: 574px; left: 44px; }
     .model { --label-y: 725px; left: 44px; }
-    .skill { --label-y: 548px; left: 815px; }
-    .agent-icon { --label-y: 560px; left: 315px; }
+    .skill { --label-y: 548px; left: 690px; }
+    .agent-icon { --label-y: 604px; --icon-gap: 8px; left: 523px; align-items: center; }
     .skill-icon { --label-y: 528px; --icon-gap: 8px; left: 523px; align-items: center; }
     .skill, .skill-icon, .skill-route-label { --label-offset-y: var(--execution-offset-y); }
     .agent, .model, .agent-icon { --label-offset-y: calc(var(--execution-offset-y) + var(--agent-layer-spacing)); }
@@ -153,15 +153,18 @@
     .architecture-hint .hint-location, .architecture-hint .hint-sources { color: var(--foreground-secondary); font-size: 12px; }
     .architecture-hint a { color: var(--brand-blue-hover); text-underline-offset: 3px; }
 
-    .protocol {
-      --label-y: 482px;
-      --label-offset-y: calc(var(--execution-offset-y) / 2);
-      left: 375px;
-      transform: translateX(-50%);
-      margin-top: -11px;
-      padding-inline: 7px;
+    .protocol, .skill-route-label {
+      transform: translate(-50%, -50%);
       background: var(--surface-1);
       color: var(--foreground-secondary);
+      white-space: nowrap;
+    }
+
+    .protocol {
+      --label-y: 622px;
+      --label-offset-y: calc(var(--execution-offset-y) / 2);
+      left: 375px;
+      padding-inline: 7px;
       font-size: 14px;
       line-height: 22px;
     }
@@ -169,10 +172,8 @@
     .protocol-right { left: 655px; }
 
     .skill-route-label {
-      --label-y: 587px;
-      left: 510px;
-      transform: translate(-100%, -50%);
-      color: var(--foreground-secondary);
+      --label-y: 572px;
+      padding-inline: 5px;
       font-size: 12px;
       line-height: 16px;
     }
@@ -229,6 +230,9 @@
 
     .components {
       background: color-mix(in srgb, var(--brand-blue) 4%, var(--surface-1));
+    }
+
+    .components, .capability .pattern-tile {
       outline: 1px dashed var(--brand-blue);
       outline-offset: -1px;
     }
@@ -237,6 +241,9 @@
       min-height: 50px;
       flex-direction: column;
       gap: 3px;
+    }
+
+    .components li, .capability .pattern-tile {
       background: color-mix(in srgb, var(--brand-blue) var(--brand-tint), var(--surface-1));
     }
 
@@ -273,7 +280,7 @@
         <canvas class="relationship-highlight" width="1680" height="1080" aria-hidden="true" hidden></canvas>
 
         <section aria-label="用户与模型之间的应用关系" aria-describedby="relationship-summary">
-          <p class="visually-hidden" id="relationship-summary">用户通过基础 AI 应用及其 MCP App，或通过业务应用，委派任务给 Agent。共享能力独立于执行层。基础 AI 应用可按客户端支持接入 Skills 和 MCP Server，Agent 执行任务时可加载 Skill、调用 MCP Server、检索知识库。业务应用复用底座的专业图表与分析工具，MCP App 通过宿主支持的扩展机制接入底座。Insight 2.0 复用 msAgent 的部分 Skills 和 MCP 工具，任务由通过 ACP 连接的本地 Agent 执行。Nsight Compute 内嵌 Copilot 是 Nsight AI 的应用内入口。</p>
+          <p class="visually-hidden" id="relationship-summary">用户通过基础 AI 应用及其 MCP App，或通过业务应用，委派任务给 Agent。共享能力独立于执行层。基础 AI 应用可按客户端支持接入 Skills 和 MCP Server，Agent 执行任务时可加载 Skill、调用 MCP Server、检索知识库。DeepSeek Harness 提供桌面应用和本地 Web 界面，也可作为开源 Agent 运行时使用。业务应用复用底座的专业图表与分析工具，MCP App 通过宿主支持的扩展机制接入底座。Insight 2.0 复用 msAgent 的部分 Skills 和 MCP 工具，任务由通过 ACP 连接的本地 Agent 执行。Nsight Compute 内嵌 Copilot 是 Nsight AI 的应用内入口。</p>
           <div class="caption user">
             <h2 id="user">用户、会用电脑的 AgentClient</h2>
             <p>提出目标、判断、决策、验收</p>
@@ -299,7 +306,7 @@
           </div>
           <div class="caption mcp-app">
             <h2 id="mcp-app">MCP App</h2>
-            <p>附属在 ChatGPT、Claude 客户端<br>的扩展应用，全屏或侧面板打开</p>
+            <p>嵌入 ChatGPT、Claude<br>可全屏或在侧面板打开</p>
           </div>
           <div class="plane-icons mcp-app-icons">
             <img src="../pic/chatgpt-plugin-canva.svg" alt="Canva">
@@ -314,9 +321,13 @@
             <img src="../pic/claude%20app.png" alt="Claude">
             <img src="../pic/google-gemini.svg" alt="Google Gemini">
             <img src="../pic/codex.svg" alt="Codex">
+            <button type="button" class="architecture-marker" id="dsh-client" data-relationship-target="dsh-runtime" data-relationship-route="dsh-client-runtime" popovertarget="dsh-client-hint" aria-label="DeepSeek Harness · 独立桌面客户端" aria-controls="dsh-client-hint" aria-expanded="false">
+              <img src="../pic/deepseek-32.svg" alt="">DSH 桌面端
+            </button>
           </div>
           <p class="protocol">ACP 等协议引用</p>
           <p class="protocol protocol-right">ACP 等协议引用</p>
+          <p class="skill-route-label" aria-hidden="true">调用</p>
           <p class="skill-route-label" aria-hidden="true">调用</p>
           <div class="caption agent">
             <h2 id="agent">Agent 智能执行层</h2>
@@ -325,6 +336,9 @@
           <div class="plane-icons agent-icon">
             <button type="button" class="architecture-marker" id="msagent-runtime" data-relationship-target="msagent-assets" data-relationship-route="agent-skills" popovertarget="msagent-runtime-hint" aria-label="msAgent · 独立运行" aria-controls="msagent-runtime-hint" aria-expanded="false">
               <img src="../pic/MindStudio.svg" alt="">msAgent
+            </button>
+            <button type="button" class="architecture-marker" id="dsh-runtime" popovertarget="dsh-runtime-hint" aria-label="DeepSeek Harness · 运行时" aria-controls="dsh-runtime-hint" aria-expanded="false">
+              <img src="../pic/deepseek-32.svg" alt="">DeepSeek Harness
             </button>
           </div>
           <div class="caption skill"><h2 id="skill">Skill、MCP Server 和知识库</h2></div>
@@ -367,7 +381,7 @@
               <h3 id="skills-title">领域知识与作业流程 · Skills</h3>
               <ul>
                 <li>训练调优 SOP</li><li>通信瓶颈诊断</li><li>并行策略规范</li>
-                <li>低精度训练</li><li>MoE 负载均衡</li><li>实验验证规则</li>
+                <li>低精度训练</li><li>MoE 负载均衡</li><li class="pattern-tile">MS 工具设计系统</li>
               </ul>
             </section>
             <p class="governance">统一业务数据、任务状态、权限、审批、审计与安全控制</p>
@@ -421,6 +435,18 @@
       <li><strong>从兼容的客户端接入。</strong> Codex、Claude Code、OpenCode 等可安装所需 Skills 或配置 MCP 服务。Insight 2.0 计划在助手中复用其中一部分。</li>
     </ul>
     <p class="hint-sources"><a href="https://gitcode.com/Ascend/msagent/blob/master/docs/zh/user_guide/integration-guide.md" target="_blank" rel="noopener noreferrer">msAgent 接入指南 ↗</a></p>
+  </aside>
+  <aside class="architecture-hint" id="dsh-client-hint" popover aria-labelledby="dsh-client-hint-title">
+    <h3 id="dsh-client-hint-title">DeepSeek Harness 独立桌面客户端</h3>
+    <p class="hint-location">基础 AI 应用 · 桌面 GUI 预览版</p>
+    <p>官方提供 Windows（64 位）和 macOS（Apple 芯片）的桌面安装包。桌面端启动随安装包提供的本地运行时，可在工作区委派任务、管理插件并查看执行进度。也可在本地浏览器打开 Web 界面。</p>
+    <p class="hint-sources"><a href="agent-client-evolution.html#evolution">产品线时间线 ↗</a> · <a href="https://www.deepseek.com/harness/" target="_blank" rel="noopener noreferrer">DeepSeek Harness 官方产品页 ↗</a></p>
+  </aside>
+  <aside class="architecture-hint" id="dsh-runtime-hint" popover aria-labelledby="dsh-runtime-hint-title">
+    <h3 id="dsh-runtime-hint-title">DeepSeek Harness 运行时</h3>
+    <p class="hint-location">Agent 智能执行层 · 开源 Harness</p>
+    <p>通过 <code>dsh</code> 独立运行 Agent，也可通过 SDK 嵌入自定义应用。运行时基于 Cordis 组装模型适配器和工具，管理会话、沙箱和审批策略。</p>
+    <p class="hint-sources"><a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md" target="_blank" rel="noopener noreferrer">官方架构文档 ↗</a></p>
   </aside>
 
   <script>
@@ -620,18 +646,18 @@
     drawing.stroke();
 
     const [skillX, skillRouteY, skillRadiusX, skillRadiusY] = skillPlane;
-    const branchAngle = Math.PI / 4;
+    const branchAngle = Math.PI * 0.31;
     const branchOffsetX = skillRadiusX * Math.cos(branchAngle);
-    const skillBranchY = skillRouteY - skillRadiusY * Math.sin(branchAngle);
-    const skillRailJoinY = skillBranchY - 24;
+    const leftBranchX = skillX - branchOffsetX;
+    const rightBranchX = skillX + branchOffsetX;
+    const skillRailJoinY = skillRouteY - skillRadiusY * Math.sin(branchAngle) - 24;
 
-    function skillBranch(railX) {
+    function skillBranch(railX, branchX) {
       const direction = Math.sign(railX - skillX);
-      const branchX = skillX + direction * branchOffsetX;
       const cornerRadius = 10;
       const arrowWingX = railX - direction * 5;
       const branch = new Path2D();
-      branch.moveTo(branchX, skillBranchY);
+      branch.moveTo(branchX, skillRouteY);
       branch.lineTo(branchX, skillRailJoinY + cornerRadius);
       branch.quadraticCurveTo(branchX, skillRailJoinY, branchX + direction * cornerRadius, skillRailJoinY);
       branch.lineTo(railX, skillRailJoinY);
@@ -641,12 +667,18 @@
       return branch;
     }
 
-    const rightSkillBranch = skillBranch(rightRailX);
+    const rightSkillBranch = skillBranch(rightRailX, rightBranchX);
     drawing.globalAlpha = 0.78;
-    drawing.stroke(skillBranch(leftRailX));
+    drawing.stroke(skillBranch(leftRailX, leftBranchX));
     drawing.stroke(rightSkillBranch);
-    const agentSkillRoute = new Path2D(`M ${skillX} ${skillRouteY + skillRadiusY} L ${agentPlane[0]} ${agentPlane[1]}`);
-    addVerticalArrowhead(agentPlane[0], agentPlane[1], -5, agentSkillRoute);
+    const agentSkillRoute = new Path2D();
+    const skillCallLabels = document.querySelectorAll('.skill-route-label');
+    for (const [index, x] of [leftBranchX, rightBranchX].entries()) {
+      agentSkillRoute.moveTo(x, frontEdgeAt(skillPlane, x));
+      agentSkillRoute.lineTo(x, agentPlane[1]);
+      addVerticalArrowhead(x, agentPlane[1], -5, agentSkillRoute);
+      skillCallLabels[index].style.left = x + 'px';
+    }
     drawing.stroke(agentSkillRoute);
 
     const foundationEntry = document.querySelector('.foundation').offsetLeft;
@@ -710,6 +742,7 @@
     const highlightRoutes = {
       'business-skills': { path: businessSkillRoute, planes: [businessPlane, skillPlane] },
       'agent-skills': { path: agentSkillRoute, planes: [agentPlane, skillPlane] },
+      'dsh-client-runtime': { planes: [basicPlane, agentPlane] },
     };
     let highlightedTarget;
 
@@ -728,9 +761,11 @@
         highlightDrawing.stroke();
       }
       highlightDrawing.globalAlpha = 1;
-      const projectedPath = new Path2D();
-      projectedPath.addPath(path, highlightProjection);
-      highlightDrawing.stroke(projectedPath);
+      if (path) {
+        const projectedPath = new Path2D();
+        projectedPath.addPath(path, highlightProjection);
+        highlightDrawing.stroke(projectedPath);
+      }
     }
 
     function updateRelationshipHighlight() {
