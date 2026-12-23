@@ -4,36 +4,21 @@ window.CaptureScenario = (() => {
   const dpGroups = Array.from({length:stride}, (_,group_id)=>({
     group_id, ranks:Array.from({length:nodes*cards/stride}, (_,i)=>i*stride+group_id)
   }));
-  const runs = [
-    {day:14, step:198, rank:219, start:83, baseline:1792, elapsed:4132, collective:2641, wait:2398},
-    {day:15, step:200, rank:3355, start:87, baseline:1820, elapsed:4260, collective:2780, wait:2507},
-    {day:16, step:202, rank:8603, start:91, baseline:1800, elapsed:4180, collective:2690, wait:2431}
-  ];
-  const common = dpGroups.find(g=>runs.every(r=>g.ranks.includes(r.rank)));
-  if(!common) throw Error('未找到共同通信组，请复核拓扑');
-  const group = common.group_id;
-  const focus = new Set(common.ranks.map(rank=>Math.floor(rank/cards)));
-  function log({day,step,rank,start,baseline,elapsed,collective,wait}) {
-    // 毫秒累加，恢复时间由该次慢步起点和前序正常步反推。
-    const normal = n=>baseline+[0,23,-35,14,-2][(n+day)%5];
-    let ready = start*1000;
-    for(let n=181;n<step;n++)ready-=normal(n);
-    const line = (ms,msg)=>'2026-12-'+day+'T'+new Date(ms).toISOString().slice(11)+' +'+(ms/1000).toFixed(3)+'s '+msg;
-    const rows = [line(0,'launch run_pretrain.sh WORLD_SIZE=10240'),
-      line(40000,'HCCL init + model build complete, restoring /ckpt/70b/step_180'),
-      line(ready,'checkpoint restored global_step=180')];
-    for(let n=181,t=ready;n<=205;n++){
-      const slow=n===step, dt=slow?elapsed:normal(n);
-      const id='rank='+rank+' step='+n;
-      rows.push(line(t,id+' begin'));
-      t+=dt;
-      const comm=slow?collective:300+(n*17)%29;
-      rows.push(line(t,id+' elapsed_ms='+dt+' grad.AllReduce_ms='+comm+' wait_ms='+(slow?wait:55+n%13)));
-      if(slow){
-        rows.push(line(t,'[平台告警] step='+n+' step_ms='+dt+' baseline_p50_ms='+baseline+
-          ' collective=AllReduce bucket=12 reporting_rank='+rank+' collective_ms='+comm));
-        rows.push(line(t,'[引擎摘要] bucket=12 其他进程耗时抽样(ms) rank_'+(rank-64)+'='+(comm-178)+' rank_'+(rank+64)+'='+(comm-1103)));
-      }
+  // 每个 DP 副本由 8 个流水线阶段组成，每个阶段正好占一台 8 卡机器。
+  const stage=3, stages=stride/cards;
+  const groups=dpGroups.filter(g=>Math.floor(g.group_id/cards)===stage);
+  const focus=new Set(groups.flatMap(g=>g.ranks.map(rank=>Math.floor(rank/cards))));
+  const warmup=[3100,2600,2300,2100,1900],stepSeconds=1.8;
+  const stableAt=48+warmup.reduce((sum,t)=>sum+t,0)/1000;
+  function log(){
+    const rows=['+0.000s launch run_pretrain.sh WORLD_SIZE=10240',
+      '+40.000s HCCL init complete', '+48.000s model ready, warmup begins'];
+    let ms=48000;
+    for(let n=1;n<=30;n++){
+      if(n===6)rows.push('+'+(ms/1000).toFixed(3)+'s warmup complete');
+      const dt=n<=5?warmup[n-1]:stepSeconds*1000+[0,23,-35,14,-2][n%5];
+      ms+=dt;
+      rows.push('+'+(ms/1000).toFixed(3)+'s step='+n+' phase='+(n<=5?'warmup':'train')+' elapsed_ms='+dt);
     }
     return rows.join('\n');
   }
@@ -44,17 +29,18 @@ window.CaptureScenario = (() => {
 平台每节点从项目根目录启动 bash scripts/run_pretrain.sh，注入
 NODE_RANK (0–1279)、MASTER_ADDR、MASTER_PORT、RUN_ID（唯一作业号）。
 固定节点顺序，不弹性重排。节点本地 /local/prof 可写，平台提供时钟同步与文件回收。
-上线前进行三次万卡稳定性验证，下一轮从同一快照进入正式长训。
-日志为平台归并的告警进程片段和通信摘要。UTC 时间与应用启动偏移并列。
-耗时为引擎统计，等待为估计值，可能与计算重叠。
-每次实验均恢复同一份 Step 180 快照，日志由训练引擎输出。`,
+目标为分析稳定训练阶段的计算与集合通信重叠。最近一次同配置试跑的
+logs/run_1214.log 记录了相对应用启动时间和每步耗时，前五步用于预热。
+每个 DP 副本按流水线顺序占 8 台机器，PP 阶段编号从 0 开始。
+中间阶段为相同结构的 Transformer 层，首尾另有嵌入或输出层。
+训练数据、节点和性能开销均为演示数据。`,
     'configs/model_config.yaml':`name: GPT-70B
 layers: 80
 hidden_size: 8192
 ffn_hidden_size: 28672
 attention_heads: 64
 kv_heads: 8
-seq_length: 4096
+seq_length: 2048
 vocab_size: 32000
 activation: swiglu`,
     'configs/parallel_config.yaml':`backend: hccl
@@ -69,7 +55,7 @@ gradient_accumulation_steps: 16
 global_batch_size: 2560
 train_steps: 100000
 log_interval: 1
-log_collective_wait: true
+warmup_steps: 5
 activation_recompute: full
 distributed_optimizer: false`,
     'scripts/run_pretrain.sh':`#!/usr/bin/env bash
@@ -82,8 +68,7 @@ torchrun --nnodes="$NNODES" --nproc-per-node="$NPROC_PER_NODE" \\
   --node-rank="\${NODE_RANK:?}" --master-addr="\${MASTER_ADDR:?}" \\
   --master-port="\${MASTER_PORT:?}" src/pretrain_gpt.py \\
   --model configs/model_config.yaml --parallel configs/parallel_config.yaml \\
-  --runtime configs/runtime_config.yaml --data /datasets/pretrain \\
-  --resume /ckpt/70b/step_180 2>&1 | tee "logs/\${RUN_ID:?}_node_$NODE_RANK.log"
+  --runtime configs/runtime_config.yaml --data /datasets/pretrain 2>&1 | tee "logs/\${RUN_ID:?}_node_$NODE_RANK.log"
 `,
     'src/pretrain_gpt.py':`import argparse
 import os
@@ -93,7 +78,7 @@ import yaml
 from llm_engine import pretrain
 
 parser = argparse.ArgumentParser()
-for key in ("model", "parallel", "runtime", "data", "resume"):
+for key in ("model", "parallel", "runtime", "data"):
     parser.add_argument("--" + key, required=True)
 args = parser.parse_args()
 
@@ -107,8 +92,8 @@ assert int(os.environ["WORLD_SIZE"]) == (
     parallel["tensor_parallel"] * parallel["pipeline_parallel"] * parallel["data_parallel"]
 )
 pretrain(model=load(args.model), parallel=parallel, runtime=load(args.runtime),
-         dataset=args.data, checkpoint=args.resume)`,
-    ...Object.fromEntries(runs.map(r=>['logs/run_12'+r.day+'.log', log(r)])),
+         dataset=args.data)`,
+    'logs/run_1214.log':log(),
     'cluster/environment.json':JSON.stringify({
       source:'平台预检与历史兼容记录（演示）', os:'Linux', npu:'Atlas A2', devices:8,
       cann:'9.1', env_script:'/usr/local/Ascend/ascend-toolkit/set_env.sh',
@@ -123,51 +108,62 @@ pretrain(model=load(args.model), parallel=parallel, runtime=load(args.runtime),
   const {model,rates,collectionWindow}=window.CaptureVolume;
   const tib=mb=>(mb*1e6/2**40).toFixed(2)+' TiB';
   const budget=2.5*2**40/1e6;
-  // 对齐性能采集实验台 estimateWeights（百分点），深度方案使用 PipeUtilization。
-  function tier(count,level,delay,duration,trace=false){
-    const state={task:true,level,runtime:trace,ascendcl:trace,host:trace,hostFreq:10,
-      memory:false,core:false,extra:{'ge-api':'off','host-sys-usage':'cpu,mem','aic-mode':'task-based'}};
-    const ctx=collectionWindow({method:'cli',windowSeconds:duration,ranks:count*cards});
+  const reserve=.25*2**40/1e6;
+  const duration=Math.round(10*stepSeconds),delay=stableAt+10;
+  // 与实验台共用容量模型，窗口内增时采用 estimateWeights 的百分点。
+  function tier(count,level,start,seconds,trace=false,ascendcl=false){
+    const state={task:true,level,runtime:trace,ascendcl,extra:{'ge-api':'off'}};
+    const ctx=collectionWindow({method:'cli',windowSeconds:seconds,ranks:count*cards});
     if(!ctx.valid) throw new Error(ctx.reason);
     const parts=[{name:'采集基础',mb:model.baseMB},...rates(state,ctx).map(x=>({name:x.name,mb:x.rate*ctx.duration}))];
     const mb=parts.reduce((a,b)=>a+b.mb,0);
-    const impact=.2+(level==='l1'?1.8:.2)+(trace ? .1+1.1+.8+.03*state.hostFreq : 0);
-    return {count,level,delay,duration,end:delay+duration,parts,mb,raw:mb*ctx.ranks,impact:impact.toFixed(1)+'%'};
+    const impact=.2+(level==='l1'?1.8:.2)+(trace?1.1:0)+(ascendcl ? 0.1:0);
+    return {count,level,trace,ascendcl,delay:start,duration:seconds,end:start+seconds,parts,mb,raw:mb*ctx.ranks,impact:impact.toFixed(1)+'%',extraMs:Math.round(stepSeconds*1000*impact/100)};
   }
-  function plan(name,delay,duration,mode){
-    const split=mode==='split', trace=mode==='trace';
-    const tiers=split ? [
-      tier(focus.size,'l1',delay,duration),
-      tier(nodes-focus.size,'l0',delay+1,duration-2)
-    ] : [tier(mode==='focus'?focus.size:nodes,mode==='light'?'l0':'l1',delay,duration,trace)];
+  function plan(name,tiers){
     const raw=tiers.reduce((a,t)=>a+t.raw,0),db=raw*model.dbExpansion;
-    return {name,delay,duration,end:delay+duration,tiers,raw,db,total:raw+db,split,trace,
-      impact:tiers.map(t=>t.impact).join(' / '),scope:tiers.map(t=>t.count+' 节点 '+t.level.toUpperCase()).join(' + ')};
+    return {name,tiers,raw,db,total:raw+db,split:tiers.length>1,trace:tiers[0].trace,ascendcl:tiers[0].ascendcl,
+      impact:tiers.map(t=>t.impact).join(' / '),steps:Math.round(tiers[0].duration/stepSeconds)};
   }
-  const plans=[plan('下发与通信',76,26,'trace'),plan('全域通信',80,18,'comm'),plan('DP 27 所在节点优先',80,18,'split')];
-  const candidates=[plans[1],plan('全域轻量',80,18,'light'),plans[2],plan('仅重点节点',80,18,'focus')];
+  // v1 固定范围与时段，只改变主机侧记录。v2 的 A 复用 v1 的设备侧配置。
+  const full=plan('全部节点',[tier(nodes,'l1',delay,duration)]);
+  const initial=plan('任务下发跟踪',[tier(nodes,'l1',delay,duration,true)]);
+  const profiles=[plan('设备时间线',full.tiers),initial,
+    plan('双层接口跟踪',[tier(nodes,'l1',delay,duration,true,true)])];
+  const detailed=tier(focus.size,'l1',delay,duration);
+  // 按原始数据额度反推整秒窗口，给解析结果和用户要求的余量留足空间。
+  const rawLimit=(budget-reserve)/(1+model.dbExpansion);
+  function fit(count,rate,available){
+    return Math.min(duration,Math.floor((available/(count*cards)-model.baseMB)/rate));
+  }
+  const short=fit(nodes,model.l1MBps,rawLimit);
+  const ordinary=nodes-focus.size;
+  const seconds=fit(ordinary,model.l0MBps,rawLimit-detailed.raw);
+  const split=plan('分层采集',[detailed,tier(ordinary,'l0',delay+Math.floor((duration-seconds)/2),seconds)]);
+  const equalDuration=plan('分层同窗',[detailed,tier(ordinary,'l0',delay,duration)]);
+  const plans=[initial,split];
+  const candidates=[full,plan('缩短时长',[tier(nodes,'l1',delay,short)]),split,plan('仅样本节点',[detailed])];
   const yn=b=>b?'on':'off';
   function options(p){
     return [
       ['输出目录','output','"$out"','每作业、每节点隔离','本地盘'],
       ['原入口','application','"bash scripts/run_pretrain.sh"','保留静态 torchrun','无代码插桩'],
-      ['延迟','delay',p.split?'"$delay"':p.delay,'跳过恢复阶段','影响覆盖'],
-      ['时长','duration',p.split?'"$duration"':p.duration,'覆盖历史慢步前后','线性增长'],
+      ['延迟','delay',p.split?'"$delay"':p.tiers[0].delay,'跳过初始化和预热','影响覆盖'],
+      ['时长','duration',p.split?'"$duration"':p.tiers[0].duration,'记录稳定训练过程','线性增长'],
       ['算子时间线','task-time',p.split?'"$level"':p.tiers[0].level,'L1 含集合通信，L0 保留基础耗时','18 / 8 MB/s'],
-      ['接口','ascendcl',yn(p.trace),'关联应用调用','3 MB/s'],
-      ['运行时','runtime-api',yn(p.trace),'检查下发间隙','7 MB/s'],
+      ['应用接口','ascendcl',yn(p.ascendcl),p.ascendcl?'关联 AscendCL 调用':p.trace?'只跟踪 Runtime 层':'不记录主机接口','3 MB/s'],
+      ['运行时','runtime-api',yn(p.trace),p.trace?'检查下发间隙':'不记录主机接口','7 MB/s'],
       ['硬件计数器','ai-core','off','不追踪流水线利用率','高'],
       ['算子内存','task-memory','off','暂不查分配峰值','11 MB/s'],
       ['AI CPU','aicpu','off','无相关异常线索','5 MB/s'],
       ['业务标记','msproftx','off','工程没有自定义打点','1.5 MB/s'],
-      ...(p.trace?[['主机资源','host-sys-usage','cpu,mem','排查资源争用','随频率增长'],['采样率','host-sys-usage-freq',10,'仅随 Host 启用','合计 0.65 MB/s']]:[]),
       ['解析格式','type','db','自动解析为数据库','另计原始量 × 0.5']
     ];
   }
   function command(p){
     return ['msprof',...options(p).map(([,key,value])=>'  --'+key+'='+value)].join(' '+String.fromCharCode(92,10));
   }
-  const [priority,base]=plans[2].tiers;
+  const [priority,base]=plans[1].tiers;
   const script=`#!/usr/bin/env bash
 set -eo pipefail
 cd "$(dirname "$0")/.."
@@ -186,15 +182,16 @@ with open("cluster/rank_mapping.json") as f:
     m = json.load(f)
 with open("configs/parallel_config.yaml") as f:
     p = yaml.safe_load(f)
-ranks = next(g["ranks"] for g in m["dp_groups"] if g["group_id"] == ${group})
+groups = {g["group_id"]: g["ranks"] for g in m["dp_groups"]}
 if (m["world_size"] != 10240 or m["local_world_size"] != 8
     or m["rank_order"] != p["rank_order"] or p["rank_order"] != ["dp", "pp", "tp"]
     or [p[k + "_parallel"] for k in ("tensor","pipeline","data")] != [8,8,160]
-    or sorted(ranks) != list(range(${group}, 10240, ${stride}))):
+    or len(groups) != 64
+    or any(groups.get(i) != list(range(i, 10240, ${stride})) for i in range(64))):
     raise SystemExit("通信拓扑已变更，请重新生成采集方案")
 PY
 
-if (( NODE_RANK % ${stride/cards} == ${Math.floor(group/cards)} )); then
+if (( NODE_RANK % ${stride/cards} == ${stage} )); then
   level=${priority.level}
   delay=${priority.delay}
   duration=${priority.duration}
@@ -207,8 +204,8 @@ out="/local/prof/$RUN_ID/node_$NODE_RANK"
 mkdir -p "/local/prof/$RUN_ID"
 mkdir "$out"
 echo "node=$NODE_RANK level=$level delay=$delay duration=$duration out=$out"
-${command(plans[2])}
+${command(plans[1])}
 `;
   files['scripts/run_profile.sh']=script;
-  return {files,group,focus,plans,candidates,runs,options,command,script,budget,tib};
+  return {files,groups,stage,equalDuration,focus,plans,profiles,candidates,nodes,cards,stepSeconds,stableAt,reserve,options,command,script,budget,tib};
 })();

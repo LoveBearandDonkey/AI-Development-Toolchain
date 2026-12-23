@@ -124,7 +124,7 @@
     const {id,title}=current(),list=host.chatHistory().filter(entry=>entry.title.toLowerCase().includes(filter.toLowerCase()));
     const selectedId=activeTopicPage?null:id;
     hideTopicTooltip();
-    const markup=list.map(entry=>'<button data-topic="'+esc(entry.id)+'" class="'+(entry.id===selectedId?'selected':'')+'" aria-current="'+(entry.id===selectedId?'page':'false')+'"><span class="agent-topic-copy">'+esc(entry.title)+'</span></button>').join('');
+    const markup=list.map(entry=>'<button data-topic="'+esc(entry.id)+'" class="'+(entry.id===selectedId?'selected':'')+'" aria-current="'+(entry.id===selectedId?'page':'false')+'"><span class="agent-topic-copy">'+(entry.unread?'● ':'')+esc(entry.title)+'</span></button>').join('');
     if ($('agentTopicList').dataset.markup!==markup) {
       $('agentTopicList').dataset.markup=markup;
       $('agentTopicList').innerHTML=markup||'<p class="agent-no-topics">没有匹配的对话</p>';

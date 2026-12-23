@@ -1,35 +1,19 @@
 window.MS_CAPTURE_DEMO = (() => {
-  const label='训练性能采集',title='msProf · 万卡通信采集方案';
-  const {files,plans,tib,runs,script,budget,group,candidates}=window.CaptureScenario;
-  const [a,b,c]=plans;
-  const ranks=runs.map(r=>r.rank).join('、');
+  const label='训练性能采集',title='msProf · 计算与通信采集方案';
+  const {files,plans,tib,script,budget,stage,profiles,candidates}=window.CaptureScenario;
+  const [device,initial,advanced]=profiles;
   const questions=[
     `@scripts/run_pretrain.sh　@configs/parallel_config.yaml
-@configs/runtime_config.yaml　@logs/
+@configs/runtime_config.yaml　@logs/run_1214.log
 
-最近三次万卡训练验证都是从同一个 Checkpoint 恢复的。每次跑到第 200 步附近总会慢一下，平时一步 1.8 秒，偶尔要跑到 4 秒多。看日志好像是 AllReduce 等得久，但每次报慢的 Rank 都不一样。
+这个 70B 模型的万卡训练吞吐低于预期。下一轮用 msProf 采稳定训练阶段连续约 10 步的数据，我要看计算和通信重叠了多久、还有多少通信时间没被计算覆盖。
 
-下一轮要从这个 Checkpoint 开始正式训练了。帮我基于现在的脚本配一下 msProf，看看是不是有卡拖慢了通信。尽量少影响训练，先给我看看方案。`,
-    '这个数据量太大了。每次任务只有 2.5 TiB，原始数据和解析结果都算在里面。这轮不能重跑，希望第 198 到 202 步附近的异常都能覆盖。平台可以优先回收部分数据，你看看怎么配更合适？',
-    '就选你刚才推荐的分层采集吧。先查清 DP 27 里有没有卡拖慢通信，其他节点留基础数据就行。给磁盘留点余量，再帮我确认一下最终采哪些节点、采多久、开销多大。',
-    '可以，就按这个方案来。帮我接到当前启动流程里，下一轮直接用这个方案跑。'
+跳过初始化和预热，记录主机下发任务的时间，不改训练代码。先比较一下采集配置，估算各自的数据量和采集期间每步会多花多少时间。`,
+    '总配额是 2.5 TiB，原始数据和解析结果都算在内，至少留出 0.25 TiB。每台机器都要保留计算耗时，通信明细可以只采部分节点，但要连续采约 10 步。关掉主机接口采集，比较一下方案，给我推荐一套配置。',
+    '选方案 C。帮我生成启动脚本，每台机器用同一条命令启动，保留原训练脚本。'
   ];
-  function revision(i,esc){
-    const rows=i===1?[
-      ['总配额','2.5 TiB，含解析结果'],
-      ['建议调整','全域 L1 → 重点节点 L1，其余 L0'],
-      ['预计总量',tib(a.total)+' → '+tib(c.total)],
-      ['窗口增时',a.impact+' → 重点 2.0%，普通 0.4%'],
-      ['取舍','保留组内通信明细，放弃接口和主机采样']
-    ]:[
-      ['已选方案','v2 中的 C · 分层采集'],
-      ['重点节点','160 台 L1，80–98 秒'],
-      ['普通节点','1,120 台 L0，81–97 秒'],
-      ['复核结果','预计占用 '+tib(c.total)+'，余 '+tib(budget-c.total)],
-      ['覆盖范围','组内 160 个成员，普通节点缺少通信明细']
-    ];
-    const title=i===1?'初版与推荐方案 C 对比':'分层采集配置复核';
-    return '<div class="cap-revision"><header><strong>'+title+'</strong><span>v'+i+' → v'+(i+1)+'</span></header><dl>'+
+  function evidenceCard(title,caption,rows,esc){
+    return '<div class="cap-revision"><header><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></header><dl>'+
       rows.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl></div>';
   }
   function code(esc){
@@ -38,7 +22,7 @@ window.MS_CAPTURE_DEMO = (() => {
       t=>'<b style="color:'+({'#':'#8fb698','-':'#8acaff','$':'#f3cc89'}[t[0]]||'#d9afff')+'">'+t+'</b>');
     return `<div class="cap-code">
       <div class="cap-bar"><strong>scripts/run_profile.sh</strong><button data-action="capture-expand">独立打开 ↗</button></div>
-      <div class="cap-info">Shell · 新增文件 · v3 <button data-action="capture-copy">复制代码</button></div>
+      <div class="cap-info">Shell · 新增文件 · 方案 C <button data-action="capture-copy">复制代码</button></div>
       <div class="cap-scroll" tabindex="0"><div class="cap-lines">${lines.map((line,i)=>`<div class="cap-line cap-add"><span>${i+1}</span><i>+</i><code>${highlight(line)}</code></div>`).join('')}</div></div>
       <div class="cap-bottom">新增 ${lines.length} 行 · 保留原入口<button data-action="capture-save">下载脚本</button></div></div>`;
   }
@@ -96,48 +80,48 @@ window.MS_CAPTURE_DEMO = (() => {
       items.map(t=>'<div style="padding:3px 8px"><span style="color:#49b897">✓</span> '+t+'</div>').join('')+'</details>';
   }
   function completedRounds(esc){
+    const [a,b,c,d]=candidates;
     const answers=[
-      tools(['解析 run_pretrain.sh · 每节点启动一次 torchrun','读取 cluster/environment.json · 核对镜像兼容记录','检查 70B 训练配置 · TP 8 × PP 8 × DP 160','比对三次平台告警与通信耗时','检索 cluster/rank_mapping.json · 64 个 DP 组','按 Step 180 恢复记录推算异常窗口','匹配下发与通信预设，检查依赖','估算全域扰动和存储'])+
-      `<p><strong>三次报告长等待的 Rank 都在 DP ${group}。</strong> 从日志看，Step 198、200、202 分别耗时 4.13、4.26、4.18 秒。我在工程里查了通信组映射，Rank ${ranks} 属于同一组。</p>
-      <p>先到的卡也可能等得最久。建议对齐同一轮 AllReduce，看谁较晚进入通信，再往前查它的计算和主机下发。为保留组外线索，首版覆盖全部 1,280 台节点。</p>
-      <p><strong>推荐「下发与通信」。</strong> 用 msProf CLI 拉起原脚本。三轮都从 Step 180 恢复，慢步集中在启动后约 83–95 秒。我把窗口放在 76–102 秒，前后各留约 7 秒。</p>
-      <p>L1 保留集合通信，Runtime、AscendCL 和 10 Hz 主机采样辅助排查下发。暂时关闭硬件计数器和算子内存明细。窗口内预计增时 ${a.impact}，原始约 ${tib(a.raw)}，含解析约 ${tib(a.total)}。空间紧张时可以优先保留 DP ${group} 所在节点的明细。</p>`,
-      tools(['分解 v1 各项成本，按 2.5 TiB 合计配额复算','复核三次异常的起止时间和偏移余量','展开 DP 27 的 160 个成员并定位节点','核对逐节点启动方式及采集粒度','比较四种范围、时间和精度组合','检查候选方案的通信证据覆盖'])+
-      `<p>按你给的 2.5 TiB 配额，如果所有节点都保留通信明细，最多只能采 9 个整秒。三次慢步从最早开始到最晚结束跨了约 12 秒，光缩短窗口就有漏采风险。</p>
-      <p>我查了 DP ${group} 的成员分布，160 个成员分散在 160 台机器上。平台可以逐台启动任务，所以还能按节点调整采集精度。</p>
-      <p><strong>我把这次算出的四个候选方案列在了 v2 报告里。</strong> 以下估算都包含原始数据和解析结果。</p>
-      <p><b>A · 全域通信</b>　${tib(b.total)}。关闭接口和主机采样后，采 18 秒仍超预算。<br>
-      <b>B · 全域轻量</b>　${tib(candidates[1].total)}。能看全域基础耗时，但缺少 AllReduce 明细。<br>
-      <b>C · 分层采集</b>　${tib(c.total)}。DP ${group} 所在节点保留通信明细，其他节点保留基础耗时。<br>
-      <b>D · 仅重点节点</b>　${tib(candidates[3].total)}。占用最少，但看不到其他节点的计算异常。</p>
-      <p><strong>综合预算和这次排查目标，我推荐方案 C。</strong> 它能在预算内覆盖三次历史慢步，既能比较 DP ${group} 全部成员的通信时间，又能回看其他节点的计算耗时。代价是普通节点缺少通信明细。</p>
-      <p>平台可以先回收重点节点的文件。转存并释放本地副本后才会腾出空间，所以我按全部数据落盘计算。</p>`+revision(1,esc),
-      tools(['固化 160 台重点节点并核对全部组成员','生成两档参数，对照三次历史慢步','检查 CLI 参数、输出路径与单节点容量','复算预算余量，核验重点组覆盖'])+
-      `<p><strong>我把你选的分层采集方案细化成了 v3。</strong> 逐台核对后，预计总占用仍为 ${tib(c.total)}，余 ${tib(budget-c.total)}。</p>
-      <p>节点 3、11、19…1275 上各有一名 DP ${group} 成员。每台机器的 8 个训练进程共用一条 msProf 命令，因此 160 台整机采 L1，共 1,280 个 Rank。窗口为 80–98 秒，预计增时 2.0%。</p>
-      <p>其余 1,120 台机器的 8,960 个 Rank 采 L0，窗口收至 81–97 秒，预计增时 0.4%。同步训练仍可能受较慢节点影响。</p>
-      <p>两档窗口都覆盖三次历史慢步。普通节点的时间余量更小，组外通信也缺少明细。原始数据约 ${tib(c.raw)}，运行前还需核对节点可用空间和解析临时空间。确认后我会生成启动脚本。</p>`+revision(2,esc),
-      tools(['读取 v3 配置并生成 scripts/run_profile.sh','验证节点分档及脚本语法','逐项核对两档命令和报告参数'])+
-      `<p><strong>已在演示工程新增 scripts/run_profile.sh。</strong> 脚本先检查通信组映射，再按节点编号选择 18 秒或 16 秒窗口，通过 msProf 启动 run_pretrain.sh。</p>`+code(esc)+
-      `<p><strong>启动</strong>　平台在项目根目录每节点执行一次 <code>bash scripts/run_profile.sh</code>。沿用 NODE_RANK、MASTER_ADDR、MASTER_PORT 和唯一 RUN_ID，确保本轮镜像与静态节点顺序符合预检记录。</p>
-      <p><strong>保存</strong>　节点本地目录 <code>/local/prof/$RUN_ID/node_$NODE_RANK/PROF_*</code>，由平台优先回收重点节点数据。</p>
-      <p><strong>验收</strong>　检查退出码、原始文件及 msprof_*.db，核对每机 8 个进程和 DP ${group} 的 160 个成员。用本轮日志对齐 Step 198–202 与实际时间线，确认慢步及前后事件是否齐全。演示未提交训练。</p>`
+      tools(['解析 run_pretrain.sh · 每节点一次 torchrun','读取平台镜像记录 · PyTorch + torch_npu','检查并行配置 · TP 8 × PP 8 × DP 160','计算预热结束时间和稳定步均值','按分析目标筛选 CLI 参数并核对依赖','按 10,240 个进程估算容量及采集期间的单步开销'])+
+      `<p>上次试跑在第 60 秒结束预热，之后 25 步平均每步 1.8 秒。我把采集时段定在应用启动后第 70–88 秒，约 10 步。三种配置都覆盖全部 1,280 台服务器，用 L1 记录计算和集合通信。</p>
+      <p><b>1 · ${device.name}</b>　${tib(device.total)}。可以计算通信重叠时间，每步预计多 ${device.tiers[0].extraMs} 毫秒。<br>
+      <b>2 · ${initial.name}</b>　${tib(initial.total)}。增加 Runtime 接口记录，每步预计多 ${initial.tiers[0].extraMs} 毫秒。<br>
+      <b>3 · ${advanced.name}</b>　${tib(advanced.total)}。同时跟踪 AscendCL 和 Runtime 调用，每步预计多 ${advanced.tiers[0].extraMs} 毫秒。</p>
+      <p><strong>推荐方案 2。</strong> 你还需要查看主机下发任务的时间。Runtime 记录能帮助检查设备空闲前的下发间隙。相比方案 3，省去 AscendCL 接口记录可少占 ${tib(advanced.total-initial.total)}。</p>
+      <p>我会用 <code>--application</code> 启动原脚本，保留 torchrun 和训练代码。以上为演示估算，完整步数需对照本轮日志确认。</p>`,
+      tools(['扣除预留空间，计算可用额度','关闭 Runtime 接口并复算全部节点的采集成本','按节点映射展开 8 个流水线阶段','反推 L1 和 L0 的整秒采集时长','对比四种方案的覆盖范围和数据量','校验样本阶段的 TP 和 DP 组完整性'])+
+      `<p>扣除预留空间后，原始数据和解析结果合计可用 <strong>2.25 TiB</strong>。关掉主机接口后，全部节点都开 L1 最多采 ${b.tiers[0].duration} 秒，只相当于约 ${b.steps} 步。</p>
+      <p>我比较了四个候选方案。</p>
+      <p><b>A · ${a.name}</b>　${tib(a.total)}。保留全部节点 18 秒明细，适合比较 8 个阶段。<br>
+      <b>B · ${b.name}</b>　${tib(b.total)}。覆盖全部节点，适合快速检查约 ${b.steps} 步。<br>
+      <b>C · ${c.name}</b>　${tib(c.total)}。样本节点采约 10 步明细，全部节点保留计算耗时。<br>
+      <b>D · ${d.name}</b>　${tib(d.total)}。只记录 160 台样本，适合单阶段分析。</p>
+      <p><strong>推荐方案 C。</strong> 比 v1 方案 2 少占 ${tib(initial.total-c.total)}，在预留空间的前提下，能同时保留约 10 步通信明细和所有节点的计算耗时。</p>
+      <p>我选了流水线中间的第 4 个阶段（PP ${stage}），避开首尾的嵌入和输出层。它在 160 个数据并行副本上各占一台机器，可以对比相同层的计算和通信，保留 8 个完整的数据并行通信组。</p>`+
+      evidenceCard('方案 C · 逐节点配置','v2',[
+        ...c.tiers.map((t,i)=>[i?'其余 1,120 台':'样本 160 台',`${t.level.toUpperCase()} · ${t.delay}–${t.end} 秒，单步耗时预计增加 ${t.impact}`]),
+        ['原始与解析',tib(c.raw)+' + '+tib(c.db)],
+        ['预计合计',tib(c.total)+'，剩余 '+tib(budget-c.total)]
+      ],esc)+
+      '<p>样本以外的节点只能对照基础耗时，无法据此推断全模型的通信重叠比例。两档都关闭主机接口，采集后也无法回溯 Runtime 调用。</p>',
+      tools(['核对方案 C 的节点分档与时间窗口','生成 scripts/run_profile.sh','核对启动参数及按作业、节点隔离的输出路径'])+
+      `<p><strong>已在演示工程新增 scripts/run_profile.sh。</strong> 脚本核对静态拓扑，根据 NODE_RANK 选择 L1 或 L0，通过 msProf 启动原来的 run_pretrain.sh。采集窗口结束后训练继续。</p>`+code(esc)+
+      `<p>平台在项目根目录对每台机器执行 <code>bash scripts/run_profile.sh</code>，沿用 NODE_RANK、MASTER_ADDR、MASTER_PORT 和唯一 RUN_ID。先核对镜像、节点顺序、本地空间和解析临时空间。</p>
+      <p>数据写入 <code>/local/prof/$RUN_ID/node_$NODE_RANK/PROF_*</code>。检查原始文件和 msprof_*.db，对照本轮日志选取完整训练步，在样本节点比较计算与通信区间。演示未提交训练。</p>`
     ];
     return questions.map((q,i)=>{
-      const plan={version:Math.min(i+1,3)};
+      const plan={version:Math.min(i+1,plans.length)};
       const response={html:answers[i],capturePlan:plan};
-      if(i<3)response.reportPlan=plan;
+      if(i<plans.length)response.reportPlan=plan;
       return [q,response];
     });
   }
   function reply(value,previous,esc){
-    const i=questions.indexOf(value);
-    if(i>=0)return completedRounds(esc)[i][1];
-    if(previous?.version===2 && /方案\s*C|分层|你推荐的/i.test(value))return completedRounds(esc)[2][1];
-    if(!/msprof|训练性能采集/i.test(value)&&!(previous&&/确认|接入|生成|就按|映射|通信组|预算|2\.5/.test(value)))return null;
-    const next=previous&&/确认|接入|生成|就按/.test(value)&&previous.version===3?3:
-      previous&&/映射|通信组/.test(value)?2:previous&&/预算|2\.5/.test(value)?1:0;
-    return completedRounds(esc)[next][1];
+    let index=questions.indexOf(value);
+    if(index<0 && previous?.version===2 && /方案\s*C|分层|你推荐的|确认|生成.*脚本/i.test(value))index=2;
+    if(index<0 && previous && /预算|配额|2\.5/.test(value))index=1;
+    if(index<0 && /msprof|训练性能采集/i.test(value))index=0;
+    return index<0?null:completedRounds(esc)[index][1];
   }
-  return {label,title,files,reply,report:window.captureReport,cardAction,completedRounds};
+  return {label,title,files,reply,report:window.captureReport,cardAction,completedRounds,tools,evidenceCard};
 })();

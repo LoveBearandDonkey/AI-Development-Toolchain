@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>msProf 存档 · 第 200 步慢步排查</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#d3dce7;background:#101319;color-scheme:dark;font:14px/1.75 "Segoe UI","Microsoft YaHei",sans-serif}
+nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 18px;background:#1c212b;border-bottom:1px solid #303643}
+nav b{margin-right:auto}button,select{font:inherit;background:#232c39;color:#acd2ff;border:1px solid #394860;border-radius:6px;padding:3px 10px;cursor:pointer;max-width:100%}
+button:hover,button[aria-pressed=true]{background:#184573;color:white}main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(360px,1fr);height:calc(100dvh - 60px)}
+iframe,pre,article{margin:0;border:0;height:100%;width:100%;overflow:auto}pre{padding:16px;color:#b6d8fb}article{border-left:1px solid #333c49;padding:0 20px 40px;overflow-wrap:anywhere}
+section{padding:20px 0;border-bottom:1px solid #303744}aside{padding:12px 16px;border-radius:10px;background:#222d3a;white-space:pre-wrap;margin-bottom:16px}summary{cursor:pointer;color:#92abbf}
+@media(max-width:840px){main{grid-template-columns:100%;grid-template-rows:55vh auto;height:auto}article{height:auto}}
+.cap-code{border:1px solid #393e45;border-radius:14px;background:#17191c;color:#e6ebf1;margin:14px 0;overflow:hidden;min-width:0;max-width:100%;font:13px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+.cap-code .cap-bar,.cap-code .cap-info,.cap-code .cap-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;flex-wrap:wrap}
+.cap-code .cap-bar{background:#23262a;border-bottom:1px solid #363a40}
+.cap-code .cap-bar strong{color:#eee}
+.cap-code .cap-info,.cap-code .cap-bottom{color:#b5bfcb;font-size:12px}
+.cap-code button{border:0;background:transparent;cursor:pointer;font:inherit;color:#75baff;padding:2px}
+.cap-code button:hover{text-decoration:underline}
+.cap-code .cap-scroll{overflow:auto;max-height:360px;border-block:1px solid #33383b}
+.cap-code .cap-lines{width:max-content;min-width:100%}
+.cap-code .cap-line{display:flex;gap:10px;font:12px/22px Consolas,monospace;padding-right:16px}
+.cap-code .cap-line span{width:32px;text-align:right;user-select:none;color:#929ca6}
+.cap-code .cap-line i{font-style:normal;user-select:none}
+.cap-code .cap-line code{white-space:pre;word-break:normal;overflow-wrap:normal;background:none;color:inherit;font:inherit;padding:0;border:0}
+.cap-code .cap-add{background:#152820;color:#bfe7cd}
+.cap-code .cap-del{background:#351f23;color:#f0b7bf}
+.cap-dialog{width:min(1020px,94vw);padding:0;border:0;background:transparent;margin:auto}
+.cap-dialog::backdrop{background:#0009}
+.cap-dialog .cap-scroll{max-height:70vh}
+.cap-revision{margin:14px 0;border:1px solid #8794a352;border-radius:12px;overflow:hidden}
+.cap-revision header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#8293b01a}
+.cap-revision header span{font:12px Consolas,monospace}
+.cap-revision dl{margin:0;padding:0 14px}
+.cap-revision dl div{display:grid;grid-template-columns:minmax(72px,23%) 1fr;gap:8px;padding:8px 0;border-bottom:1px solid #8794a33b}
+.cap-revision dl div:last-child{border-bottom:0}
+.cap-revision dt{font-weight:600}
+.cap-revision dd{margin:0;overflow-wrap:anywhere}
+</style>
+<nav><b>msProf　/　慢步排查 · 案例存档</b>
+<button data-version="1">初版 v1</button><button data-version="2">比较 v2</button><button data-version="3">分层 v3</button>
+<select aria-label="查看存档工程文件"><option value="">工程文件</option></select></nav>
+<main><iframe title="采集方案"></iframe><pre hidden></pre><article aria-label="四轮历史问答"></article></main>
+<!-- vendor/capture-volume.js -->
+<script>
+(function(root){
+  'use strict';
+  // Illustrative rates for configuration comparisons; not measured framework benchmarks.
+  const model={baseMB:8,l0MBps:8,l1MBps:18,l2MBps:25,ascendclMBps:3,runtimeMBps:7,mstxMBps:1.5,memoryMBps:11,aicpuMBps:5,taskPmuMBps:26,samplePmuMBperHz:.12,textExpansion:1.6,dbExpansion:.5};
+  const positive=(value,max=86400)=>value!==''&&value!=null&&Number.isFinite(Number(value))&&Number(value)>=.01&&Number(value)<=max;
+  function collectionWindow(input){
+    if(input.imported)return {...input.imported,profile:'imported',kind:'steps',marked:false,invalidField:input.imported.valid?'':'imported',reason:'请修正采集区间、Rank 或每步耗时'};
+    const python=input.method==='framework'||input.method==='mstx'&&input.api==='pytorch';
+    const result={ranks:Number(input.ranks),profile:python?'framework':input.method==='native'?'native':'cli',marked:input.method==='mstx',kind:python?'steps':['dynamic','native'].includes(input.method)?input.method:'window',valid:true};
+    if(!Number.isInteger(result.ranks)||result.ranks<1||result.ranks>65536)return {...result,valid:false,invalidField:'ranks',reason:'请填写 1–65536 的整数 Rank 数'};
+    if(python){
+      result.steps=Number(input.activeSteps);
+      if(!Number.isInteger(result.steps)||result.steps<1||result.steps>1000)return {...result,valid:false,invalidField:'steps',reason:'请填写 1–1000 的整数采集 Step 数'};
+      if(!positive(input.stepSeconds))return {...result,valid:false,invalidField:'stepSeconds',reason:'请补充预计每步耗时（0.01–86400 秒）'};
+      result.seconds=Number(input.stepSeconds);result.duration=result.steps*result.seconds;
+    }else{
+      const expected=['dynamic','native'].includes(input.method),value=expected?input.expectedSeconds:input.windowSeconds;
+      if(!positive(value,expected?86400:4294967295))return {...result,valid:false,invalidField:expected?'expectedSeconds':'window',reason:expected?'请补充预计采集时长（0.01–86400 秒）':'请配置有效的采集时间窗口'};
+      result.duration=Number(value);
+    }
+    return result;
+  }
+  function rates(state,context,labels={}){
+    const w=model,items=[],add=(name,rate)=>items.push({name,rate}),framework=context.profile==='framework',imported=context.profile==='imported',native=context.profile==='native';
+    const level=framework&&state.runtime?'l2':state.level;
+    if(state.task)add('算子时间线 '+level.toUpperCase(),level==='l0'?w.l0MBps:level==='l2'?w.l2MBps:w.l1MBps);
+    if(framework){
+      // The template always requests CPU/NPU activities; Runtime selects Level2.
+      add('框架 CPU 活动',2);
+      if(state.memory){add('框架内存',w.memoryMBps);add('调用栈',12)}
+      if(state.mstx||context.marked)add('业务打点',w.mstxMBps);
+      if(state.core)add('AI Core 硬件指标',w.taskPmuMBps);
+      if(state.host)add('Host 系统活动',.3);
+      return items;
+    }
+    for(const [key,name]of [['ascendcl','AscendCL 接口'],['runtime','Runtime 接口'],['mstx','业务打点'],['memory',imported?'框架内存':'算子内存'],['aicpu','AI CPU 明细']])if((state[key]||key==='mstx'&&context.marked)&&(!imported||key==='memory'))add(name,w[key+'MBps']);
+    if(state.core&&!imported)add('AI Core 硬件指标',!native&&state.extra['aic-mode']==='sample-based'?w.samplePmuMBperHz*Number(state.extra['aic-freq']):w.taskPmuMBps);
+    if(state.host&&!native)add(imported?'CPU 活动':'Host CPU / 内存',imported?2:(.3+.035*state.hostFreq)*(state.extra['host-sys-usage']==='cpu,mem'?1:.6));
+    if(imported){if(state.profileStack)add('调用栈',12);if(state.recordShapes)add('输入 Shape',4)}
+    if(!imported&&!native){
+      for(const [parent,freq,weight]of [['sys-hardware-mem','sys-hardware-mem-freq',.02],['sys-cpu-profiling','sys-cpu-freq',.03],['sys-profiling','sys-sampling-freq',.012],['sys-pid-profiling','sys-pid-sampling-freq',.02],['sys-io-profiling','sys-io-sampling-freq',.025],['sys-interconnection-profiling','sys-interconnection-freq',.025],['dvpp-profiling','dvpp-freq',.03]])if(state.extra[parent]==='on')add(labels[parent]||parent,Number(state.extra[freq])*weight);
+      if(state.extra['ge-api']!=='off')add('GE 动态 Shape',state.extra['ge-api']==='l1'?1.4:.7);
+      if(state.extra.l2==='on')add('独立 L2 / TLB',.5);
+      if(state.extra['host-sys'])for(const item of state.extra['host-sys'].split(','))add('Host 进程 '+item,item==='osrt'?8:1);
+    }
+    return items;
+  }
+  root.CaptureVolume={model,collectionWindow,rates};
+  if(typeof module==='object'&&module.exports)module.exports={model,collectionWindow,rates};
+})(typeof window==='object'?window:globalThis);
+
+</script>
+<!-- capture-model.js -->
+<script>
+// 演示工程和 CLI 方案共用的输入。容量使用实验台的十进制 MB，配额使用 TiB。
+window.CaptureScenario = (() => {
+  const nodes = 1280, cards = 8, stride = 64;
+  const dpGroups = Array.from({length:stride}, (_,group_id)=>({
+    group_id, ranks:Array.from({length:nodes*cards/stride}, (_,i)=>i*stride+group_id)
+  }));
+  const runs = [
+    {day:14, step:198, rank:219, start:83, baseline:1792, elapsed:4132, collective:2641, wait:2398},
+    {day:15, step:200, rank:3355, start:87, baseline:1820, elapsed:4260, collective:2780, wait:2507},
+    {day:16, step:202, rank:8603, start:91, baseline:1800, elapsed:4180, collective:2690, wait:2431}
+  ];
+  const common = dpGroups.find(g=>runs.every(r=>g.ranks.includes(r.rank)));
+  if(!common) throw Error('未找到共同通信组，请复核拓扑');
+  const group = common.group_id;
+  const focus = new Set(common.ranks.map(rank=>Math.floor(rank/cards)));
+  function log({day,step,rank,start,baseline,elapsed,collective,wait}) {
+    // 毫秒累加，恢复时间由该次慢步起点和前序正常步反推。
+    const normal = n=>baseline+[0,23,-35,14,-2][(n+day)%5];
+    let ready = start*1000;
+    for(let n=181;n<step;n++)ready-=normal(n);
+    const line = (ms,msg)=>'2026-12-'+day+'T'+new Date(ms).toISOString().slice(11)+' +'+(ms/1000).toFixed(3)+'s '+msg;
+    const rows = [line(0,'launch run_pretrain.sh WORLD_SIZE=10240'),
+      line(40000,'HCCL init + model build complete, restoring /ckpt/70b/step_180'),
+      line(ready,'checkpoint restored global_step=180')];
+    for(let n=181,t=ready;n<=205;n++){
+      const slow=n===step, dt=slow?elapsed:normal(n);
+      const id='rank='+rank+' step='+n;
+      rows.push(line(t,id+' begin'));
+      t+=dt;
+      const comm=slow?collective:300+(n*17)%29;
+      rows.push(line(t,id+' elapsed_ms='+dt+' grad.AllReduce_ms='+comm+' wait_ms='+(slow?wait:55+n%13)));
+      if(slow){
+        rows.push(line(t,'[平台告警] step='+n+' step_ms='+dt+' baseline_p50_ms='+baseline+
+          ' collective=AllReduce bucket=12 reporting_rank='+rank+' collective_ms='+comm));
+        rows.push(line(t,'[引擎摘要] bucket=12 其他进程耗时抽样(ms) rank_'+(rank-64)+'='+(comm-178)+' rank_'+(rank+64)+'='+(comm-1103)));
+      }
+    }
+    return rows.join('\n');
+  }
+  const files = {
+    'README.md':`# llm-70b-pretrain · 演示工程
+远程 Linux / Atlas A2 × 8 / CANN 9.1 / msProf CLI / PyTorch + torch_npu
+平台已安装内部训练包 llm_engine，镜像兼容记录见 cluster/environment.json。
+平台每节点从项目根目录启动 bash scripts/run_pretrain.sh，注入
+NODE_RANK (0–1279)、MASTER_ADDR、MASTER_PORT、RUN_ID（唯一作业号）。
+固定节点顺序，不弹性重排。节点本地 /local/prof 可写，平台提供时钟同步与文件回收。
+上线前进行三次万卡稳定性验证，下一轮从同一快照进入正式长训。
+日志为平台归并的告警进程片段和通信摘要。UTC 时间与应用启动偏移并列。
+耗时为引擎统计，等待为估计值，可能与计算重叠。
+每次实验均恢复同一份 Step 180 快照，日志由训练引擎输出。`,
+    'configs/model_config.yaml':`name: GPT-70B
+layers: 80
+hidden_size: 8192
+ffn_hidden_size: 28672
+attention_heads: 64
+kv_heads: 8
+seq_length: 4096
+vocab_size: 32000
+activation: swiglu`,
+    'configs/parallel_config.yaml':`backend: hccl
+tensor_parallel: 8
+pipeline_parallel: 8
+data_parallel: 160
+rank_order: [dp, pp, tp]  # TP 最快变化
+gradient_sync: all_reduce`,
+    'configs/runtime_config.yaml':`precision: bf16
+micro_batch_size: 1
+gradient_accumulation_steps: 16
+global_batch_size: 2560
+train_steps: 100000
+log_interval: 1
+log_collective_wait: true
+activation_recompute: full
+distributed_optimizer: false`,
+    'scripts/run_pretrain.sh':`#!/usr/bin/env bash
+set -eo pipefail
+cd "$(dirname "$0")/.."
+export NNODES=1280 NPROC_PER_NODE=8
+export HCCL_CONNECT_TIMEOUT=1800
+mkdir -p logs
+torchrun --nnodes="$NNODES" --nproc-per-node="$NPROC_PER_NODE" \\
+  --node-rank="\${NODE_RANK:?}" --master-addr="\${MASTER_ADDR:?}" \\
+  --master-port="\${MASTER_PORT:?}" src/pretrain_gpt.py \\
+  --model configs/model_config.yaml --parallel configs/parallel_config.yaml \\
+  --runtime configs/runtime_config.yaml --data /datasets/pretrain \\
+  --resume /ckpt/70b/step_180 2>&1 | tee "logs/\${RUN_ID:?}_node_$NODE_RANK.log"
+`,
+    'src/pretrain_gpt.py':`import argparse
+import os
+import torch
+import torch_npu
+import yaml
+from llm_engine import pretrain
+
+parser = argparse.ArgumentParser()
+for key in ("model", "parallel", "runtime", "data", "resume"):
+    parser.add_argument("--" + key, required=True)
+args = parser.parse_args()
+
+def load(path):
+    with open(path, encoding="utf-8") as stream:
+        return yaml.safe_load(stream)
+
+torch.npu.set_device(int(os.environ["LOCAL_RANK"]))
+parallel = load(args.parallel)
+assert int(os.environ["WORLD_SIZE"]) == (
+    parallel["tensor_parallel"] * parallel["pipeline_parallel"] * parallel["data_parallel"]
+)
+pretrain(model=load(args.model), parallel=parallel, runtime=load(args.runtime),
+         dataset=args.data, checkpoint=args.resume)`,
+    ...Object.fromEntries(runs.map(r=>['logs/run_12'+r.day+'.log', log(r)])),
+    'cluster/environment.json':JSON.stringify({
+      source:'平台预检与历史兼容记录（演示）', os:'Linux', npu:'Atlas A2', devices:8,
+      cann:'9.1', env_script:'/usr/local/Ascend/ascend-toolkit/set_env.sh',
+      msprof:'可用', torchrun:'同镜像 8 进程延迟采集验证通过', output:'/local/prof 可写',
+      rank_order:'static', clock_sync:'已启用'
+    },null,2),
+    'cluster/rank_mapping.json':JSON.stringify({
+      world_size:nodes*cards, nodes, local_world_size:cards, parallelism:{tp:8,pp:8,dp:160},
+      rank_order:['dp','pp','tp'], global_rank:'node_rank * 8 + local_rank', dp_groups:dpGroups
+    },null,2).replace(/"ranks": \[[^\]]+\]/g,arr=>arr.replace(/\s+/g,' '))
+  };
+  const {model,rates,collectionWindow}=window.CaptureVolume;
+  const tib=mb=>(mb*1e6/2**40).toFixed(2)+' TiB';
+  const budget=2.5*2**40/1e6;
+  // 对齐性能采集实验台 estimateWeights（百分点），深度方案使用 PipeUtilization。
+  function tier(count,level,delay,duration,trace=false){
+    const state={task:true,level,runtime:trace,ascendcl:trace,host:trace,hostFreq:10,
+      memory:false,core:false,extra:{'ge-api':'off','host-sys-usage':'cpu,mem','aic-mode':'task-based'}};
+    const ctx=collectionWindow({method:'cli',windowSeconds:duration,ranks:count*cards});
+    if(!ctx.valid) throw new Error(ctx.reason);
+    const parts=[{name:'采集基础',mb:model.baseMB},...rates(state,ctx).map(x=>({name:x.name,mb:x.rate*ctx.duration}))];
+    const mb=parts.reduce((a,b)=>a+b.mb,0);
+    const impact=.2+(level==='l1'?1.8:.2)+(trace ? .1+1.1+.8+.03*state.hostFreq : 0);
+    return {count,level,delay,duration,end:delay+duration,parts,mb,raw:mb*ctx.ranks,impact:impact.toFixed(1)+'%'};
+  }
+  function plan(name,delay,duration,mode){
+    const split=mode==='split', trace=mode==='trace';
+    const tiers=split ? [
+      tier(focus.size,'l1',delay,duration),
+      tier(nodes-focus.size,'l0',delay+1,duration-2)
+    ] : [tier(mode==='focus'?focus.size:nodes,mode==='light'?'l0':'l1',delay,duration,trace)];
+    const raw=tiers.reduce((a,t)=>a+t.raw,0),db=raw*model.dbExpansion;
+    return {name,delay,duration,end:delay+duration,tiers,raw,db,total:raw+db,split,trace,
+      impact:tiers.map(t=>t.impact).join(' / '),scope:tiers.map(t=>t.count+' 节点 '+t.level.toUpperCase()).join(' + ')};
+  }
+  const plans=[plan('下发与通信',76,26,'trace'),plan('全域通信',80,18,'comm'),plan('DP 27 所在节点优先',80,18,'split')];
+  const candidates=[plans[1],plan('全域轻量',80,18,'light'),plans[2],plan('仅重点节点',80,18,'focus')];
+  const yn=b=>b?'on':'off';
+  function options(p){
+    return [
+      ['输出目录','output','"$out"','每作业、每节点隔离','本地盘'],
+      ['原入口','application','"bash scripts/run_pretrain.sh"','保留静态 torchrun','无代码插桩'],
+      ['延迟','delay',p.split?'"$delay"':p.delay,'跳过恢复阶段','影响覆盖'],
+      ['时长','duration',p.split?'"$duration"':p.duration,'覆盖历史慢步前后','线性增长'],
+      ['算子时间线','task-time',p.split?'"$level"':p.tiers[0].level,'L1 含集合通信，L0 保留基础耗时','18 / 8 MB/s'],
+      ['接口','ascendcl',yn(p.trace),'关联应用调用','3 MB/s'],
+      ['运行时','runtime-api',yn(p.trace),'检查下发间隙','7 MB/s'],
+      ['硬件计数器','ai-core','off','不追踪流水线利用率','高'],
+      ['算子内存','task-memory','off','暂不查分配峰值','11 MB/s'],
+      ['AI CPU','aicpu','off','无相关异常线索','5 MB/s'],
+      ['业务标记','msproftx','off','工程没有自定义打点','1.5 MB/s'],
+      ...(p.trace?[['主机资源','host-sys-usage','cpu,mem','排查资源争用','随频率增长'],['采样率','host-sys-usage-freq',10,'仅随 Host 启用','合计 0.65 MB/s']]:[]),
+      ['解析格式','type','db','自动解析为数据库','另计原始量 × 0.5']
+    ];
+  }
+  function command(p){
+    return ['msprof',...options(p).map(([,key,value])=>'  --'+key+'='+value)].join(' '+String.fromCharCode(92,10));
+  }
+  const [priority,base]=plans[2].tiers;
+  const script=`#!/usr/bin/env bash
+set -eo pipefail
+cd "$(dirname "$0")/.."
+source /usr/local/Ascend/ascend-toolkit/set_env.sh
+set -u
+command -v torchrun >/dev/null
+command -v msprof >/dev/null
+: "\${MASTER_ADDR:?}" "\${MASTER_PORT:?}"
+[[ "$RUN_ID" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 2
+[[ "$NODE_RANK" =~ ^(0|[1-9][0-9]{0,3})$ ]] && (( NODE_RANK < 1280 )) || exit 2
+
+# 校验本轮拓扑与启动参数，避免节点重排后沿用旧策略
+python3 - <<'PY'
+import json, yaml
+with open("cluster/rank_mapping.json") as f:
+    m = json.load(f)
+with open("configs/parallel_config.yaml") as f:
+    p = yaml.safe_load(f)
+ranks = next(g["ranks"] for g in m["dp_groups"] if g["group_id"] == ${group})
+if (m["world_size"] != 10240 or m["local_world_size"] != 8
+    or m["rank_order"] != p["rank_order"] or p["rank_order"] != ["dp", "pp", "tp"]
+    or [p[k + "_parallel"] for k in ("tensor","pipeline","data")] != [8,8,160]
+    or sorted(ranks) != list(range(${group}, 10240, ${stride}))):
+    raise SystemExit("通信拓扑已变更，请重新生成采集方案")
+PY
+
+if (( NODE_RANK % ${stride/cards} == ${Math.floor(group/cards)} )); then
+  level=${priority.level}
+  delay=${priority.delay}
+  duration=${priority.duration}
+else
+  level=${base.level}
+  delay=${base.delay}
+  duration=${base.duration}
+fi
+out="/local/prof/$RUN_ID/node_$NODE_RANK"
+mkdir -p "/local/prof/$RUN_ID"
+mkdir "$out"
+echo "node=$NODE_RANK level=$level delay=$delay duration=$duration out=$out"
+${command(plans[2])}
+`;
+  files['scripts/run_profile.sh']=script;
+  return {files,group,focus,plans,candidates,runs,options,command,script,budget,tib};
+})();
+
+</script>
+<!-- capture-report.js -->
+<script>
+window.CaptureReportLayout = (() => {
+  const table = (headers,rows)=>`<div class="scroll"><table><thead><tr>
+    ${headers.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>
+    ${rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')}
+    </tbody></table></div>`;
+  const section = (title,body)=>`<section><h2>${title}</h2>${body}</section>`;
+  const detail = (title,body)=>`<details><summary>${title}</summary>${body}</details>`;
+  const status = (text,kind='yes')=>`<span class="status ${kind}">${text}</span>`;
+  const metric = (label,value,note)=>`<div>${label}<b>${value}</b><small>${note}</small></div>`;
+  function page(title,body,extraStyles='') {
+  return `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>msProf · ${title}</title><style>
+    *{box-sizing:border-box}
+    html{color-scheme:dark;background:#0c0e11;color:#cbd2dc;font:13px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+    body{max-width:1080px;margin:auto;padding:clamp(10px,2.6vw,30px)}
+    header,section,body>details{background:#14171b;border:1px solid #292e36;border-radius:9px;padding:clamp(12px,2vw,22px);margin-bottom:14px}
+    header{background:linear-gradient(120deg,#162331,#12161b 75%);border-color:#2c4056}
+    h1,h2,b{color:#f1f5fa}h1{font-size:22px;margin:9px 0 2px}h2{font-size:16px;margin:0 0 12px}
+    p{margin:8px 0;color:#b3bfcb}small{font-size:12px;color:#a8b5c4}
+    code,pre{color:#9acbff;font:12px/1.65 Consolas,monospace}pre{background:#0d1014;padding:12px}
+    .pair{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;align-items:center}
+    .metrics,.scope{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+    .metrics div{background:#080c1266;border-radius:6px;padding:11px}
+    .metrics b{display:block;font-size:clamp(16px,2.6vw,22px)}
+    .scope{grid-template-columns:1fr 1fr}.scope b{color:#85baff}.scope div+div b{color:#72cebd}
+    .bar{height:7px;background:#343e4a;border-radius:5px;overflow:hidden;margin:8px 0}
+    .bar i{display:block;background:#64bca8;height:100%}.range{background:#36776e;height:11px}.range i{background:#78b4ff}
+    .warning,strong,.warn{color:#eec17f}em,.yes{color:#7ad8be;font-style:normal}.mute{color:#a7b0bd}
+    .status{white-space:nowrap}.status:before{content:"";display:inline-block;height:6px;width:6px;border-radius:50%;background:currentColor;margin-right:6px}
+    table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}td,th{padding:9px;border-bottom:1px solid #2b3037}
+    th{white-space:nowrap;background:#1d2229;color:#b6c3d3}td:first-child,td:nth-child(2){white-space:nowrap}
+    tr:has(em){background:#19312e}td code{white-space:nowrap}pre,.scroll{overflow:auto}
+    summary{cursor:pointer;color:#c6d9ef;padding:10px 0}section details{border-top:1px solid #2b3037}body>details summary{padding:0}
+    .track{display:grid;grid-template-columns:84px 1fr;align-items:center;margin:7px 12px 0 0;font-size:12px}
+    .axis{display:flex;justify-content:space-between;color:#9eacba;position:relative;height:17px}
+    .axis span{flex:0 0 0;width:0;min-width:0;text-indent:-7px}
+    .grid{height:21px;position:relative;background:repeating-linear-gradient(to right,#35404d 0 1px,transparent 1px 14.285714%)}
+    .grid i{position:absolute;display:block;background:#295689;color:#f4f7fa;font-style:normal;text-align:center;border-radius:4px}
+    .track:nth-of-type(4) b+.grid i{background:#276359}
+    .grid .slow{background:#dfac67;top:6px;height:9px}.grid small{position:absolute;margin-left:5px;white-space:nowrap}
+    @media(max-width:720px){.metrics{grid-template-columns:1fr 1fr}td,th{padding:7px 5px}}
+    @media(max-width:450px){.scope{grid-template-columns:1fr}.grid small{display:none}.track{grid-template-columns:69px 1fr}.axis{font-size:10px}.metrics div{padding:7px}}
+  ${extraStyles}</style><body>${body}</body></html>`;
+  }
+  return {table,section,detail,status,metric,page};
+})();
+
+window.captureReport = ({version}) => {
+  const {plans, runs, tib, budget, options, candidates, command, group, files} = window.CaptureScenario;
+  const [initial, baseline, selected] = plans;
+  const first = version === 1, compare = version === 2;
+  const p = first ? initial : selected;
+  const pct = (p.total/budget*100).toFixed(1);
+  const number = n=>n.toLocaleString('en-US');
+  const span = t=>t.delay+'–'+t.end+' 秒';
+  const covered = runs.filter(r=>p.tiers.every(t=>t.delay<=r.start && r.start+r.elapsed/1000<=t.end));
+  const {table,section,detail,status,metric,page} = window.CaptureReportLayout;
+  const titles=['下发与通信','2.5 TiB 预算下的四种采集方案','DP '+group+' 分层采集'];
+  const heading = `<header>
+    <div class="pair"><code>msProf　/　采集报告 v${version}</code>${first?status('待核对存储配额','warn'):status(compare?'推荐方案预计符合预算':'预计符合预算')}</div>
+    <h1>${titles[version-1]}</h1>
+    ${first?'全域保留通信与主机下发记录，排查 AllReduce 等待。':
+      compare?'本次比较全域通信、全域轻量、分层采集和仅采重点节点四种方式。<p><b>推荐方案 C · 分层采集</b>　保留 DP '+group+' 的通信明细和全域基础耗时。下方指标为方案 C 的估算。</p>':
+      '已选用 v2 中的分层采集方案，优先查明 DP '+group+' 成员是否晚到。'}
+    <p>70B 预训练　·　1,280 节点　·　10,240 Rank　·　CLI 应用启动</p>
+    <div class="metrics">
+      ${metric('预计总占用',tib(p.total),'原始数据 + DB')}
+      ${metric('窗口内预计增时',p.tiers[0].impact,first?'全域节点':'重点节点 · 普通节点 0.4%')}
+      ${metric('目标成员覆盖','160 / 160','DP '+group+' · 计划范围')}
+      ${metric('历史慢步覆盖',covered.length+' / '+runs.length,'按历史时间回看')}
+    </div>
+    ${first?'':`<div class="pair"><b>存储预算 · ${pct}%</b><b>${tib(p.total)} / 2.50 TiB</b></div>
+    <div class="bar"><i style="width:${pct}%"></i></div>`}
+    <div class="pair"><small>原始 ${tib(p.raw)}　+　解析 ${tib(p.db)}</small>
+    ${first?'':'<em>预计余 '+tib(budget-p.total)+'</em>'}</div>
+    <p class="warning">${first?'全域明细占用较大。空间有限时，可优先保留 DP 27 所在节点的明细。':'普通节点缺少集合通信明细，组外问题可能需要补采。'}</p>
+    <small>演示估算 · 未经实测校准，未计解析临时空间。同步任务耗时还受最慢节点影响。</small>
+  </header>`;
+
+  const history = table(['记录','慢步','告警 Rank','DP 组','步耗时','AllReduce'],runs.map(r=>[
+    '12/'+r.day,r.step,r.rank,group,r.elapsed/1000+' s',r.collective/1000+' s'
+  ]))+`<p>三轮稳定性验证均从 Step 180 恢复。告警集中在同一通信组，先到的卡也可能等得最久。对齐同一梯度桶的通信事件，回看前序计算，才能判断是否有人晚到。</p>`;
+  const timeline = section('采集窗口',`
+    <div class="pair"><small>相对应用启动时间 · 秒</small><strong>橙色为历史慢步</strong></div>
+    <div class="track"><div></div><div class="axis">${[70,75,80,85,90,95,100,105].map(t=>'<span>'+t+'</span>').join('')}</div></div>
+    ${p.tiers.map(t=>`<div class="track"><b>${t.level.toUpperCase()} · ${t.duration} 秒</b><div class="grid">
+      <i style="left:${(t.delay-70)/35*100}%;width:${t.duration/35*100}%">${t.delay}–${t.end}</i></div></div>`).join('')}
+    ${runs.map(r=>`<div class="track"><span>Step ${r.step}</span><div class="grid">
+      <i class="slow" style="left:${(r.start-70)/35*100}%;width:${r.elapsed/350}%"></i>
+      <small style="left:${(r.start-70+r.elapsed/1000)/35*100}%">${r.start} s 起</small></div></div>`).join('')}
+    <p>历史异常从 83 秒到 95.18 秒。${first?'前后各留约 7 秒。':'重点节点前后各留约 3 秒，普通节点约 2 秒。'}CLI 按秒计时，恢复进度或各机启动时间偏移可能导致漏采。</p>`);
+  const scope = section('节点采集范围',first?
+    '<b>1,280 台全部开启 L1</b><p>结合 Runtime、AscendCL 和 10 Hz 主机采样检查下发空档。暂时关闭 AI Core、算子内存、AI CPU 和业务标记。</p>':
+    `<div class="bar range"><i style="width:12.5%"></i></div>
+    <div class="scope">${p.tiers.map((t,i)=>`<div><b>${i?'普通':'重点'}节点 · ${number(t.count)} 台</b>
+      <br>${t.level.toUpperCase()} · ${i?'基础耗时':'通信明细'} · ${span(t)}
+      <br><small>${number(t.count*8)} Rank · 预计增时 ${t.impact}</small></div>`).join('')}</div>
+    <p>DP ${group} 的 160 个成员各占一台机器上的一个进程。每台机器的 8 个进程共用一条 msProf 命令，L1 也覆盖同机的另外 1,120 个 Rank。</p>`);
+  const comparison = table(['方案','总占用','预计增时','覆盖与取舍'],candidates.map((item,i)=>[
+    ['A · 全域通信','B · 全域轻量','<em>C · 分层采集</em>','D · 仅重点节点'][i],
+    tib(item.total),item.split?'0.4%–2.0%':item.impact,
+    ['通信明细完整，超出 '+tib(baseline.total-budget),'全域 L0，缺通信明细','<em>推荐 · 组内明细和全域基础耗时</em>','仅 160 台 L1，其他节点无数据'][i]
+  ]))+`<p>A、B、D 均采 80–98 秒。C 将普通节点缩至 81–97 秒。增时按采集节点估算。平台优先回收只改变传输顺序，须转存并释放本地文件才能腾出空间。</p>`;
+  const alternatives = compare ? section('四种方案比较',comparison+
+    `<p>全域基准已关闭接口和主机采样，将 26 秒缩到 18 秒，总量从 ${tib(initial.total)} 降至 ${tib(baseline.total)}。若坚持全域 L1，2.5 TiB 仅够约 9 秒，无法覆盖历史异常跨度。</p>`):
+    first?section('可选调整','<p>若只关注通信，可省去接口与主机采样，代价是难以确认主机下发是否变慢。若再按节点缩小明细范围，优先保留 DP 27。</p>'):detail('查看候选方案对比',comparison);
+  const evidence = section('采完可以判断什么',table(['排查问题','证据覆盖'],[
+    ['DP 27 是否有成员较晚进入同一轮 AllReduce？',status('可对比')],
+    ['进入通信前的计算是否耗时异常？',status('可分析')],
+    ['重点组的通信过程是否拉长？',status('可分析')],
+    ['其他节点是否有明显的计算延迟？',status('可初判')],
+    ['其他通信组是否也有慢卡？',first?status('可对比'):status('证据有限','warn')],
+    ['主机下发是否出现空档？',first?status('可分析'):status('需补采','mute')],
+    ['AI Core 硬件利用率是否异常？',status('未采集','mute')]
+  ])+'<p>跨节点比较需要校准时钟，按通信域和操作序号匹配事件，并结合训练日志判断等待。确认链路故障还需网络监控。</p>');
+  function parameters(plan){
+    return table(['采集项','CLI 参数','配置','依据','开启成本'],options(plan).map(([name,key,value,why,cost])=>
+      [name,'<code>--'+key+'</code>',value,why,cost]))+
+      '<p>静态检查通过。L1 支持集合通信，未额外开启 --hccl。硬件计数器关闭，省略指标组。Host 频率随主机资源采样启用。</p>';
+  }
+  const cli = plan=>`<p>out = /local/prof/$RUN_ID/node_$NODE_RANK</p>
+    ${plan.split?'<p>节点编号除以 8 余 3 时，level=l1，delay=80，duration=18。其余节点 level=l0，delay=81，duration=16。</p>':''}
+    <pre>${command(plan)}</pre>`;
+  const costs = table(['精度','单 Rank','单节点','原始量','含 DB'],p.tiers.map(t=>[
+    t.level,t.mb.toFixed(1)+' MB',(t.mb*8/1000).toFixed(3)+' GB',tib(t.raw),tib(t.raw*p.total/p.raw)
+  ]))+table(['精度','采集项','单 Rank','该档总量'],p.tiers.flatMap(t=>t.parts.map(x=>[
+    t.level,x.name,x.mb.toFixed(1)+' MB',tib(x.mb*t.count*8)
+  ])));
+  const engineering = section('技术详情',
+    detail('训练工程与环境检查',`<p>GPT 70B · TP 8 × PP 8 × DP 160 · HCCL。每节点 bash scripts/run_pretrain.sh → torchrun → src/pretrain_gpt.py。以下为平台预检与历史兼容记录，执行前核对当前镜像与可用空间。</p>
+      <pre>${files['cluster/environment.json']}</pre>`)+
+    detail('历史日志与通信组映射',(first?'':history)+
+      '<p>启动后 40 秒完成初始化，约 53 秒恢复完成。平台告警对应梯度桶 12。按 cluster/rank_mapping.json 的 64 组成员表交叉查询，3 次告警都指向 DP 27。固定拓扑下组员编号为 27 + 64 × i，节点为 3、11、19…1275。</p>')+
+    detail('采集参数与兼容性',parameters(p))+
+    detail('msProf CLI 命令',cli(p))+
+    (compare?detail('全域基准 A 的成本、参数和命令',`<p>原始 ${tib(baseline.raw)} + DB ${tib(baseline.db)}，共 ${tib(baseline.total)}。</p>`+parameters(baseline)+cli(baseline)):'')+
+    detail('各采集项及节点容量',costs)+
+    detail('估算依据','<p>沿用实验台 CLI 模型，每 Rank 8 MB 加上各项 MB/s × 对应窗口秒数，DB 为原始量的 50%。1 MB = 10⁶ 字节，1 TiB = 2⁴⁰ 字节。总量按未舍入值汇总。</p><p>窗口内增时按百分点累加，基础 0.2，L0 加 0.2，L1 加 1.8，启用 AscendCL、Runtime、10 Hz Host 分别加 0.1、1.1、1.1。估算用于方案比较，实际峰值还受临时文件影响。</p>')+
+    detail('产物与验收','<pre>/local/prof/$RUN_ID/node_$NODE_RANK/PROF_*</pre><p>检查原始数据及 msprof_*.db，核对每节点 8 个训练进程、重点组集合通信事件，并对照本轮日志检查 Step 198–202。</p>'));
+  const blocks=first?[section('三次慢步指向同一通信组',history),timeline,scope,evidence,alternatives]:
+    compare?[alternatives,scope,timeline,evidence]:[scope,timeline,evidence,alternatives];
+  return page('v'+version,heading+blocks.join('')+engineering);
+};
+
+</script>
+<!-- capture-demo.js -->
+<script>
+window.MS_CAPTURE_DEMO = (() => {
+  const label='训练性能采集',title='msProf · 万卡通信采集方案';
+  const {files,plans,tib,runs,script,budget,group,candidates}=window.CaptureScenario;
+  const [a,b,c]=plans;
+  const ranks=runs.map(r=>r.rank).join('、');
+  const questions=[
+    `@scripts/run_pretrain.sh　@configs/parallel_config.yaml
+@configs/runtime_config.yaml　@logs/
+
+最近三次万卡训练验证都是从同一个 Checkpoint 恢复的。每次跑到第 200 步附近总会慢一下，平时一步 1.8 秒，偶尔要跑到 4 秒多。看日志好像是 AllReduce 等得久，但每次报慢的 Rank 都不一样。
+
+下一轮要从这个 Checkpoint 开始正式训练了。帮我基于现在的脚本配一下 msProf，看看是不是有卡拖慢了通信。尽量少影响训练，先给我看看方案。`,
+    '这个数据量太大了。每次任务只有 2.5 TiB，原始数据和解析结果都算在里面。这轮不能重跑，希望第 198 到 202 步附近的异常都能覆盖。平台可以优先回收部分数据，你看看怎么配更合适？',
+    '就选你刚才推荐的分层采集吧。先查清 DP 27 里有没有卡拖慢通信，其他节点留基础数据就行。给磁盘留点余量，再帮我确认一下最终采哪些节点、采多久、开销多大。',
+    '可以，就按这个方案来。帮我接到当前启动流程里，下一轮直接用这个方案跑。'
+  ];
+  function revision(i,esc){
+    const rows=i===1?[
+      ['总配额','2.5 TiB，含解析结果'],
+      ['建议调整','全域 L1 → 重点节点 L1，其余 L0'],
+      ['预计总量',tib(a.total)+' → '+tib(c.total)],
+      ['窗口增时',a.impact+' → 重点 2.0%，普通 0.4%'],
+      ['取舍','保留组内通信明细，放弃接口和主机采样']
+    ]:[
+      ['已选方案','v2 中的 C · 分层采集'],
+      ['重点节点','160 台 L1，80–98 秒'],
+      ['普通节点','1,120 台 L0，81–97 秒'],
+      ['复核结果','预计占用 '+tib(c.total)+'，余 '+tib(budget-c.total)],
+      ['覆盖范围','组内 160 个成员，普通节点缺少通信明细']
+    ];
+    const title=i===1?'初版与推荐方案 C 对比':'分层采集配置复核';
+    return evidenceCard(title,'v'+i+' → v'+(i+1),rows,esc);
+  }
+  function evidenceCard(title,caption,rows,esc){
+    return '<div class="cap-revision"><header><strong>'+esc(title)+'</strong><span>'+esc(caption)+'</span></header><dl>'+
+      rows.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl></div>';
+  }
+  function code(esc){
+    const lines=script.trimEnd().split('\n');
+    const highlight=line=>esc(line).replace(/(^#.*|--[a-z-]+|\$\w+|\b(?:if|then|fi|set|source|msprof|mkdir|exit|echo|cd)\b)/g,
+      t=>'<b style="color:'+({'#':'#8fb698','-':'#8acaff','$':'#f3cc89'}[t[0]]||'#d9afff')+'">'+t+'</b>');
+    return `<div class="cap-code">
+      <div class="cap-bar"><strong>scripts/run_profile.sh</strong><button data-action="capture-expand">独立打开 ↗</button></div>
+      <div class="cap-info">Shell · 新增文件 · v3 <button data-action="capture-copy">复制代码</button></div>
+      <div class="cap-scroll" tabindex="0"><div class="cap-lines">${lines.map((line,i)=>`<div class="cap-line cap-add"><span>${i+1}</span><i>+</i><code>${highlight(line)}</code></div>`).join('')}</div></div>
+      <div class="cap-bottom">新增 ${lines.length} 行 · 保留原入口<button data-action="capture-save">下载脚本</button></div></div>`;
+  }
+  async function cardAction(button,action) {
+    const card=button.closest('.cap-code');
+    const text=script;
+    if(action==='capture-copy'){
+      try {
+        await navigator.clipboard.writeText(text);
+        button.textContent='已复制';
+      }catch{
+        const area=document.createElement('textarea');
+        area.value=text;
+        area.readOnly=true;
+        area.style.cssText='width:100%;height:96px';
+        card.append(area);
+        area.select();
+        if(document.execCommand('copy')){
+          area.remove();
+          button.textContent='已复制';
+        }else{
+          button.textContent='请按 Ctrl+C';
+          area.onblur=()=>area.remove();
+        }
+      }
+      return;
+    }
+    if(action==='capture-expand'){
+      const dialog=document.createElement('dialog');
+      dialog.className='cap-dialog';
+      const clone=card.cloneNode(true);
+      const close=clone.querySelector('[data-action="capture-expand"]');
+      close.textContent='关闭 ×';
+      close.removeAttribute('data-action');
+      close.onclick=()=>dialog.close();
+      dialog.onclose=()=>dialog.remove();
+      dialog.onclick=e=>{
+        const target=e.target.closest('[data-action]');
+        if(target)cardAction(target,target.dataset.action);
+      };
+      dialog.append(clone);
+      document.body.append(dialog);
+      dialog.showModal();
+      return;
+    }
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'}));
+    a.download='run_profile.sh';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+
+  function tools(items){
+    return '<details class="constraint-tool-call"><summary><span class="codicon codicon-tools"></span> 工具检查 · '+items.length+' 项完成（演示）</summary>'+
+      items.map(t=>'<div style="padding:3px 8px"><span style="color:#49b897">✓</span> '+t+'</div>').join('')+'</details>';
+  }
+  function completedRounds(esc){
+    const answers=[
+      tools(['解析 run_pretrain.sh · 每节点启动一次 torchrun','读取 cluster/environment.json · 核对镜像兼容记录','检查 70B 训练配置 · TP 8 × PP 8 × DP 160','比对三次平台告警与通信耗时','检索 cluster/rank_mapping.json · 64 个 DP 组','按 Step 180 恢复记录推算异常窗口','匹配下发与通信预设，检查依赖','估算全域扰动和存储'])+
+      `<p><strong>三次报告长等待的 Rank 都在 DP ${group}。</strong> 从日志看，Step 198、200、202 分别耗时 4.13、4.26、4.18 秒。我在工程里查了通信组映射，Rank ${ranks} 属于同一组。</p>
+      <p>先到的卡也可能等得最久。建议对齐同一轮 AllReduce，看谁较晚进入通信，再往前查它的计算和主机下发。为保留组外线索，首版覆盖全部 1,280 台节点。</p>
+      <p><strong>推荐「下发与通信」。</strong> 用 msProf CLI 拉起原脚本。三轮都从 Step 180 恢复，慢步集中在启动后约 83–95 秒。我把窗口放在 76–102 秒，前后各留约 7 秒。</p>
+      <p>L1 保留集合通信，Runtime、AscendCL 和 10 Hz 主机采样辅助排查下发。暂时关闭硬件计数器和算子内存明细。窗口内预计增时 ${a.impact}，原始约 ${tib(a.raw)}，含解析约 ${tib(a.total)}。空间紧张时可以优先保留 DP ${group} 所在节点的明细。</p>`,
+      tools(['分解 v1 各项成本，按 2.5 TiB 合计配额复算','复核三次异常的起止时间和偏移余量','展开 DP 27 的 160 个成员并定位节点','核对逐节点启动方式及采集粒度','比较四种范围、时间和精度组合','检查候选方案的通信证据覆盖'])+
+      `<p>按你给的 2.5 TiB 配额，如果所有节点都保留通信明细，最多只能采 9 个整秒。三次慢步从最早开始到最晚结束跨了约 12 秒，光缩短窗口就有漏采风险。</p>
+      <p>我查了 DP ${group} 的成员分布，160 个成员分散在 160 台机器上。平台可以逐台启动任务，所以还能按节点调整采集精度。</p>
+      <p><strong>我把这次算出的四个候选方案列在了 v2 报告里。</strong> 以下估算都包含原始数据和解析结果。</p>
+      <p><b>A · 全域通信</b>　${tib(b.total)}。关闭接口和主机采样后，采 18 秒仍超预算。<br>
+      <b>B · 全域轻量</b>　${tib(candidates[1].total)}。能看全域基础耗时，但缺少 AllReduce 明细。<br>
+      <b>C · 分层采集</b>　${tib(c.total)}。DP ${group} 所在节点保留通信明细，其他节点保留基础耗时。<br>
+      <b>D · 仅重点节点</b>　${tib(candidates[3].total)}。占用最少，但看不到其他节点的计算异常。</p>
+      <p><strong>综合预算和这次排查目标，我推荐方案 C。</strong> 它能在预算内覆盖三次历史慢步，既能比较 DP ${group} 全部成员的通信时间，又能回看其他节点的计算耗时。代价是普通节点缺少通信明细。</p>
+      <p>平台可以先回收重点节点的文件。转存并释放本地副本后才会腾出空间，所以我按全部数据落盘计算。</p>`+revision(1,esc),
+      tools(['固化 160 台重点节点并核对全部组成员','生成两档参数，对照三次历史慢步','检查 CLI 参数、输出路径与单节点容量','复算预算余量，核验重点组覆盖'])+
+      `<p><strong>我把你选的分层采集方案细化成了 v3。</strong> 逐台核对后，预计总占用仍为 ${tib(c.total)}，余 ${tib(budget-c.total)}。</p>
+      <p>节点 3、11、19…1275 上各有一名 DP ${group} 成员。每台机器的 8 个训练进程共用一条 msProf 命令，因此 160 台整机采 L1，共 1,280 个 Rank。窗口为 80–98 秒，预计增时 2.0%。</p>
+      <p>其余 1,120 台机器的 8,960 个 Rank 采 L0，窗口收至 81–97 秒，预计增时 0.4%。同步训练仍可能受较慢节点影响。</p>
+      <p>两档窗口都覆盖三次历史慢步。普通节点的时间余量更小，组外通信也缺少明细。原始数据约 ${tib(c.raw)}，运行前还需核对节点可用空间和解析临时空间。确认后我会生成启动脚本。</p>`+revision(2,esc),
+      tools(['读取 v3 配置并生成 scripts/run_profile.sh','验证节点分档及脚本语法','逐项核对两档命令和报告参数'])+
+      `<p><strong>已在演示工程新增 scripts/run_profile.sh。</strong> 脚本先检查通信组映射，再按节点编号选择 18 秒或 16 秒窗口，通过 msProf 启动 run_pretrain.sh。</p>`+code(esc)+
+      `<p><strong>启动</strong>　平台在项目根目录每节点执行一次 <code>bash scripts/run_profile.sh</code>。沿用 NODE_RANK、MASTER_ADDR、MASTER_PORT 和唯一 RUN_ID，确保本轮镜像与静态节点顺序符合预检记录。</p>
+      <p><strong>保存</strong>　节点本地目录 <code>/local/prof/$RUN_ID/node_$NODE_RANK/PROF_*</code>，由平台优先回收重点节点数据。</p>
+      <p><strong>验收</strong>　检查退出码、原始文件及 msprof_*.db，核对每机 8 个进程和 DP ${group} 的 160 个成员。用本轮日志对齐 Step 198–202 与实际时间线，确认慢步及前后事件是否齐全。演示未提交训练。</p>`
+    ];
+    return questions.map((q,i)=>{
+      const plan={version:Math.min(i+1,3)};
+      const response={html:answers[i],capturePlan:plan};
+      if(i<3)response.reportPlan=plan;
+      return [q,response];
+    });
+  }
+  function reply(value,previous,esc){
+    const i=questions.indexOf(value);
+    if(i>=0)return completedRounds(esc)[i][1];
+    if(previous?.version===2 && /方案\s*C|分层|你推荐的/i.test(value))return completedRounds(esc)[2][1];
+    if(!/msprof|训练性能采集/i.test(value)&&!(previous&&/确认|接入|生成|就按|映射|通信组|预算|2\.5/.test(value)))return null;
+    const next=previous&&/确认|接入|生成|就按/.test(value)&&previous.version===3?3:
+      previous&&/映射|通信组/.test(value)?2:previous&&/预算|2\.5/.test(value)?1:0;
+    return completedRounds(esc)[next][1];
+  }
+  return {label,title,files,reply,report:window.captureReport,cardAction,completedRounds,tools,evidenceCard};
+})();
+
+</script>
+<script>
+const demo=window.MS_CAPTURE_DEMO, $=s=>document.querySelector(s);
+const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const picker=$('select'),viewer=$('iframe'),file=$('pre');
+for(const path of Object.keys(demo.files))picker.add(new Option(path,path));
+function display(version){
+  if(version)picker.value='';
+  file.hidden=!picker.value;
+  viewer.hidden=!file.hidden;
+  if(file.hidden)viewer.srcdoc=demo.report({version:version||1});
+  else {file.textContent=demo.files[picker.value];file.scrollTop=0}
+  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',file.hidden&&Number(b.dataset.version)===(version||1));
+}
+picker.onchange=()=>display();
+$('article').innerHTML=demo.completedRounds(escapeText).map(([question,answer],i)=>
+  '<section><aside>'+escapeText(question)+'</aside>'+answer.html+(answer.reportPlan?'<button data-version="'+(i+1)+'">查看采集报告 · v'+(i+1)+'</button>':'')+'</section>').join('');
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button || button.closest('dialog'))return;
+  if(button.dataset.version){display(+button.dataset.version);if(innerWidth<=840)viewer.scrollIntoView()}
+  if(button.dataset.action)demo.cardAction(button,button.dataset.action);
+});
+display(1);
+</script></html>
