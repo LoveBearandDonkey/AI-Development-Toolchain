@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Agent 形态研究，涵盖五条产品线的演进、终端与 GUI 的分工、ChatGPT 与 Claude 的应用形态、RSI 下的 UX 设计，以及开发工具和算力生态的竞品分析。">
+<meta name="description" content="Agent 形态研究，涵盖五条产品线的演进、终端与 GUI 的分工、ChatGPT 与 Claude 的应用形态、生成式界面、RSI 下的 UX 设计，以及开发工具和算力生态的竞品分析。">
 <title>Agent 形态研究</title>
 <link rel="stylesheet" href="../vendor/msds/0.1.2/themes/tokens.css">
 <link rel="stylesheet" href="../vendor/msds/0.1.2/themes/calculate.css">
@@ -107,44 +107,12 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .event-source, .chart-note { font-size: .8125rem; }
 .chart-note { padding: 8px 16px 16px; color: var(--muted); }
 .band, .rsi-band { background: var(--soft-surface); }
-.table-wrap { overflow-x: auto; }
-.compare { border-collapse: collapse; width: 100%; text-align: left; font-size: .875rem; }
-.compare th, .compare td { padding: 12px 16px; vertical-align: top; }
-.compare thead { background: var(--surface-2); }
-.compare tbody tr { border-top: 1px solid var(--divider-weak); }
-.compare tbody th { min-width: 112px; }
-.compare td { width: 29%; }
 .insight { margin-top: 24px; padding: 16px 20px; border-inline-start: 2px solid var(--brand-blue); background: var(--brand-fill); border-radius: 0 8px 8px 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; align-items: baseline; }
 .insight strong { font-weight: 700; }
 .insight p { font-size: .875rem; }
-.survey-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
-.survey-grid .panel { padding: 20px; }
-.survey-grid h3 { font-size: 1.125rem; font-weight: var(--font-weight-medium); }
-.chart-bars figcaption p, .small { color: var(--muted); font-size: .8125rem; margin-block: 4px 12px; }
-.bar-row { display: grid; grid-template-columns: minmax(112px, 31%) 1fr 40px; gap: 8px; align-items: center; font-size: .875rem; }
-.bar-row + .bar-row { margin-top: 8px; }
-.bar-track { background: var(--brand-fill); height: 8px; border-radius: 8px; }
-.bar-track i { display: block; width: var(--pct); height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--brand-blue) 64%, var(--surface-1)); }
-.bar-row:first-of-type i { background: var(--brand-blue); }
-.bar-row b, .event-meta time { font-variant-numeric: tabular-nums; }
-.small { margin: 16px 0 0; }
-.survey-context p, .evidence { font-size: .875rem; }
-.survey-context p { margin-top: 8px; }
-.evidence { padding-left: 20px; margin-bottom: 0; }
+.event-meta time { font-variant-numeric: tabular-nums; }
+.evidence { padding-left: 20px; margin-bottom: 0; font-size: .875rem; }
 .evidence li + li { margin-top: 8px; }
-.form-spectrum h3, .rsi-section > h3 { font-size: 1.25rem; font-weight: var(--font-weight-medium); line-height: 1.35; }
-.form-spectrum figcaption p, .spectrum-note { margin-top: 8px; color: var(--muted); }
-.form-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 16px 0; padding: 0; list-style: none; }
-.form-step { position: relative; min-width: 0; padding: 16px; }
-.form-step:not(:last-child)::after { content: "→"; position: absolute; z-index: 1; top: 76px; right: -16px; width: 16px; text-align: center; color: var(--muted); background: var(--surface-1); }
-.form-preview a { display: block; border-radius: 8px; background: var(--soft-surface); }
-.form-preview img { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 755; object-fit: contain; border-radius: inherit; }
-.form-preview figcaption { margin-top: 4px; color: var(--muted); font-size: .75rem; }
-.form-step h4 { margin-top: 12px; font-size: 1rem; font-weight: var(--font-weight-medium); }
-.form-step dl { display: grid; gap: 12px; margin-top: 12px; font-size: .875rem; }
-.form-step dt { color: var(--ink); font-weight: 700; }
-.form-step dd { margin-top: 4px; color: var(--muted); }
-.spectrum-note { max-width: 1000px; font-size: .875rem; }
 .architecture-note { margin-bottom: 28px; }
 .object-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .object { display: flex; flex-direction: column; align-items: start; padding: 16px 0; }
@@ -152,6 +120,7 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .object h3 { margin-top: 8px; font-size: 1.125rem; font-weight: var(--font-weight-medium); line-height: 1.4; }
 .object p { font-size: .875rem; margin-block: 4px 12px; }
 .object-proof { margin-top: auto; font-size: .8125rem; color: var(--muted); }
+.rsi-section > h3 { font-size: 1.25rem; font-weight: var(--font-weight-medium); line-height: 1.35; }
 .rsi-section { margin-top: 32px; }
 .rsi-prose, .rsi-notes p, .dark-note { color: var(--muted); }
 .rsi-prose { max-width: 940px; margin-top: 8px; }
@@ -266,34 +235,10 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
 .sketch-alert { color: var(--fault); }
 .rsi-sketch .sketch-muted { color: var(--muted); }
 .dark-note { font-size: .8125rem; margin-top: 16px; }
-.competition-grid, .competition-regions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.competition-group .msds-panel__header { flex-wrap: wrap; align-content: center; gap: 4px 12px; }
-.competition-group .msds-panel-title { font-size: 1.125rem; }
-.competition-scope { color: var(--muted); font-size: .8125rem; }
-.competition-regions > section { min-width: 0; padding: 12px; border-radius: 8px; background: var(--soft-surface); }
-.competition-regions h4 { color: var(--accent); font-size: .875rem; font-weight: 700; }
-.competition-regions ol { display: grid; gap: 12px; margin: 12px 0 0; padding-inline-start: 24px; }
-.competition-regions li { padding-inline-start: 4px; }
-.competition-regions li::marker { color: var(--accent); font: 500 .8125rem var(--font-mono); }
-.competition-regions li > a { font-size: .9375rem; font-weight: 700; overflow-wrap: anywhere; }
-.competition-regions li > p { margin-top: 4px; color: var(--muted); font-size: .8125rem; overflow-wrap: anywhere; }
-.competition-baseline { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-bottom: 16px; padding: 12px 16px; border-radius: 8px; background: var(--brand-fill); }
-.competition-baseline p { color: var(--muted); font-size: .875rem; }
-.competition-baseline strong, .competition-metric strong { color: var(--ink); }
-.competition-regions li > .competition-metric { margin-top: 8px; }
-.competition-source { margin-top: 12px; color: var(--muted); font-size: .8125rem; }
-.agent-benchmark { margin-top: 28px; }
-.agent-benchmark h3 { margin-bottom: 12px; font-size: 1.25rem; font-weight: var(--font-weight-medium); }
-.agent-benchmark .compare { min-width: 600px; }
-.agent-benchmark .compare td { width: 42%; }
-.agent-benchmark .table-wrap:focus-visible { outline-offset: 2px; }
 .footer { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding-block: 24px; font-size: .8125rem; color: var(--muted); }
 .footer a { white-space: nowrap; }
 @media (max-width: 980px) {
   .frame { width: calc(100% - 48px); }
-  .form-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .form-step:nth-child(2)::after { content: none; }
-  .competition-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 779px) {
   html { scroll-padding-top: 108px; }
@@ -307,10 +252,9 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
   .timeline-axis, .lane { grid-template-columns: 112px minmax(0, 1fr); }
   .lane-label { padding-inline: 8px; }
   .milestone { grid-template-columns: 1fr; }
-  .compare { min-width: 620px; }
   .insight { grid-template-columns: 1fr; }
   .object-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .survey-grid, .rsi-notes { grid-template-columns: 1fr; }
+  .rsi-notes { grid-template-columns: 1fr; }
   .wire-body, .wire-versions { grid-template-columns: minmax(0, 1fr); }
   .wire-main { border: 0; border-block: 1px solid var(--line); }
   .wire-side dl { display: grid; grid-template-columns: minmax(max-content,.3fr) 1fr; gap: 4px 12px; }
@@ -320,9 +264,7 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
   .topinner nav { width: 100%; }
   .topinner .msds-underline-tabs { gap: 0 8px; }
   .topinner .msds-underline-tabs__tab { font-size: .8125rem; min-block-size: 32px; }
-  .form-steps, .object-grid, .competition-regions { grid-template-columns: 1fr; }
-  .form-step:not(:last-child)::after { content: none; }
-  .survey-grid .panel { padding: 12px; }
+  .object-grid { grid-template-columns: 1fr; }
   .wire-head, .wire-flow, .wire-tabs { padding-inline: 12px; }
   .wire-head { flex-wrap: wrap; }
   .wire-flow li { font-size: .75rem; }
@@ -336,7 +278,7 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
   .hero-inner { grid-template-columns: 1fr; padding-block: 0 12px; }
   .hero-map { display: none; }
   .chapter { padding-block: 20px; }
-  .timeline-plot, .compare { min-width: 0; }
+  .timeline-plot { min-width: 0; }
   .timeline-axis, .lane { grid-template-columns: 96px minmax(0, 1fr); }
   .lane[hidden] { display: grid !important; }
   .lane { min-height: 52px; }
@@ -344,7 +286,7 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
   .timeline-detail { grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .milestone[hidden], .wire-body[hidden] { display: grid !important; }
   .milestone { grid-template-columns: 1fr; }
-  article, tr, .insight, .bar-row, .form-step { break-inside: avoid; }
+  article, tr, .insight { break-inside: avoid; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -360,10 +302,9 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
     <a href="#top" class="brand">Agent 形态研究</a>
     <nav class="msds-underline-tabs" aria-label="章节导航">
       <a class="msds-underline-tabs__tab" href="#evolution">演进</a>
-      <a class="msds-underline-tabs__tab" href="#debate">TUI / GUI</a>
       <a class="msds-underline-tabs__tab" href="#ecosystem">GUI 生态</a>
       <a class="msds-underline-tabs__tab" href="#rsi">RSI</a>
-      <a class="msds-underline-tabs__tab" href="#competition">竞争分析</a>
+      <a class="msds-underline-tabs__tab" href="agent-client-evolution-comparisons.html">对比专题 ↗</a>
       <a class="msds-underline-tabs__tab" href="用户与模型应用架构.html">用户触点架构图 ↗</a>
     </nav>
   </div>
@@ -615,80 +556,13 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
     </div>
   </div></section>
   <section class="chapter band" id="debate"><div class="frame">
-    <div class="section-head"><div class="chapter-label">02 / 争议</div><h2>同一个开发者，会为不同任务换界面</h2><p>TUI 是终端内的交互式文本界面。CLI 还包括适合脚本和 CI 的非交互命令。GUI 则包括 IDE 图形面板、网页和桌面应用。界面、执行位置和运行方式可以分别选择。</p></div>
-    <div class="table-wrap msds-panel">
-      <table class="compare">
-        <thead><tr><th scope="col">入口</th><th scope="col">适合谁和什么场景</th><th scope="col">优势</th><th scope="col">摩擦</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">TUI / CLI</th><td>习惯 Shell 的开发者、SRE、经常通过 SSH 工作的人。就地调试、批量维护、跑测试和 CI。</td><td>贴近当前目录和环境。CLI 的非交互命令易于串接脚本、记录和复跑。</td><td>入门依赖命令和环境知识。多任务状态、视觉产出和跨角色审查需要额外组织。</td></tr>
-          <tr><th scope="row">IDE GUI</th><td>代码阅读者和评审者。跨文件修改、逐段看 diff、边调试边对话。</td><td>和选区、符号、文件树、测试、终端共处，审查完可直接回代码。</td><td>切换到多仓库统筹、复杂排程和非代码交付时，项目窗口容易变得拥挤。</td></tr>
-          <tr><th scope="row">网页 / 桌面 GUI</th><td>跨仓库负责人、评审者、产品、设计和运营。同屏监看并行或长时任务，验收网页和文档，管理自动化与连接器。</td><td>能并排呈现多个对象，便于查找、交接、配置和复核。</td><td>功能随客户端和账号变化。复杂批量操作仍需要稳定的命令或 API。</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <aside class="insight"><strong>我的判断</strong><p>TUI 会继续承担高频的本地交互，CLI / API 承担可组合执行，IDE 保持代码编辑和审查的优势，GUI 工作台承担跨任务监督与协作。理想的用户路径是从终端发起，回 IDE 逐段审，必要时在工作台交接。它依赖可移交的会话、权限与结果。VS Code 已支持打开部分来自 Copilot CLI、GitHub Copilot App、Claude Code 和 Codex 的本地会话。 <a href="https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions" target="_blank" rel="noopener noreferrer">VS Code 文档 ↗</a></p></aside>
-
-    <div class="survey-grid">
-      <figure class="panel chart-bars msds-panel"><figcaption><h3>今天在哪用 Agent？</h3><p>Superconductor 2026 · SF Ruby Conf 受访者 · 典型一天使用的界面，可多选</p></figcaption>
-        <div class="bar-row"><span>终端</span><div class="bar-track"><i style="--pct:78%"></i></div><b>78%</b></div>
-        <div class="bar-row"><span>IDE</span><div class="bar-track"><i style="--pct:41%"></i></div><b>41%</b></div>
-        <div class="bar-row"><span>本地 Agent 工作台</span><div class="bar-track"><i style="--pct:12%"></i></div><b>12%</b></div>
-        <div class="bar-row"><span>云端 Agent 工作台</span><div class="bar-track"><i style="--pct:11%"></i></div><b>11%</b></div>
-        <p class="small">终端选项涵盖终端使用，调查没有进一步区分 TUI 与普通 CLI。这一会议样本中 84% 每天使用 Claude Code，适合观察高活跃群体。 <a href="https://www.superconductor.com/state-of-agentic-engineering-2026" target="_blank" rel="noopener noreferrer">原始调查 ↗</a></p>
-      </figure>
-      <div class="panel survey-context msds-panel"><h3>未来会更偏好哪种？</h3>
-        <p>截至截点，我查阅的公开资料里没有找到具代表性、直接询问未来 Agent TUI 与 GUI 偏好的调查。大样本能回答采用情况，会议样本能回答一群人现在从哪里进入。</p>
-        <ul class="evidence">
-          <li><b>采用情况。</b> Stack Overflow 2026 的该题有 17,464 人回答，26.2% 选了「AI Agent 或自动化工作流」，问的是使用哪类工具。JetBrains 调查覆盖逾 15,000 名专业开发者，报告主要比较工具采用率。 <a href="https://survey.stackoverflow.co/2026/ai/data" target="_blank" rel="noopener noreferrer">Stack Overflow ↗</a> · <a href="https://blog.jetbrains.com/research/2026/08/ai-coding-agent-adoption-2026/" target="_blank" rel="noopener noreferrer">JetBrains ↗</a></li>
-          <li><b>偏好随任务变化。</b> 一项面向云工具的 60 人研究中，资源操作偏向 CLI，监控偏向 Web 控制台。对象早于本轮编码 Agent，适合做场景类比。 <a href="https://arxiv.org/abs/2209.07365" target="_blank" rel="noopener noreferrer">研究论文 ↗</a></li>
-        </ul>
-      </div>
-    </div>
+    <div class="section-head"><div class="chapter-label">02 / 入口分工</div><h2>同一个开发者，会为不同任务换界面</h2><p>终端贴近本地环境，IDE 方便逐段审查，网页和桌面工作台适合监督和交接并行任务。</p></div>
+    <a href="agent-client-evolution-comparisons.html#debate">查看 TUI / CLI、IDE 与网页桌面 GUI 对比 ↗</a>
   </div></section>
 
   <section class="frame chapter" id="ecosystem">
     <div class="section-head"><div class="chapter-label">03 / 为什么 GUI</div><h2>为什么侧栏从对话列表变成工作台导航</h2><p>Agent 能异步执行、跨应用取材，并持续产出文件之后，一项工作会横跨多个会话和多个参与者。导航随之变化。制品要能脱离对话被验收和复用，连接权限要跨会话管理，定时任务和资料要在日后找得到、改得动。</p></div>
-    <figure class="form-spectrum" aria-labelledby="form-spectrum-title">
-      <figcaption>
-        <h3 id="form-spectrum-title">应用形态从一次工具调用走向独立入口</h3>
-        <p>按应用界面的参与程度和入口的独立性排序。配图来自 OpenAI 官方文档，点击可查看原文或完整演示。</p>
-      </figcaption>
-      <ol class="form-steps">
-        <li class="msds-panel form-step">
-          <figure class="form-preview">
-            <a href="https://developers.openai.com/plugins/build/extensions?site_locale=en" target="_blank" rel="noopener noreferrer"><img src="../assets/openai-plugin-extensions/chatgpt-plugin-surfaces.webp" width="1600" height="769" loading="lazy" alt="OpenAI 官方插件触点总览，标出设置、输入框、对话、侧面板和全局侧栏"></a>
-            <figcaption>插件触点总览</figcaption>
-          </figure>
-          <h4>连接与工具调用</h4>
-          <dl><div><dt>ChatGPT</dt><dd>插件通过 MCP Server 暴露工具，向模型返回结果。</dd></div><div><dt>Claude</dt><dd>连接授权后，可查询服务数据或调用服务提供的操作。</dd></div></dl>
-        </li>
-        <li class="msds-panel form-step">
-          <figure class="form-preview">
-            <a href="https://developers.openai.com/plugins/build/extensions?site_locale=en#extended-forms" target="_blank" rel="noopener noreferrer"><img src="../assets/openai-plugin-extensions/image-picker-poster.webp" width="1280" height="755" loading="lazy" alt="OpenAI 官方扩展表单演示，用户在对话中选择 CAD 零件"></a>
-            <figcaption>扩展表单 · 对话内选择零件</figcaption>
-          </figure>
-          <h4>对话内交互</h4>
-          <dl><div><dt>ChatGPT</dt><dd>MCP Apps 可在对话中呈现组件，扩展表单可收集结构化输入。</dd></div><div><dt>Claude</dt><dd>Interactive Connectors 可用内联卡片展示摘要、确认或单步操作，例如更新 Asana 任务状态。</dd></div></dl>
-        </li>
-        <li class="msds-panel form-step">
-          <figure class="form-preview">
-            <a href="https://developers.openai.com/plugins/build/extensions?site_locale=en#file-viewers-and-editors" target="_blank" rel="noopener noreferrer"><img src="../assets/openai-plugin-extensions/file-viewer-poster.webp" width="1280" height="755" loading="lazy" alt="OpenAI 官方文件查看器演示，CAD 文件显示在对话右侧"></a>
-            <figcaption>文件查看器 · 与对话并排</figcaption>
-          </figure>
-          <h4>会话侧栏</h4>
-          <dl><div><dt>ChatGPT</dt><dd>Conversation Panels 与对话并排，受支持的文件也可打开专用查看器或编辑器。</dd></div><div><dt>Claude</dt><dd>可一边对话一边操作连接器界面，也可从面板展开全屏。</dd></div></dl>
-        </li>
-        <li class="msds-panel form-step">
-          <figure class="form-preview">
-            <a href="https://developers.openai.com/plugins/build/extensions?site_locale=en#sidebar-apps" target="_blank" rel="noopener noreferrer"><img src="../assets/openai-plugin-extensions/sidebar-entrypoint-poster.webp" width="1280" height="755" loading="lazy" alt="OpenAI 官方侧栏应用演示，从全局侧栏打开 Bits &amp; Bolts 零件库"></a>
-            <figcaption>侧栏应用 · 全屏零件库</figcaption>
-          </figure>
-          <h4>独立应用入口</h4>
-          <dl><div><dt>ChatGPT</dt><dd>Sidebar Apps 可从全局侧栏全屏打开，例如用 Canva 创建或预览设计。Deep Links 可直达应用里的页面或对象。</dd></div><div><dt>Claude</dt><dd>可从资料库打开支持的交互连接器，或固定到当前浏览器的侧栏，再进入全屏工作。</dd></div></dl>
-        </li>
-      </ol>
-      <p class="spectrum-note"><strong>OpenAI MCP Extensions</strong> 在 MCP 和 MCP Apps 之上提供 ChatGPT 专用入口，例如全局侧栏、输入框提及和文件查看器。<strong>Claude Interactive Connectors</strong> 通过 MCP Apps 呈现可操作的连接器界面，具体视图和操作由连接器提供。<a href="https://developers.openai.com/plugins/build/extensions?site_locale=en" target="_blank" rel="noopener noreferrer">OpenAI Plugin Extensions ↗</a> · <a href="https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude" target="_blank" rel="noopener noreferrer">Claude Interactive Connectors ↗</a></p>
-    </figure>
+    <p id="form-spectrum-title"><a href="agent-client-evolution-comparisons.html#app-surfaces">对比 ChatGPT 与 Claude 的应用形态 ↗</a></p>
     <aside class="insight architecture-note"><strong>在用户触点架构图中查找对应层</strong><p>对话、会话侧栏和全局导航属于 <a href="用户与模型应用架构.html#workspace">Client / Workspace 层</a>。嵌入宿主的交互界面对应 <a href="用户与模型应用架构.html#mcp-app">MCP App</a>，获取数据、调用工具和提交操作依赖 <a href="用户与模型应用架构.html#tools-title">API / MCP Server</a>。当用户需要从导航直接找回文件、项目或报告时，侧栏就需要保留应用和对象的入口。</p></aside>
     <div class="object-grid">
       <article class="object panel"><span class="object-tag">产出</span><h3>制品库与交付物</h3><p>文档、HTML 和交互原型经常由一个人生成、另一个人验收、再由第三个人复用。独立入口能承载预览、分享和版本追溯，使制品可单独交付。</p><div class="object-proof">Claude Artifacts / Explore · WorkBuddy 产物</div></article>
@@ -702,9 +576,18 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
     <aside class="insight"><strong>什么时候值得做成一级入口？</strong><p>当对象跨会话存续、由多角色共用，或失败后需要有人处置时，独立入口的价值最高。判断扩展性，可以沿着对象做一次完整操作，例如诊断并停用自动化、检查并撤销插件授权、从制品追溯来源后继续编辑。 <a href="https://claude.com/resources/articles/explore-artifacts" target="_blank" rel="noopener noreferrer">Claude Explore ↗</a> · <a href="https://support.claude.com/en/articles/13854387-schedule-recurring-tasks-in-claude-cowork" target="_blank" rel="noopener noreferrer">Cowork 排程 ↗</a> · <a href="https://blog.google/products-and-platforms/products/gemini/scheduled-actions-gemini-app/" target="_blank" rel="noopener noreferrer">Gemini 排程 ↗</a> · <a href="https://code.visualstudio.com/docs/agents/run/agents-window-configuration" target="_blank" rel="noopener noreferrer">VS Code 工作台配置 ↗</a></p></aside>
   </section>
 
+  <section class="chapter frame" id="genui" aria-labelledby="genui-title">
+    <div class="section-head">
+      <div class="chapter-label">04 / 生成式界面</div>
+      <h2 id="genui-title">Generative UI、Intelligent UI 与 MCP UI</h2>
+      <p>Generative UI 涵盖模型按任务生成界面的多种做法。Intelligent UI 让模型从 OpenAI 定义的组件中组合一条回答。MCP UI 让工具开发者把自己的界面嵌入宿主，也可以在嵌入界面内运行生成式交互。具体能让模型决定多少，取决于系统把布局、交互和工具调用的哪部分交给模型。 <a href="https://arxiv.org/abs/2604.09577" target="_blank" rel="noopener noreferrer">Google Research 论文 ↗</a> · <a href="https://openai.com/index/how-we-built-intelligent-ui/" target="_blank" rel="noopener noreferrer">OpenAI 工程文章 ↗</a> · <a href="https://modelcontextprotocol.io/extensions/apps/overview" target="_blank" rel="noopener noreferrer">MCP Apps 官方文档 ↗</a></p>
+    </div>
+    <a href="agent-client-evolution-comparisons.html#genui">查看界面示例与 VS Code 对标 ↗</a>
+  </section>
+
   <section class="chapter rsi-band" id="rsi"><div class="frame">
     <div class="section-head">
-      <div class="chapter-label">04 / RSI</div>
+      <div class="chapter-label">05 / RSI</div>
       <h2>RSI 下，计算工具 UX 设计师负责什么</h2>
       <p>在本文讨论的有限范围内，Agent 根据上一轮的训练、推理或算子调优证据，提出工具链工作流的改动。候选流程经过独立验证和人工批准后，才能成为下一轮的起点。改进对象是工作流，例如把长请求分桶压测加入默认的推理发布流程。AIDE² 展示了研究 Agent 递归改进自身代码的实验。全面 RSI 讨论的是 AI 自主研发后继模型，范围更广。 <a href="https://arxiv.org/abs/2609.26457" target="_blank" rel="noopener noreferrer">AIDE² 预印本 ↗</a> · <a href="https://www.anthropic.com/institute/recursive-self-improvement" target="_blank" rel="noopener noreferrer">Anthropic 对全面 RSI 的讨论 ↗</a></p>
     </div>
@@ -874,116 +757,16 @@ code { font-family: var(--font-mono); overflow-wrap: anywhere; }
       <p class="dark-note">恢复记录需标明目标。训练恢复项记录检查点，推理回滚项记录稳定模型与服务配置，工作流回退项记录已批准的流程版本。 <a href="https://docs.cloud.google.com/architecture/mlops-continuous-delivery-and-automation-pipelines-in-machine-learning" target="_blank" rel="noopener noreferrer">MLOps 流水线 ↗</a> · <a href="https://www.mlflow.org/docs/latest/ml/model-registry/workflow/" target="_blank" rel="noopener noreferrer">模型版本与别名 ↗</a> · <a href="https://docs.vllm.ai/en/latest/design/metrics/" target="_blank" rel="noopener noreferrer">推理指标 ↗</a></p>
     </section>
   </div></section>
-  <section class="frame chapter" id="competition" aria-labelledby="competition-title">
-    <div class="section-head">
-      <div class="chapter-label">05 / 竞争分析</div>
-      <h2 id="competition-title">竞争分析</h2>
-      <p>每个维度列出国外和国内各 3 个对标对象。开发工具按功能重合度和公开界面的参考价值排序，国外算力生态按训练、推理和集群部署的对标优先级排序。昇腾国内一列采用中国数据中心 AI 芯片出货份额。人数按来源标明统计对象，工具用户、生态开发者和社区月活各自列示。</p>
-    </div>
-    <div class="competition-baseline" role="group" aria-label="昇腾开发者规模">
-      <p>昇腾认证开发者 <strong>462 万</strong>（2026 年 12 月大会沟通会）。 <a href="https://enterprise.yesky.com/41/389041.shtml" target="_blank" rel="noopener noreferrer">沟通会报道 ↗</a></p>
-      <p>CANN 社区月活 <strong>8,622 人</strong>（2026 年 11 月）。 <a href="https://www.cctime.com/html/2026-12-10/1748148.htm" target="_blank" rel="noopener noreferrer">社区统计报道 ↗</a></p>
-    </div>
-    <div class="competition-grid">
-      <section class="msds-panel competition-group" aria-labelledby="competition-tools">
-        <header class="msds-panel__header">
-          <h3 class="msds-panel-title" id="competition-tools">MindStudio</h3>
-          <span class="competition-scope">开发工具与调优体验</span>
-        </header>
-        <div class="msds-panel__body competition-regions">
-          <section aria-labelledby="competition-tools-global">
-            <h4 id="competition-tools-global">国外 TOP 3</h4>
-            <ol>
-              <li><a href="https://developer.nvidia.com/nsight-systems" target="_blank" rel="noopener noreferrer">NVIDIA ↗</a><p>Nsight Systems / Nsight Compute，系统时间线与 CUDA 算子分析。</p><p class="competition-metric">Nsight 用户数未见公开披露。CUDA 开发者 <strong>超 1,100 万</strong>（2026 年 12 月）。 <a href="https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/" target="_blank" rel="noopener noreferrer">NVIDIA 披露 ↗</a></p></li>
-              <li><a href="https://rocm.docs.amd.com/en/latest/components/profiling-tools-overview.html" target="_blank" rel="noopener noreferrer">AMD ↗</a><p>ROCm Systems Profiler / Compute Profiler，系统追踪与 GPU 算子分析。</p><p class="competition-metric">ROCm Profilers 用户数未见公开披露。</p></li>
-              <li><a href="https://dgpu-docs.intel.com/configuration-and-optimization/developer-tools.html" target="_blank" rel="noopener noreferrer">Intel ↗</a><p>VTune Profiler，CPU 与 GPU 协同分析及性能热点定位。</p><p class="competition-metric">VTune 用户数未见公开披露。通过 Intel 工具使用 oneAPI 的开发者 <strong>680 万</strong>（2024 年 11 月）。 <a href="https://www.intel.com/content/www/us/en/developer/articles/news/oneapi-news-updates.html" target="_blank" rel="noopener noreferrer">Intel 披露 ↗</a></p></li>
-            </ol>
-          </section>
-          <section aria-labelledby="competition-tools-china">
-            <h4 id="competition-tools-china">国内 TOP 3</h4>
-            <ol>
-              <li><a href="https://developer.t-head.cn/docs_center/doc_guide/index.html?chapterId=748&amp;projectId=40" target="_blank" rel="noopener noreferrer">阿里平头哥 ↗</a><p>Asight Systems / Asight Compute，系统时间线和算子性能分析。</p><p class="competition-metric">Asight 用户数未见公开披露。</p></li>
-              <li><a href="https://www.cambricon.com/index.php?a=lists&amp;c=index&amp;catid=71&amp;m=content" target="_blank" rel="noopener noreferrer">寒武纪 ↗</a><p>NeuWare 中的 CNPerf-GUI / CNAdvisor，多机多卡分析与专家调优建议。</p><p class="competition-metric">CNPerf-GUI / CNAdvisor 用户数未见公开披露。</p></li>
-              <li><a href="https://docs.mthreads.com/mooreperf/mooreperf-doc-online/moore_perf_system/user_guide/" target="_blank" rel="noopener noreferrer">摩尔线程 ↗</a><p>Moore Perf System / Moore Perf Compute，系统和算子级 GUI。</p><p class="competition-metric">Moore Perf 用户数未见公开披露。公司各类开发者 <strong>超 80 万</strong>（2026 年半年报）。 <a href="https://static.cninfo.com.cn/finalpage/2026-08-10/1225465335.PDF#page=18" target="_blank" rel="noopener noreferrer">摩尔线程半年报 ↗</a></p></li>
-            </ol>
-          </section>
-        </div>
-      </section>
-      <section class="msds-panel competition-group" aria-labelledby="competition-ecosystems">
-        <header class="msds-panel__header">
-          <h3 class="msds-panel-title" id="competition-ecosystems">昇腾</h3>
-          <span class="competition-scope">AI 芯片与算力生态</span>
-        </header>
-        <div class="msds-panel__body">
-          <div class="competition-regions">
-            <section aria-labelledby="competition-ecosystems-global">
-              <h4 id="competition-ecosystems-global">国外 TOP 3</h4>
-              <ol>
-                <li><a href="https://www.nvidia.com/en-us/data-center/products/" target="_blank" rel="noopener noreferrer">NVIDIA ↗</a><p>数据中心 GPU、CUDA 和 HGX / DGX 集群平台。</p><p class="competition-metric">CUDA 开发者 <strong>超 1,100 万</strong>（2026 年 12 月）。 <a href="https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/" target="_blank" rel="noopener noreferrer">NVIDIA 披露 ↗</a></p></li>
-                <li><a href="https://www.amd.com/en/products/accelerators/instinct.html" target="_blank" rel="noopener noreferrer">AMD ↗</a><p>Instinct 加速器、ROCm 软件栈和机架级 AI 基础设施。</p><p class="competition-metric">ROCm 生态开发者数未见公开披露。</p></li>
-                <li><a href="https://github.com/GoogleCloudPlatform/cluster-toolkit" target="_blank" rel="noopener noreferrer">Google Cloud ↗</a><p>Cloud TPU 和 Cluster Toolkit，支持大规模云端训练与推理。</p><p class="competition-metric">Cloud TPU 开发者数未见公开披露。</p></li>
-              </ol>
-            </section>
-            <section aria-labelledby="competition-ecosystems-china">
-              <h4 id="competition-ecosystems-china">国内 TOP 3</h4>
-              <ol>
-                <li><a href="https://www.alibabacloud.com/zh/press-room/alibaba-announces-comprehensive-full-stack-ai" target="_blank" rel="noopener noreferrer">阿里平头哥 ↗</a><p>真武 PPU，出货份额约 7%。</p><p class="competition-metric">真武 PPU 生态开发者数未见公开披露。</p></li>
-                <li><a href="https://www.cambricon.com/" target="_blank" rel="noopener noreferrer">寒武纪 ↗</a><p>思元系列和 NeuWare，出货份额约 5%。</p><p class="competition-metric">NeuWare 开发者规模未见可核验的官方人数。</p></li>
-                <li><a href="https://cloud.baidu.com/product/aihc-private.html" target="_blank" rel="noopener noreferrer">百度昆仑芯 ↗</a><p>昆仑芯 P800 和百舸训推平台，出货份额约 4%。</p><p class="competition-metric">昆仑芯生态开发者数未见公开披露。</p></li>
-              </ol>
-            </section>
-          </div>
-          <p class="competition-source">份额统计对象为 2026 年上半年中国数据中心 AI 芯片出货量。 <a href="https://www.stcn.com/article/detail/4247399.html" target="_blank" rel="noopener noreferrer">证券时报援引 IDC 数据 ↗</a></p>
-        </div>
-      </section>
-    </div>
-    <section class="agent-benchmark" aria-labelledby="agent-benchmark">
-      <h3 id="agent-benchmark">Nsight AI 与 msAgent 对标</h3>
-      <div class="table-wrap msds-panel" tabindex="0" role="region" aria-labelledby="agent-benchmark">
-        <table class="compare" aria-labelledby="agent-benchmark">
-          <thead>
-            <tr><th scope="col">对标维度</th><th scope="col">NVIDIA Nsight AI</th><th scope="col">昇腾 msAgent</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">怎么用</th>
-              <td>在 Nsight Compute 的 Copilot 对话框里问当前报告，也可在 Codex、Claude Code 等客户端中使用 Nsight Skills 和 CUDA MCP。</td>
-              <td>在终端用 <code>msagent</code> 启动独立会话，选择 Profiler、Operator 等领域 Agent。也可在 Codex、Claude Code、OpenCode 等客户端中复用其 Skills 和 MCP。</td>
-            </tr>
-            <tr>
-              <th scope="row">性能调优</th>
-              <td>用 Nsight Systems 的 Profiling 数据指导 CPU 代码迁移到 GPU，并对照原实现验证结果。在 Nsight Compute 中解释 CUDA Kernel 的访存与性能瓶颈。</td>
-              <td>Profiler 覆盖昇腾单卡、多卡与集群，定位快慢卡、通信瓶颈和算子热点。Operator 结合 <code>msprof op</code> 的实测与仿真数据分析算子。</td>
-            </tr>
-            <tr>
-              <th scope="row">图表上下文</th>
-              <td>当前报告可附加到对话。报告的指标区块、规则和源码标记可直接发起带上下文的提问。</td>
-              <td>终端中可指定采集目录、Profiling 数据库或 Trace 文件，让 Agent 围绕这些数据诊断并输出结论。</td>
-            </tr>
-            <tr>
-              <th scope="row">Skills</th>
-              <td>公开 Skills 包括 CPU 到 GPU 迁移，以及用 Compute Sanitizer 诊断 CUDA 内存访问和同步问题。</td>
-              <td>性能 Skills 覆盖快慢卡、通信、计算与调度。技能库还提供精度分析和模型量化等专项流程。</td>
-            </tr>
-            <tr>
-              <th scope="row">MCP 与知识</th>
-              <td>CUDA MCP Server 检索 NVIDIA 的 CUDA 文档和代码示例。Nsight Copilot Blueprint 提供可自托管的 AI 后端。</td>
-              <td><code>msprof-mcp</code> 查询和分析用户的 Timeline、通信、算子及 Profiling 数据库。Profiler 也可通过 <code>ascend-doc-mcp</code> 查证昇腾官方文档。</td>
-            </tr>
-            <tr>
-              <th scope="row">谁执行</th>
-              <td>装入 Skills 后，由所选 Agent 客户端运行 Nsight 工具。报告解读可在 Nsight Compute 内置 Copilot 中进行。</td>
-              <td>直接启动时，由 msAgent 自带的运行时调用模型与工具。复用 Skills 和 MCP 时，由接入这些资产的 Agent 执行。</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="competition-source">msAgent 能力按本地上游仓库核对。 <a href="https://developer.nvidia.com/nsight-ai" target="_blank" rel="noopener noreferrer">Nsight AI 官方介绍 ↗</a> · <a href="https://docs.nvidia.com/nsight-compute/NsightCompute/#nsight-copilot" target="_blank" rel="noopener noreferrer">Nsight Copilot 手册 ↗</a> · <a href="https://pypi.org/project/mindstudio-agent/" target="_blank" rel="noopener noreferrer">msAgent 项目说明 ↗</a> · <a href="https://gitcode.com/Ascend/msagent/blob/master/docs/zh/user_guide/integration-guide.md" target="_blank" rel="noopener noreferrer">msAgent 接入指南 ↗</a></p>
-      <aside class="insight"><strong>图表内的助手入口</strong><p>Nsight Compute 已支持从报告指标直接提问。规划中的 Insight 2.0 在现有性能图表旁提供右侧对话，经 ACP 委派给本机 Agent，并把诊断证据定位回图表。 <a href="用户与模型应用架构.html#insight-2">查看两者在架构图中的位置 ↗</a></p></aside>
-    </section>
-  </section>
+  <section class="chapter band" id="competition" aria-labelledby="competition-title"><div class="frame">
+    <div class="section-head"><div class="chapter-label">06 / 竞争分析</div><h2 id="competition-title">竞争分析</h2><p>从开发工具、算力生态和性能 Agent 三个层面看 MindStudio 与昇腾的对标对象。</p></div>
+    <ul class="evidence">
+      <li><a id="competition-tools" href="agent-client-evolution-comparisons.html#competition-tools">MindStudio 与国内外开发工具 ↗</a></li>
+      <li><a id="competition-ecosystems" href="agent-client-evolution-comparisons.html#competition-ecosystems">昇腾与国内外算力生态 ↗</a></li>
+      <li><a id="agent-benchmark" href="agent-client-evolution-comparisons.html#agent-benchmark">Nsight AI 与 msAgent 对标 ↗</a></li>
+    </ul>
+  </div></section>
 </main>
-<footer class="frame footer"><p>时间线与调研资料截至 2026 年 12 月 14 日。RSI 章节补录 12 月 15 日访谈。</p><a href="#top">回到顶部 ↑</a></footer>
+<footer class="frame footer"><p>原有调研资料截至 2026 年 12 月 14 日。RSI 章节补录 12 月 15 日访谈，生成式界面章节更新于 12 月 22 日。</p><a href="#top">回到顶部 ↑</a></footer>
 <script>
   const sectionLinks = document.querySelectorAll('.topinner nav a[href^="#"]');
   function highlightSectionLink() {
