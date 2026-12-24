@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="zh-CN" data-ms-theme="calc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="对比 Generative UI、ChatGPT Intelligent UI、MCP UI 和 VS Code 的 MCP Apps 支持，以及 Agent 客户端、开发工具和算力生态。">
+<title>Agent 形态研究 · 对比专题</title>
+<link rel="stylesheet" href="../vendor/msds/0.1.2/themes/tokens.css">
+<link rel="stylesheet" href="../vendor/msds/0.1.2/themes/calculate.css">
+<link rel="stylesheet" href="../vendor/msds/0.1.2/themes/chase.css">
+<link rel="stylesheet" href="../vendor/msds/0.1.2/components/panel/styles.css">
+<link rel="stylesheet" href="../vendor/msds/components/underline-tabs/styles.css">
+<style>
+:root {
+  --ink: var(--foreground);
+  --muted: var(--foreground-secondary);
+  --line: var(--divider-strong);
+  --accent: color-mix(in srgb, var(--brand-blue) 80%, var(--foreground));
+  --soft-surface: color-mix(in srgb, var(--brand-blue) 3%, var(--surface-1));
+  color: var(--ink);
+  background: var(--surface-1);
+  accent-color: var(--brand-blue);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+body { margin: 0; min-width: 300px; font-size: 16px; line-height: 1.6; }
+h1, h2, h3, h4, p, figure, dl, dd { margin: 0; }
+a { color: var(--muted); text-decoration: underline dashed currentColor 1px; text-underline-offset: .2em; }
+a:is(:hover, :focus-visible) { color: var(--brand-blue); }
+code { font-family: var(--font-mono); overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 4px; }
+.frame { width: min(calc(100% - 96px), 1320px); margin-inline: auto; }
+.skip { position: absolute; z-index: 5; top: 8px; left: 12px; padding: 8px 16px; transform: translateY(-160%); background: var(--surface-1); }
+.skip:focus { transform: translateY(0); }
+.topbar { position: sticky; top: 0; z-index: 3; background: var(--surface-1); border-bottom: 1px solid var(--divider-weak); }
+.topinner { display: flex; align-items: center; justify-content: space-between; min-height: 64px; gap: 24px; }
+.brand { flex: none; font-weight: 700; }
+.topinner nav { justify-content: flex-end; }
+.chapter { padding-block: clamp(48px, 6vw, 88px); }
+.section-head { max-width: 900px; margin-bottom: 28px; }
+.section-head h2 { font-size: clamp(1.75rem, 3.2vw, 2.75rem); line-height: 1.25; font-weight: var(--font-weight-medium); }
+.section-head p { color: var(--muted); margin-top: 12px; max-width: 820px; }
+.table-wrap { overflow-x: auto; }
+.compare { border-collapse: collapse; width: 100%; text-align: left; font-size: .875rem; }
+.compare th, .compare td { padding: 12px 16px; vertical-align: top; }
+.compare thead { background: var(--surface-2); }
+.compare tbody tr { border-top: 1px solid var(--divider-weak); }
+.compare tbody th { min-width: 112px; }
+.compare td { width: 29%; }
+.insight { margin-top: 24px; padding: 16px 20px; border-inline-start: 2px solid var(--brand-blue); background: var(--brand-fill); border-radius: 0 8px 8px 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 16px; align-items: baseline; }
+.insight strong { font-weight: 700; }
+.insight p { font-size: .875rem; }
+.survey-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+.survey-grid .panel { padding: 20px; }
+.survey-grid h3 { font-size: 1.125rem; font-weight: var(--font-weight-medium); }
+.chart-bars figcaption p, .small { color: var(--muted); font-size: .8125rem; margin-block: 4px 12px; }
+.bar-row { display: grid; grid-template-columns: minmax(112px, 31%) 1fr 40px; gap: 8px; align-items: center; font-size: .875rem; }
+.bar-row + .bar-row { margin-top: 8px; }
+.bar-track { background: var(--brand-fill); height: 8px; border-radius: 8px; }
+.bar-track i { display: block; width: var(--pct); height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--brand-blue) 64%, var(--surface-1)); }
+.bar-row:first-of-type i { background: var(--brand-blue); }
+.bar-row b { font-variant-numeric: tabular-nums; }
+.small { margin: 16px 0 0; }
+.survey-context p, .evidence { font-size: .875rem; }
+.survey-context p { margin-top: 8px; }
+.evidence { padding-left: 20px; margin-bottom: 0; }
+.evidence li + li { margin-top: 8px; }
+.form-spectrum h3 { font-size: 1.25rem; font-weight: var(--font-weight-medium); line-height: 1.35; }
+.form-spectrum figcaption p, .spectrum-note { margin-top: 8px; color: var(--muted); }
+.form-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 16px 0; padding: 0; list-style: none; }
+.form-step { position: relative; min-width: 0; padding: 16px; }
+.form-step:not(:last-child)::after { content: "→"; position: absolute; z-index: 1; top: 76px; right: -16px; width: 16px; text-align: center; color: var(--muted); background: var(--surface-1); }
+.form-preview a { display: block; border-radius: 8px; background: var(--soft-surface); }
+.form-preview img { display: block; width: 100%; height: auto; aspect-ratio: 1280 / 755; object-fit: contain; border-radius: inherit; }
+.form-preview figcaption { margin-top: 4px; color: var(--muted); font-size: .75rem; }
+.form-step h4 { margin-top: 12px; font-size: 1rem; font-weight: var(--font-weight-medium); }
+.form-step dl { display: grid; gap: 12px; margin-top: 12px; font-size: .875rem; }
+.form-step dt { color: var(--ink); font-weight: 700; }
+.form-step dd { margin-top: 4px; color: var(--muted); }
+.spectrum-note { max-width: 1000px; font-size: .875rem; }
+.competition-grid, .competition-regions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.competition-group .msds-panel__header { flex-wrap: wrap; align-content: center; gap: 4px 12px; }
+.competition-group .msds-panel-title { font-size: 1.125rem; }
+.competition-scope { color: var(--muted); font-size: .8125rem; }
+.competition-regions > section { min-width: 0; padding: 12px; border-radius: 8px; background: var(--soft-surface); }
+.competition-regions h4 { color: var(--accent); font-size: .875rem; font-weight: 700; }
+.competition-regions ol { display: grid; gap: 12px; margin: 12px 0 0; padding-inline-start: 24px; }
+.competition-regions li { padding-inline-start: 4px; }
+.competition-regions li::marker { color: var(--accent); font: 500 .8125rem var(--font-mono); }
+.competition-regions li > a { font-size: .9375rem; font-weight: 700; overflow-wrap: anywhere; }
+.competition-regions li > p { margin-top: 4px; color: var(--muted); font-size: .8125rem; overflow-wrap: anywhere; }
+.competition-baseline { display: flex; flex-wrap: wrap; gap: 12px 28px; margin-bottom: 16px; padding: 12px 16px; border-radius: 8px; background: var(--brand-fill); }
+.competition-baseline p { color: var(--muted); font-size: .875rem; }
+.competition-baseline strong, .competition-metric strong { color: var(--ink); }
+.competition-regions li > .competition-metric { margin-top: 8px; }
+.competition-source { margin-top: 12px; color: var(--muted); font-size: .8125rem; }
+.agent-benchmark { margin-top: 28px; }
+.agent-benchmark h3 { margin-bottom: 12px; font-size: 1.25rem; font-weight: var(--font-weight-medium); }
+.agent-benchmark .compare { min-width: 600px; }
+.agent-benchmark .compare td { width: 42%; }
+.agent-benchmark .table-wrap:focus-visible { outline-offset: 2px; }
+.footer { display: flex; justify-content: space-between; gap: 16px; align-items: baseline; padding-block: 24px; font-size: .8125rem; color: var(--muted); }
+.footer a { white-space: nowrap; }
+.page-intro { padding-block: clamp(28px, 4vw, 52px); background: var(--soft-surface); }
+.page-intro h1 { font-size: clamp(2.25rem, 5.7vw, 4rem); line-height: 1.15; }
+.page-intro p { max-width: 730px; margin-top: 12px; color: var(--muted); }
+.band { background: var(--soft-surface); }
+.table-wrap:focus-visible { outline-offset: 2px; }
+.compare { min-width: 620px; }
+.genui-chapter { padding-top: clamp(32px, 4vw, 52px); }
+.genui-chapter .section-head { max-width: 1080px; }
+.genui-table-wrap { --genui-dimension-width: 126px; }
+.genui-compare { min-width: 990px; table-layout: fixed; }
+.genui-dimension { width: var(--genui-dimension-width); }
+.genui-compare tbody + tbody { border-top: 2px solid var(--line); }
+.genui-compare td { overflow-wrap: anywhere; }
+.genui-compare td > strong:first-child { display: block; margin-bottom: 4px; }
+.genui-compare .capability-row td { font-size: .8125rem; }
+.genui-chapter .capability-legend { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; max-width: none; }
+.capability-legend > b { margin-inline-end: 4px; color: var(--muted); font-size: .8125rem; }
+.capability-status {
+  --status-fill: #e4e7eb;
+  --status-tone: #485464;
+  --status-symbol: "–";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 102px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 6px;
+  color: var(--status-tone);
+  background: var(--status-fill);
+  font-size: .8125rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.capability-status[data-state="supported"] { --status-fill: #157448; --status-tone: #fff; --status-symbol: "✓"; }
+.capability-status[data-state="conditional"] { --status-fill: #bfe8cc; --status-tone: #164b2e; --status-symbol: "◐"; }
+.capability-status[data-state="unverified"] { --status-fill: #fbe49a; --status-tone: #664809; --status-symbol: "?"; }
+.capability-status[data-state="unsupported"] { --status-fill: #f6dadd; --status-tone: #862c3c; --status-symbol: "×"; }
+.capability-icon { display: inline-grid; place-items: center; width: 16px; height: 16px; color: var(--status-tone); font: 700 .875rem/1 system-ui, sans-serif; }
+.capability-icon::before { content: var(--status-symbol); }
+.capability-row td > strong { margin-bottom: 6px; }
+.inline-action-list { --status-tone: var(--accent); --status-symbol: "✓"; display: grid; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; }
+.inline-action-list > li { display: flex; align-items: baseline; gap: 5px; font-weight: 650; }
+.inline-action-list .capability-icon { flex: 0 0 16px; }
+.ui-flow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 8px 0; padding: 0; list-style: none; font-size: .75rem; }
+.ui-flow li { display: flex; align-items: center; gap: 4px; }
+.ui-flow li + li::before { content: "→"; color: var(--muted); }
+.ui-flow span { padding: 2px 4px; border-radius: 4px; color: var(--accent); background: var(--brand-fill); }
+.ui-dates { display: grid; gap: 8px; margin: 8px 0 0 4px; padding: 0 0 0 12px; border-inline-start: 1px solid var(--line); list-style: none; }
+.ui-dates li { position: relative; }
+.ui-dates li::before { content: ""; position: absolute; inset: .5em auto auto -16px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.ui-dates time { display: block; color: var(--muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.reply-format-details { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--divider-weak); }
+.reply-format-details summary { color: var(--accent); font-weight: 700; cursor: pointer; }
+.reply-format-details p { margin-top: 6px; color: var(--muted); font-size: .75rem; }
+.reply-format-details p a { white-space: nowrap; }
+.reply-format-ratings { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: .6875rem; line-height: 1.4; }
+.reply-format-ratings :is(th, td) { padding: 4px 2px; text-align: center; vertical-align: middle; }
+.compare .reply-format-ratings th { min-width: 0; }
+.reply-format-ratings th:first-child { text-align: left; }
+.reply-format-ratings th[scope="row"] { white-space: nowrap; }
+.reply-format-ratings td { width: auto; }
+.rating-legend { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 8px 0; padding: 0; list-style: none; color: var(--muted); font-size: .6875rem; }
+.rating-legend li { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.rating-bar {
+  --rating-fill: 100%;
+  position: relative;
+  display: inline-block;
+  width: 24px;
+  height: 6px;
+  vertical-align: middle;
+  background: repeating-linear-gradient(90deg, var(--divider-strong) 0 6px, transparent 6px 9px);
+}
+.rating-bar[data-level="limited"] { --rating-fill: 6px; }
+.rating-bar[data-level="partial"] { --rating-fill: 15px; }
+.rating-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--rating-fill);
+  background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 9px);
+}
+.genui-compare .comparison-group > th { background: var(--soft-surface); font-size: 1rem; }
+.comparison-group > th > span { display: block; }
+.markdown-baseline { display: block; margin-top: 4px; color: var(--muted); font-size: .75rem; font-weight: 400; }
+.markdown-baseline abbr { text-decoration: none; }
+.benefit-rating { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: .8125rem; white-space: nowrap; }
+#genui-benefits td a { white-space: nowrap; }
+.table-hint { display: none; font-size: .8125rem; }
+.ui-example > a { display: block; border: 1px solid var(--divider-weak); border-radius: 8px; background: var(--soft-surface); }
+.ui-example > a:focus-visible { outline-offset: -3px; }
+.ui-example img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: contain; border-radius: inherit; }
+.ui-example figcaption { margin-top: 8px; }
+.ui-example figcaption p { margin-top: 2px; color: var(--muted); }
+.ui-example figcaption a { white-space: nowrap; }
+.chapter-links { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 12px; font-size: .875rem; }
+@media screen and (min-width: 1104px) {
+  .genui-table-wrap { overflow: visible; }
+  .genui-compare > thead { position: sticky; top: 65px; z-index: 1; }
+  .genui-compare [id] { scroll-margin-top: 48px; }
+}
+@media (max-width: 980px) {
+  .frame { width: calc(100% - 48px); }
+  .form-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .form-step:nth-child(2)::after { content: none; }
+  .competition-grid { grid-template-columns: 1fr; }
+}
+@media screen and (max-width: 1103px) {
+  .table-hint { display: block; }
+  .genui-table-wrap { --genui-dimension-width: 96px; scroll-padding-inline-start: var(--genui-dimension-width); }
+  .genui-compare > :is(thead, tbody) > tr:not(.comparison-group) > th:first-child { position: sticky; left: 0; z-index: 1; box-shadow: 1px 0 var(--divider-weak); }
+  .genui-compare > thead > tr > th:first-child { background: var(--surface-2); }
+  .genui-compare > tbody > tr > th { background: var(--surface-1); }
+  .genui-compare > :is(thead, tbody) > tr > :is(th, td) { padding-inline: 12px; }
+  .comparison-group > th > span { position: sticky; left: 12px; width: fit-content; max-width: calc(100vw - 72px); }
+}
+@media (max-width: 779px) {
+  html { scroll-padding-top: 128px; }
+  .frame { width: calc(100% - 32px); }
+  .topinner { min-height: auto; flex-wrap: wrap; gap: 4px 16px; padding-block: 8px; }
+  .topinner nav { width: 100%; justify-content: flex-start; gap: 0 12px; }
+  .topinner .msds-underline-tabs__tab { font-size: .8125rem; min-block-size: 32px; }
+  .insight, .survey-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 510px) {
+  .genui-compare { min-width: max(880px, calc(400vw - 400px)); }
+  .genui-table-wrap { --genui-dimension-width: 88px; scroll-snap-type: x proximity; }
+  .genui-compare > thead > tr > th + th { scroll-snap-align: start; }
+  #genui-benefits td::before { content: var(--benefit-column) / ""; display: block; margin-bottom: 2px; color: var(--muted); font-size: .6875rem; }
+  #genui-benefits td:nth-of-type(1) { --benefit-column: "Generative UI"; }
+  #genui-benefits td:nth-of-type(2) { --benefit-column: "Intelligent UI"; }
+  #genui-benefits td:nth-of-type(3) { --benefit-column: "MCP UI"; }
+  #genui-benefits td:nth-of-type(4) { --benefit-column: "VS Code + MCP UI"; }
+  .form-steps, .competition-regions { grid-template-columns: 1fr; }
+  .form-step:not(:last-child)::after { content: none; }
+  .survey-grid .panel { padding: 12px; }
+}
+@media print {
+  .topbar, .footer a, .skip { display: none; }
+  .frame { width: 100%; }
+  .page-intro, .chapter { padding-block: 20px; }
+  .compare, .genui-compare, .agent-benchmark .compare { min-width: 0; }
+  tr, .insight, .bar-row, .form-step { break-inside: avoid; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到正文</a>
+<header class="topbar">
+  <div class="frame topinner">
+    <a href="agent-client-evolution.html" class="brand">← Agent 形态研究</a>
+    <nav class="msds-underline-tabs" aria-label="对比章节导航">
+      <a class="msds-underline-tabs__tab" href="#genui">生成式界面</a>
+      <a class="msds-underline-tabs__tab" href="#debate">TUI / GUI</a>
+      <a class="msds-underline-tabs__tab" href="#app-surfaces">应用形态</a>
+      <a class="msds-underline-tabs__tab" href="#competition">竞争分析</a>
+      <a class="msds-underline-tabs__tab" href="#agent-benchmark">性能 Agent 对标</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <div class="page-intro"><div class="frame">
+    <h1>Agent 形态对比</h1>
+    <p>从回答内生成的交互到跨任务的工作台，比较界面如何产生、用户从哪里进入，以及不同性能工具和 Agent 如何承接任务。</p>
+  </div></div>
+
+  <section class="chapter genui-chapter" id="genui" aria-labelledby="genui-title"><div class="frame">
+    <div class="section-head">
+      <h2 id="genui-title">Generative UI、Intelligent UI、MCP UI 与 VS&nbsp;Code</h2>
+      <p>Generative UI 是一类界面生成方式，Intelligent UI 是 ChatGPT 的产品实现。MCP UI 一列讨论工具界面的交付标准，VS Code + MCP UI 一列比较编辑器作为宿主的渲染方式。体验收益按公开案例定性标注。训推场景是设计示例，厂商行依据截至 <time datetime="2026-12-22">2026 年 12 月 22 日</time>的公开资料。 <a href="#genui-benefits">查看比仅 Markdown 多出的体验收益 ↓</a></p>
+      <p class="capability-legend"><b>能力状态</b><span class="capability-status" data-state="supported"><span class="capability-icon" aria-hidden="true"></span>支持</span><span class="capability-status" data-state="conditional"><span class="capability-icon" aria-hidden="true"></span>部分支持</span><span class="capability-status" data-state="unverified"><span class="capability-icon" aria-hidden="true"></span>暂无法确认</span><span class="capability-status" data-state="unsupported"><span class="capability-icon" aria-hidden="true"></span>不支持</span><span class="capability-status" data-state="not-applicable"><span class="capability-icon" aria-hidden="true"></span>不适用</span></p>
+      <p class="table-hint" id="genui-table-hint">横向滚动可查看全部列。</p>
+    </div>
+    <div class="table-wrap genui-table-wrap msds-panel" id="genui-control" tabindex="0" role="region" aria-labelledby="genui-title" aria-describedby="genui-table-hint">
+      <table class="compare genui-compare" aria-labelledby="genui-title">
+        <colgroup><col class="genui-dimension"><col span="4"></colgroup>
+        <thead>
+          <tr><th scope="col">维度</th><th scope="col">Generative UI</th><th scope="col">ChatGPT Intelligent UI</th><th scope="col">MCP UI</th><th scope="col">VS Code + MCP UI</th></tr>
+        </thead>
+        <tbody>
+          <tr id="genui-examples">
+            <th scope="row">典型界面</th>
+            <td>
+              <figure class="ui-example">
+                <a href="https://generativeui.github.io/static/demos/full_carousel.html?result=fractal-explorer" target="_blank" rel="noopener noreferrer" aria-label="打开 Google Research 分形探索器演示"><img src="../assets/agent-ui-comparison/generative-ui-fractals.webp" width="600" height="400" alt="分形探索网页并排展示科赫雪花和谢尔宾斯基三角形，滑块可改变迭代次数"></a>
+                <figcaption><strong>模型生成整张分形探索网页。</strong><p>Google Research 的示例用两个滑块探索不同分形。 <a href="https://generativeui.github.io/" target="_blank" rel="noopener noreferrer">研究项目</a></p></figcaption>
+              </figure>
+            </td>
+            <td>
+              <figure class="ui-example">
+                <a href="https://openai.com/index/how-we-built-intelligent-ui/#creating-a-new-response-format" target="_blank" rel="noopener noreferrer" aria-label="打开 OpenAI 日落方位模拟器演示"><img src="../assets/agent-ui-comparison/intelligent-ui-sunset.webp" width="720" height="952" alt="ChatGPT 日落模拟器用方位图、日期滑块和季节按钮展示日落方向的变化"></a>
+                <figcaption><strong>ChatGPT 在回答里生成日落模拟器。</strong><p>拖动日期滑块可查看方位变化。GPT‑6 发布页还演示了可点选零件的七速自行车，同样由模型按提问生成。 <a href="https://openai.com/index/how-we-built-intelligent-ui/" target="_blank" rel="noopener noreferrer">日落演示</a> · <a href="https://openai.com/zh-Hans-CN/index/gpt-6-for-everyone/" target="_blank" rel="noopener noreferrer">GPT‑6 智能界面演示</a></p></figcaption>
+              </figure>
+            </td>
+            <td>
+              <figure class="ui-example">
+                <a href="https://blog.modelcontextprotocol.io/posts/2026-01-26-mcp-apps/#what-are-mcp-apps" target="_blank" rel="noopener noreferrer" aria-label="打开 MCP Apps 取色器演示"><img src="../assets/agent-ui-comparison/mcp-apps-color-picker.webp" width="720" height="500" alt="Claude 对话内嵌由 MCP 工具提供的取色器，界面包含色彩面板和颜色数值"></a>
+                <figcaption><strong>工具把取色器带进对话。</strong><p>Claude 嵌入开发者预先编写的面板。 <a href="https://blog.modelcontextprotocol.io/posts/2026-01-26-mcp-apps/#what-are-mcp-apps" target="_blank" rel="noopener noreferrer">MCP 演示</a></p></figcaption>
+              </figure>
+            </td>
+            <td>
+              <figure class="ui-example">
+                <a href="https://code.visualstudio.com/updates/v1_109/#_support-for-mcp-apps" target="_blank" rel="noopener noreferrer" aria-label="打开 VS Code MCP Apps 火焰图演示"><img src="../assets/agent-ui-comparison/vscode-mcp-flame-graph.webp" width="1120" height="802" alt="VS Code 的 Agent 对话中内嵌 CPU 性能火焰图，可展开调用栈并查看耗时"></a>
+                <figcaption><strong>VS Code 在聊天中嵌入 CPU 火焰图。</strong><p>官方示例使用模拟数据，可展开调用栈并悬停查看耗时。 <a href="https://code.visualstudio.com/blogs/2026/01/26/mcp-apps-support#_performance-profiler-visualization" target="_blank" rel="noopener noreferrer">VS Code 演示</a></p></figcaption>
+              </figure>
+            </td>
+          </tr>
+        </tbody>
+        <tbody id="genui-benefits" aria-label="相比仅 Markdown 回复的用户体验收益">
+          <tr class="comparison-group"><th scope="rowgroup" colspan="5"><span>相比仅 Markdown，用户多得到了什么？</span></th></tr>
+          <tr>
+            <th scope="row">一眼看清差异<span class="markdown-baseline"><abbr title="仅 Markdown">仅 MD</abbr><br>读说明、比静态表格。</span></th>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>并排看两种分形的构造过程，形状差异可以直接看到。 <a href="https://generativeui.github.io/static/demos/full_carousel.html?result=fractal-explorer" target="_blank" rel="noopener noreferrer">分形示例</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>两座城市的气温、降雨和日照时段对齐展示。 <a href="https://openai.com/zh-Hans-CN/index/how-we-built-intelligent-ui/#bu-zhi-yu-markdown" target="_blank" rel="noopener noreferrer">天气对比</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>用销售地图比较各地区，点中地区即可看细项。 <a href="https://modelcontextprotocol.io/extensions/apps/overview#when-to-use-mcp-apps" target="_blank" rel="noopener noreferrer">地图示例</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>火焰图用宽度和层级显示耗时集中在哪些调用链。 <a href="https://code.visualstudio.com/blogs/2026/01/26/mcp-apps-support#_performance-profiler-visualization" target="_blank" rel="noopener noreferrer">火焰图示例</a></td>
+          </tr>
+          <tr>
+            <th scope="row">改完条件就能看结果<span class="markdown-baseline"><abbr title="仅 Markdown">仅 MD</abbr><br>已知条件可一次问齐，临时改条件可再问。</span></th>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>拖动迭代滑块后，页面直接重绘分形。每次试改都可以在同一个页面完成。 <a href="https://generativeui.github.io/static/demos/full_carousel.html?result=fractal-explorer" target="_blank" rel="noopener noreferrer">分形控件</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>储蓄计算器根据新输入更新估算。用户可以连续试不同金额，再问自己关心的结果。 <a href="https://openai.com/zh-Hans-CN/index/gpt-6-for-everyone/" target="_blank" rel="noopener noreferrer">计算器演示</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>筛选后可直接看查询结果或预览。要改配置时，可先在卡片里填齐并检查，再一次提交。 <a href="https://modelcontextprotocol.io/extensions/apps/overview#when-to-use-mcp-apps" target="_blank" rel="noopener noreferrer">筛选与表单示例</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>拖拽后能直接看到新的列表顺序，可反复调整。要让 Agent 接着处理时，再通过聊天发送请求。 <a href="https://code.visualstudio.com/blogs/2026/01/26/mcp-apps-support#_interactive-list-reordering" target="_blank" rel="noopener noreferrer">列表排序示例</a></td>
+          </tr>
+          <tr>
+            <th scope="row">亲手核对 AI 的判断<span class="markdown-baseline"><abbr title="仅 Markdown">仅 MD</abbr><br>读摘要，再沿链接查证。</span></th>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="partial" aria-hidden="true"></span>部分满足</span></strong>可以重复试验并检查结果；核对真实数据还要能打开原始来源。</td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="partial" aria-hidden="true"></span>部分满足</span></strong>点选自行车部件能核对解释对应的位置；事实核验仍需要来源。 <a href="https://openai.com/zh-Hans-CN/index/gpt-6-for-everyone/" target="_blank" rel="noopener noreferrer">自行车演示</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>Alation 的图表可打开底层数据和查询，用户能检查结论从何而来。 <a href="https://developers.googleblog.com/en/a2ui-10-build-delightful-fast-reliable-agentic-experiences/" target="_blank" rel="noopener noreferrer">Alation 案例</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>展开 CPU 调用栈并悬停查耗时，能验证 AI 找的热点。 <a href="https://code.visualstudio.com/blogs/2026/01/26/mcp-apps-support#_performance-profiler-visualization" target="_blank" rel="noopener noreferrer">诊断示例</a></td>
+          </tr>
+          <tr>
+            <th scope="row">看完就能操作<span class="markdown-baseline"><abbr title="仅 Markdown">仅 MD</abbr><br>读操作步骤，再手动执行。</span></th>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="partial" aria-hidden="true"></span>部分满足</span></strong>用户可直接填写生成的表单，提交到业务系统需要接入服务端操作。 <a href="https://a2ui.org/concepts/actions-and-functions/" target="_blank" rel="noopener noreferrer">A2UI 操作</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="partial" aria-hidden="true"></span>部分满足</span></strong>在回答中就能分账或试算；写入外部系统需要接入工具。 <a href="https://openai.com/zh-Hans-CN/index/gpt-6-for-everyone/" target="_blank" rel="noopener noreferrer">分账工具</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>在面板里核对整套配置，再点「提交」。工具执行后可直接把结果显示在卡片里。 <a href="https://developers.openai.com/plugins/build/chatgpt-ui#keep-business-data-on-the-server" target="_blank" rel="noopener noreferrer">提交与结果回显</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>留在编辑器，选好功能开关和环境后直接生成 SDK 代码。 <a href="https://code.visualstudio.com/blogs/2026/01/26/mcp-apps-support#_feature-flag-selector" target="_blank" rel="noopener noreferrer">选择器示例</a></td>
+          </tr>
+          <tr>
+            <th scope="row">接着聊时能带上选择<span class="markdown-baseline"><abbr title="仅 Markdown">仅 MD</abbr><br>用文字指代或重述选项。</span></th>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="partial" aria-hidden="true"></span>部分满足</span></strong>页面可保存自己的选择；要让 Agent 接着用，需把选择传回对话。 <a href="https://a2ui.org/concepts/actions-and-functions/" target="_blank" rel="noopener noreferrer">界面事件</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="limited" aria-hidden="true"></span>收益有限</span></strong>公开演示保留了流式回复内的滑块位置。如果下一轮要围绕选中日期追问，可在消息里写出日期。 <a href="https://openai.com/zh-Hans-CN/index/how-we-built-intelligent-ui/#chatgpt-ru-he-xuan-ran-hui-da" target="_blank" rel="noopener noreferrer">回复内状态</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>卡片可把暂存的选项交给模型，供后续提问使用。ChatGPT 也提供由卡片请求发送后续消息的接口。 <a href="https://developers.openai.com/plugins/build/chatgpt-ui#keep-temporary-ui-state-in-the-ui" target="_blank" rel="noopener noreferrer">上下文回传</a> · <a href="https://developers.openai.com/plugins/reference#windowopenai-component-bridge" target="_blank" rel="noopener noreferrer">消息接口</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>卡片可把选项组合成一条待发送的问题，也能把选项附到聊天里。用户可补充意图后再发送。 <a href="https://code.visualstudio.com/api/extension-guides/ai/mcp#mcp-apps" target="_blank" rel="noopener noreferrer">输入框与附件</a></td>
+          </tr>
+          <tr>
+            <th scope="row">界面跟着问题变<span class="markdown-baseline"><abbr title="仅 Markdown">仅 MD</abbr><br>可换文字和表格结构。</span></th>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>同一模型可按题目生成模拟器、教学页或游戏。 <a href="https://generativeui.github.io/" target="_blank" rel="noopener noreferrer">Google Research 示例</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="strong" aria-hidden="true"></span>收益明显</span></strong>随当前问题组织对照图、测验、表单或一段简洁文字。 <a href="https://openai.com/zh-Hans-CN/index/gpt-6-for-everyone/" target="_blank" rel="noopener noreferrer">回答形态示例</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="partial" aria-hidden="true"></span>部分满足</span></strong>工具按任务交付面板；应用也能接 A2UI 动态组合视图。 <a href="https://developers.googleblog.com/en/a2ui-and-mcp-apps/" target="_blank" rel="noopener noreferrer">组合方式</a></td>
+            <td><strong><span class="benefit-rating"><span class="rating-bar" data-level="partial" aria-hidden="true"></span>部分满足</span></strong>按任务显示对应工具的面板，面板能变化多少由应用作者决定。 <a href="https://code.visualstudio.com/blogs/2026/01/26/mcp-apps-support" target="_blank" rel="noopener noreferrer">VS Code 示例</a></td>
+          </tr>
+        </tbody>
+        <tbody id="genui-implementation" aria-label="界面的实现方式与能力">
+          <tr class="comparison-group"><th scope="rowgroup" colspan="5"><span>界面的实现方式与能力</span></th></tr>
+          <tr id="genui-approaches">
+            <th scope="row">谁决定界面</th>
+            <td><strong>模型在开发者给定的范围内生成界面。</strong>可以选择预置视图、编排目录组件或生成整页。 <a href="https://arxiv.org/abs/2604.09577" target="_blank" rel="noopener noreferrer">整页生成</a> · <a href="https://ai-sdk.dev/docs/ai-sdk-ui/generative-user-interfaces" target="_blank" rel="noopener noreferrer">预置视图</a></td>
+            <td><strong>模型编排回答，OpenAI 定义组件边界。</strong>模型决定布局和局部交互，可用原生组件，也可用格式支持的内联 HTML。 <a href="https://openai.com/index/how-we-built-intelligent-ui/#creating-a-new-response-format" target="_blank" rel="noopener noreferrer">OpenAI 工程文章</a></td>
+            <td><strong>工具提供面板，宿主决定如何运行。</strong>模型选择工具和参数。面板也可承载模型生成的布局。 <a href="https://developers.googleblog.com/en/a2ui-10-build-delightful-fast-reliable-agentic-experiences/" target="_blank" rel="noopener noreferrer">Alation 的 A2UI 案例</a></td>
+            <td><strong>MCP 工具提供界面，VS Code 负责渲染。</strong>Copilot 可在会话中发起工具调用。 <a href="https://code.visualstudio.com/api/extension-guides/ai/mcp#mcp-apps" target="_blank" rel="noopener noreferrer">宿主行为</a></td>
+          </tr>
+          <tr>
+            <th scope="row">文件或消息</th>
+            <td><strong>可交付整页代码或组件描述。</strong><ol class="ui-flow" role="list"><li><span>模型</span></li><li><span>HTML / JSON</span></li><li><span>应用</span></li></ol><a href="https://a2ui.org/concepts/overview/" target="_blank" rel="noopener noreferrer">A2UI 消息</a></td>
+            <td><strong>类 MDX 回复流转成客户端程序。</strong><ol class="ui-flow" role="list"><li><span>回复流</span></li><li><span>编译</span></li><li><span>客户端</span></li></ol>回复混合 Markdown、JSX 和 JavaScript。 <a href="https://openai.com/index/how-we-built-intelligent-ui/#how-chatgpt-renders-an-answer" target="_blank" rel="noopener noreferrer">编译过程</a></td>
+            <td><strong>工具声明可获取的 HTML 资源。</strong><ol class="ui-flow" role="list"><li><span>工具</span></li><li><span><code>ui://</code></span></li><li><span>宿主渲染</span></li></ol>资源类型为 <code>text/html;profile=mcp-app</code>。 <a href="https://modelcontextprotocol.io/seps/1865-mcp-apps-interactive-user-interfaces-for-mcp" target="_blank" rel="noopener noreferrer">资源规范</a></td>
+            <td><strong>沿用 MCP Apps 的 HTML 格式。</strong><ol class="ui-flow" role="list"><li><span><code>ui://</code></span></li><li><span>沙箱</span></li><li><span>聊天内联</span></li></ol>工具结果经宿主桥接传入。 <a href="https://code.visualstudio.com/api/extension-guides/ai/mcp#mcp-apps" target="_blank" rel="noopener noreferrer">渲染与沙箱</a></td>
+          </tr>
+          <tr class="capability-row">
+            <th scope="row">平台原生渲染</th>
+            <td><strong><span class="capability-status" data-state="conditional"><span class="capability-icon" aria-hidden="true"></span>部分支持</span></strong>A2UI 可以用设备上的原生组件显示界面。生成整页 HTML 的方案用浏览器显示。 <a href="https://a2ui.org/concepts/overview/" target="_blank" rel="noopener noreferrer">渲染器</a></td>
+            <td><strong><span class="capability-status" data-state="supported"><span class="capability-icon" aria-hidden="true"></span>支持</span></strong>移动端以原生组件渲染回答，内联 HTML 补充。 <a href="https://openai.com/zh-Hans-CN/index/how-we-built-intelligent-ui/#chatgpt-ru-he-xuan-ran-hui-da" target="_blank" rel="noopener noreferrer">原生渲染</a></td>
+            <td><strong><span class="capability-status" data-state="unsupported"><span class="capability-icon" aria-hidden="true"></span>不支持</span></strong>标准的面板资源是沙箱 HTML。 <a href="https://modelcontextprotocol.io/extensions/apps/overview" target="_blank" rel="noopener noreferrer">宿主渲染</a></td>
+            <td><strong><span class="capability-status" data-state="unsupported"><span class="capability-icon" aria-hidden="true"></span>不支持</span></strong>此处的 MCP 面板在沙箱 iframe 内运行。 <a href="https://code.visualstudio.com/api/extension-guides/ai/mcp#mcp-apps" target="_blank" rel="noopener noreferrer">VS Code 渲染</a></td>
+          </tr>
+          <tr class="capability-row" id="genui-response-tradeoffs">
+            <th scope="row">回复生成中可操作</th>
+            <td><strong><span class="capability-status" data-state="conditional"><span class="capability-icon" aria-hidden="true"></span>部分支持</span></strong>A2UI 可以先显示已经生成的控件。生成整页 HTML 时，一个控件要等它的交互脚本就绪才可操作。 <a href="https://developers.googleblog.com/en/introducing-a2ui-an-open-project-for-agent-driven-interfaces/" target="_blank" rel="noopener noreferrer">A2UI 流式说明</a></td>
+            <td>
+              <strong><span class="capability-status" data-state="supported"><span class="capability-icon" aria-hidden="true"></span>支持</span></strong>
+              已就绪的控件可边生成边用，后续更新可保留用户操作状态。 <a href="https://openai.com/zh-Hans-CN/index/how-we-built-intelligent-ui/#hui-da-shang-wei-sheng-cheng-wan-biye-neng-pai-shang-yong-chang" target="_blank" rel="noopener noreferrer">生成中可用</a>
+              <details class="reply-format-details" id="genui-openai-ratings">
+                <summary>查看 OpenAI 五项定性评级</summary>
+                <p>OpenAI 对 ChatGPT 内部四种回复格式的评价。</p>
+                <table class="reply-format-ratings" aria-label="OpenAI 对 ChatGPT 内部四种回复格式的定性评价">
+                  <thead><tr><th scope="col">维度</th><th scope="col"><abbr title="Markdown">MD</abbr></th><th scope="col"><abbr title="预制卡片">卡片</abbr></th><th scope="col"><abbr title="HTML / JavaScript">HTML</abbr></th><th scope="col"><abbr title="Intelligent UI">IUI</abbr></th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">表现力</th><td aria-label="有限"><span class="rating-bar" data-level="limited" aria-hidden="true"></span></td><td aria-label="部分支持"><span class="rating-bar" data-level="partial" aria-hidden="true"></span></td><td aria-label="强"><span class="rating-bar" data-level="strong" aria-hidden="true"></span></td><td aria-label="强"><span class="rating-bar" data-level="strong" aria-hidden="true"></span></td></tr>
+                    <tr><th scope="row">请求范围</th><td aria-label="强"><span class="rating-bar" data-level="strong" aria-hidden="true"></span></td><td aria-label="有限"><span class="rating-bar" data-level="limited" aria-hidden="true"></span></td><td aria-label="强"><span class="rating-bar" data-level="strong" aria-hidden="true"></span></td><td aria-label="强"><span class="rating-bar" data-level="strong" aria-hidden="true"></span></td></tr>
+                    <tr><th scope="row">回复速度</th><td aria-label="强"><span class="rating-bar" data-level="strong" aria-hidden="true"></span></td><td aria-label="强"><span class="rating-bar" data-level="strong" aria-hidden="true"></span></td><td aria-label="部分支持"><span class="rating-bar" data-level="partial" aria-hidden="true"></span></td><td aria-label="强"><span class="rating-bar" data-level="strong" aria-hidden="true"></span></td></tr>
+                    <tr><th scope="row">原生渲染</th><td aria-label="强"><span class="rating-bar" data-level="strong" aria-hidden="true"></span></td><td aria-label="强"><span class="rating-bar" data-level="strong" aria-hidden="true"></span></td><td aria-label="有限"><span class="rating-bar" data-level="limited" aria-hidden="true"></span></td><td aria-label="强"><span class="rating-bar" data-level="strong" aria-hidden="true"></span></td></tr>
+                    <tr><th scope="row">流式输出</th><td aria-label="强"><span class="rating-bar" data-level="strong" aria-hidden="true"></span></td><td aria-label="部分支持"><span class="rating-bar" data-level="partial" aria-hidden="true"></span></td><td aria-label="部分支持"><span class="rating-bar" data-level="partial" aria-hidden="true"></span></td><td aria-label="强"><span class="rating-bar" data-level="strong" aria-hidden="true"></span></td></tr>
+                  </tbody>
+                </table>
+                <ul class="rating-legend" role="list"><li><span class="rating-bar" data-level="limited" aria-hidden="true"></span>有限</li><li><span class="rating-bar" data-level="partial" aria-hidden="true"></span>部分支持</li><li><span class="rating-bar" data-level="strong" aria-hidden="true"></span>强</li></ul>
+                <p><a href="https://openai.com/zh-Hans-CN/index/how-we-built-intelligent-ui/#bu-zhi-yu-markdown" target="_blank" rel="noopener noreferrer">OpenAI 原图</a></p>
+              </details>
+            </td>
+            <td><strong><span class="capability-status" data-state="conditional"><span class="capability-icon" aria-hidden="true"></span>部分支持</span></strong>宿主可以提前打开面板。面板可以先开放一部分操作，也可以等工具结果回来再让用户操作。 <a href="https://modelcontextprotocol.io/extensions/apps/overview#how-mcp-apps-work" target="_blank" rel="noopener noreferrer">工具事件</a></td>
+            <td><strong><span class="capability-status" data-state="unverified"><span class="capability-icon" aria-hidden="true"></span>暂无法确认</span></strong>官方火焰图演示确认了面板可操作，首次可操作的时机尚未确认。 <a href="https://code.visualstudio.com/updates/v1_109/#_support-for-mcp-apps" target="_blank" rel="noopener noreferrer">内联示例</a></td>
+          </tr>
+          <tr class="capability-row">
+            <th scope="row">插件全屏</th>
+            <td><strong><span class="capability-status" data-state="not-applicable"><span class="capability-icon" aria-hidden="true"></span>不适用</span></strong>这是界面生成方式，插件展示模式由具体产品决定。</td>
+            <td><strong><span class="capability-status" data-state="not-applicable"><span class="capability-icon" aria-hidden="true"></span>不适用</span></strong>此列比较回答本身的界面。ChatGPT 插件全屏见右列。</td>
+            <td><strong><span class="capability-status" data-state="conditional"><span class="capability-icon" aria-hidden="true"></span>部分支持</span></strong>ChatGPT 能全屏打开插件面板，并保留输入框。VS Code 的面板只显示在对话里。 <a href="https://developers.openai.com/plugins/concepts/ui-guidelines#fullscreen" target="_blank" rel="noopener noreferrer">ChatGPT 全屏指南</a></td>
+            <td><strong><span class="capability-status" data-state="unsupported"><span class="capability-icon" aria-hidden="true"></span>不支持</span></strong>VS Code 当前只支持内联模式。 <a href="https://code.visualstudio.com/api/extension-guides/ai/mcp#mcp-apps" target="_blank" rel="noopener noreferrer">显示模式</a></td>
+          </tr>
+          <tr>
+            <th scope="row">后端怎么接</th>
+            <td><strong>接开发者自己的 API 或工具。</strong>前端发起读写请求，调度、权限和持久化由后端负责。 <a href="https://a2ui.org/concepts/actions-and-functions/" target="_blank" rel="noopener noreferrer">服务端函数</a></td>
+            <td><strong>回答内走受限 API，自有后端走工具接入。</strong>回答脚本管理局部交互，训练或推理服务可通过独立的 MCP 工具接入 ChatGPT。 <a href="https://openai.com/index/how-we-built-intelligent-ui/#how-chatgpt-renders-an-answer" target="_blank" rel="noopener noreferrer">运行时</a> · <a href="https://developers.openai.com/plugins/build/chatgpt-ui" target="_blank" rel="noopener noreferrer">工具接入</a></td>
+            <td><strong>面板经宿主桥接调用业务工具。</strong>MCP Server 可读取报告、查询作业、提交任务，并负责校验权限和保存结果。 <a href="https://modelcontextprotocol.io/extensions/apps/overview" target="_blank" rel="noopener noreferrer">调用与权限</a></td>
+            <td><strong>Copilot 可接本地或远程 MCP Server。</strong>例如本地进程走 <code>stdio</code>，远程服务走 Streamable HTTP。可用工具及审批受会话和组织策略约束。 <a href="https://code.visualstudio.com/docs/agents/reference/mcp-configuration" target="_blank" rel="noopener noreferrer">配置参考</a> · <a href="https://code.visualstudio.com/api/extension-guides/ai/mcp#tools" target="_blank" rel="noopener noreferrer">审批说明</a></td>
+          </tr>
+          <tr id="genui-inline-actions">
+            <th scope="row">卡片点选后会发生什么</th>
+            <td>
+              <ul class="inline-action-list" role="list">
+                <li><span class="capability-icon" aria-hidden="true"></span>暂存选项</li>
+                <li><span class="capability-icon" aria-hidden="true"></span>更新预览</li>
+                <li><span class="capability-icon" aria-hidden="true"></span>把操作交给 Agent</li>
+                <li><span class="capability-icon" aria-hidden="true"></span>调用后端工具</li>
+              </ul>
+              以 A2UI 为例，按钮可把选项作为事件交给 Agent，也可调用已接入的后端。 <a href="https://a2ui.org/concepts/actions-and-functions/" target="_blank" rel="noopener noreferrer">界面事件</a> · <a href="https://a2ui.org/guides/mcp-catalog/" target="_blank" rel="noopener noreferrer">后端调用</a>
+            </td>
+            <td>
+              <ul class="inline-action-list" role="list">
+                <li><span class="capability-icon" aria-hidden="true"></span>暂存选项</li>
+                <li><span class="capability-icon" aria-hidden="true"></span>更新预览</li>
+              </ul>
+              公开示例支持拖动滑块重画图表，回复继续生成时会保留滑块位置。 <a href="https://openai.com/index/how-we-built-intelligent-ui/#the-client-runtime-manages-execution-state-and-interaction" target="_blank" rel="noopener noreferrer">回答内交互</a>
+            </td>
+            <td>
+              <ul class="inline-action-list" role="list">
+                <li><span class="capability-icon" aria-hidden="true"></span>暂存选项</li>
+                <li><span class="capability-icon" aria-hidden="true"></span>更新预览</li>
+                <li><span class="capability-icon" aria-hidden="true"></span>构造提问</li>
+                <li><span class="capability-icon" aria-hidden="true"></span>给 Agent 发消息（宿主支持时）</li>
+                <li><span class="capability-icon" aria-hidden="true"></span>调用后端工具</li>
+              </ul>
+              <code>ui/message</code> 交由宿主决定填入聊天框还是发送。<code>tools/call</code> 可查询数据或提交变更。 <a href="https://developers.openai.com/plugins/build/chatgpt-ui#manage-state" target="_blank" rel="noopener noreferrer">卡片状态</a> · <a href="https://apps.extensions.modelcontextprotocol.io/api/documents/overview.html#bidirectional-communication" target="_blank" rel="noopener noreferrer">消息与工具</a>
+            </td>
+            <td>
+              <ul class="inline-action-list" role="list">
+                <li><span class="capability-icon" aria-hidden="true"></span>暂存选项</li>
+                <li><span class="capability-icon" aria-hidden="true"></span>更新预览</li>
+                <li><span class="capability-icon" aria-hidden="true"></span>构造提问并填入聊天框</li>
+                <li><span class="capability-icon" aria-hidden="true"></span>调用后端工具</li>
+              </ul>
+              用户编辑后可自己点发送。卡片也可单独按会话权限请求调用后端工具。 <a href="https://code.visualstudio.com/api/extension-guides/ai/mcp#mcp-apps" target="_blank" rel="noopener noreferrer">聊天框行为</a> · <a href="https://github.com/microsoft/mcp-for-beginners/blob/main/03-GettingStarted/15-mcp-apps/README.md" target="_blank" rel="noopener noreferrer">工具调用示例</a>
+            </td>
+          </tr>
+          <tr id="genui-components">
+            <th scope="row">组件从哪来</th>
+            <td><strong>组件随实现而定。</strong>整页生成可用 Web 基础元素，声明式方案使用宿主应用注册的目录。 <a href="https://a2ui.org/concepts/overview/" target="_blank" rel="noopener noreferrer">A2UI 组件目录</a></td>
+            <td><strong>OpenAI 提供原生组件，完整清单尚未公开确认。</strong>文章点名 <code>box</code>、<code>text</code>，演示中还有 <code>button</code> 和 <code>checkbox</code>。 <a href="https://openai.com/index/how-we-built-intelligent-ui/" target="_blank" rel="noopener noreferrer">公开组件示例</a></td>
+            <td><strong>开发者可以选用自己的 Web 组件库。</strong>ChatGPT 插件也可用公开的 <code>@openai/apps-sdk-ui</code> 编写面板。 <a href="https://openai.github.io/apps-sdk-ui/" target="_blank" rel="noopener noreferrer">组件目录</a> · <a href="https://github.com/openai/apps-sdk-ui" target="_blank" rel="noopener noreferrer">源码</a></td>
+            <td><strong>面板组件随各个 MCP App 提供。</strong>应用作者可以打包自己的前端，例如 Storybook 在 Copilot 聊天内展示自己的组件预览。 <a href="https://code.visualstudio.com/blogs/2026/01/26/mcp-apps-support#_partner-spotlight-storybook" target="_blank" rel="noopener noreferrer">Storybook 案例</a></td>
+          </tr>
+          <tr>
+            <th scope="row">公开推出时间</th>
+            <td><strong>以 Google 的公开节点为例。</strong><ol class="ui-dates" role="list"><li><time datetime="2025-11-18">2025.11.18</time><a href="https://research.google/blog/generative-ui-a-rich-custom-visual-interactive-user-experience-for-any-prompt/" target="_blank" rel="noopener noreferrer">Gemini 与搜索 AI Mode 试验</a></li><li><time datetime="2025-12-15">2025.12.15</time><a href="https://developers.googleblog.com/en/introducing-a2ui-an-open-project-for-agent-driven-interfaces/" target="_blank" rel="noopener noreferrer">A2UI 项目公开</a></li></ol></td>
+            <td><strong>随 GPT‑6 分批推出。</strong><ol class="ui-dates" role="list"><li><time datetime="2026-10-07">2026.10.07</time><a href="https://openai.com/zh-Hans-CN/index/gpt-6-for-everyone/" target="_blank" rel="noopener noreferrer">ChatGPT 聊天上线</a></li><li><time datetime="2026-12-18">2026.12.18</time><a href="https://openai.com/index/how-we-built-intelligent-ui/" target="_blank" rel="noopener noreferrer">工程架构公开</a></li></ol></td>
+            <td><strong>从开源项目发展到正式扩展。</strong><ol class="ui-dates" role="list"><li><time datetime="2025-05">2025.05</time><a href="https://registry.npmjs.org/@mcp-ui%2Fserver" target="_blank" rel="noopener noreferrer">MCP-UI 服务端包公开</a></li><li><time datetime="2026-01-26">2026.01.26</time><a href="https://blog.modelcontextprotocol.io/posts/2026-01-26-mcp-apps/" target="_blank" rel="noopener noreferrer">MCP Apps 正式上线</a></li></ol></td>
+            <td><strong>先上 Insiders，后进稳定版。</strong><ol class="ui-dates" role="list"><li><time datetime="2026-01-26">2026.01.26</time><a href="https://code.visualstudio.com/blogs/2026/01/26/mcp-apps-support" target="_blank" rel="noopener noreferrer">Insiders 开放</a></li><li><time datetime="2026-02-04">2026.02.04</time><a href="https://code.visualstudio.com/updates/v1_109/#_support-for-mcp-apps" target="_blank" rel="noopener noreferrer">1.109 稳定版加入支持</a></li></ol><a href="https://code.visualstudio.com/api/extension-guides/ai/mcp#mcp-apps" target="_blank" rel="noopener noreferrer">当前为实验性集成</a></td>
+          </tr>
+        </tbody>
+        <tbody aria-label="训练与推理场景">
+          <tr id="genui-client-design">
+            <th scope="row">训练场景</th>
+            <td><strong>按问题组织诊断证据。</strong>定位训练变慢时，组合 step 耗时、各 rank 通信等待、显存变化和异常算子，链接原始 trace。 <a href="https://docs.pytorch.org/docs/main/profiler" target="_blank" rel="noopener noreferrer">采集数据示例</a></td>
+            <td><strong>解释某个局部现象。</strong>用少量已核实的样本做 step 分段图，让用户点选数据读取、前反向计算或通信阶段。</td>
+            <td><strong>把专业工具嵌入对话。</strong>打开 trace 查看器或采集表单，选择作业、rank 和区间，再通过后端提交采集并查询状态。</td>
+            <td><strong>从 IDE 内的热点分析回到训练代码。</strong>以官方 CPU 火焰图为样例，接入训练 trace 面板后，可在聊天里检查数据加载或算子调用栈，再结合仓库源码定位函数。 <a href="https://code.visualstudio.com/blogs/2026/01/26/mcp-apps-support#_performance-profiler-visualization" target="_blank" rel="noopener noreferrer">火焰图示例</a></td>
+          </tr>
+          <tr>
+            <th scope="row">推理场景</th>
+            <td><strong>探索性能取舍。</strong>按当前问题组合模型版本、请求长度和并发度的对照视图，联动筛选首 Token 延迟、尾延迟和吞吐。 <a href="https://docs.nvidia.com/aiperf/reference/ai-perf-metrics-reference" target="_blank" rel="noopener noreferrer">压测指标</a></td>
+            <td><strong>解释结果或做轻量试算。</strong>在回答里让用户拖动区间对照两次压测的延迟阶段，或调整并发做估算，并区分实测和估算。</td>
+            <td><strong>核对整套配置后，一次提交压测。</strong><ol class="ui-flow" role="list"><li><span>配置草稿</span></li><li><span>预览差异</span></li><li><span>确认提交</span></li><li><span>回显作业</span></li></ol>并发和请求长度一起提交。修改已有配置时，未改的选填项保留原值。</td>
+            <td><strong>把压测结果与代码改动放在同一工作区。</strong>由团队的 MCP App 展示基线与候选版本，开发者同时检查 Git diff、推理配置和终端日志。 <a href="https://docs.github.com/en/copilot/concepts/copilot-surfaces/copilot-in-ides?tool=vscode" target="_blank" rel="noopener noreferrer">Copilot 工作区能力</a></td>
+          </tr>
+          <tr>
+            <th scope="row">验证与留存</th>
+            <td><strong>分别核验生成速度、交互和指标。</strong>保留原始采集入口。Google Research 的偏好比较排除了生成耗时。 <a href="https://arxiv.org/abs/2604.09577" target="_blank" rel="noopener noreferrer">评估设置</a></td>
+            <td><strong>流式更新应保留用户已选状态。</strong>交接时保存引用原始数据的报告，方便从工作台继续复核。 <a href="agent-client-evolution.html#ecosystem">工作台入口</a></td>
+            <td><strong>服务端留存可追溯的作业和配置。</strong>重跑或修改发布配置时，由宿主转发工具调用，按权限与确认流程执行。 <a href="https://modelcontextprotocol.io/extensions/apps/overview" target="_blank" rel="noopener noreferrer">宿主与工具权限</a></td>
+            <td><strong>同一个工具同时保留图形和文字结果。</strong>按目标 VS Code 会话测试内联渲染、操作审批和文字回退，报告附上可复查的运行 ID。 <a href="https://code.visualstudio.com/api/extension-guides/ai/mcp#mcp-apps" target="_blank" rel="noopener noreferrer">兼容性建议</a></td>
+          </tr>
+        </tbody>
+        <tbody id="genui-vendors" aria-label="四家计算工具厂商的公开进展">
+          <tr>
+            <th scope="row">英伟达</th>
+            <td><strong>Nsight 在既有报告里解释指标和源码。</strong>运行时生成视图的布局或交互尚待确认。 <a href="https://docs.nvidia.com/nsight-compute/NsightCompute/index.html#nsight-copilot" target="_blank" rel="noopener noreferrer">Nsight Compute</a></td>
+            <td><strong>公开入口是 Nsight 自带的 Copilot。</strong>它可带着报告上下文问答，ChatGPT Intelligent UI 集成仍待确认。</td>
+            <td><strong>已开放 CUDA 文档 MCP 与性能工具 Skills。</strong>暂未查到 Nsight 性能工具发布 MCP Apps 界面的证据。 <a href="https://developer.nvidia.com/nsight-ai" target="_blank" rel="noopener noreferrer">Nsight AI</a></td>
+            <td><strong>CUDA 文档 MCP 可按远程服务器接入。</strong>NVIDIA 提供文档搜索端点，VS Code 支持相应的 MCP 传输。Nsight 专用面板的发布情况仍待确认。 <a href="https://developer.nvidia.com/nsight-ai" target="_blank" rel="noopener noreferrer">NVIDIA 端点</a> · <a href="https://code.visualstudio.com/docs/agents/reference/mcp-configuration" target="_blank" rel="noopener noreferrer">VS Code 配置</a></td>
+          </tr>
+          <tr>
+            <th scope="row">阿里平头哥</th>
+            <td><strong>Agent 把诊断动态标注到既有时间线。</strong>洞察可关联到具体 kernel 或时间点，并随 Asight 报告保存。 <a href="https://developer.t-head.cn/docs_center/doc_detail/index.html?chapterId=1075&amp;projectId=1" target="_blank" rel="noopener noreferrer">Asight AI Insight</a></td>
+            <td><strong>公开示例由 Qwen Code 或 Qoder 发起。</strong>洞察在 Asight 中查看，ChatGPT Intelligent UI 集成仍待确认。</td>
+            <td><strong>Asight MCP 开放分析并把结果写回 Asight。</strong>支持报告对比与热点定位，向兼容宿主交付面板的证据仍待确认。 <a href="https://developer.t-head.cn/docs_center/doc_detail/index.html?chapterId=1075&amp;projectId=1" target="_blank" rel="noopener noreferrer">Asight MCP</a></td>
+            <td><strong>公开文档演示 Qoder，Copilot 集成待确认。</strong>Asight 提供 HTTP MCP 服务，已展示的诊断结果仍呈现在 Asight 时间线。 <a href="https://developer.t-head.cn/docs_center/doc_detail/index.html?chapterId=1075&amp;projectId=1" target="_blank" rel="noopener noreferrer">Asight 接入示例</a></td>
+          </tr>
+          <tr>
+            <th scope="row">摩尔线程</th>
+            <td><strong>Moore Perf 提供预置的性能分析视图。</strong>已有时间线和算子分析 GUI，运行时生成视图的布局仍待确认。 <a href="https://docs.mthreads.com/mooreperf/mooreperf-doc-online/moore_perf_compute/introduction/" target="_blank" rel="noopener noreferrer">Moore Perf</a></td>
+            <td><strong>公开产品是自有 Agent MUSACode。</strong>它支持算子开发、代码审阅和命令确认，ChatGPT Intelligent UI 集成仍待确认。</td>
+            <td><strong>MUSACode 可作为 MCP 工具调用方。</strong>Moore Perf 是否已发布可嵌入的 MCP Apps 面板仍待确认。 <a href="https://docs.mthreads.com/musacode/musacode-doc-online/%E4%BD%BF%E7%94%A8/" target="_blank" rel="noopener noreferrer">MUSACode MCP 配置</a></td>
+            <td><strong>已有 VS Code 扩展和独立的 Agent 侧栏。</strong>MUSA for VS Code 集成 MUSACode，Copilot 对话内的 Moore Perf MCP Apps 面板仍待确认。 <a href="https://docs.mthreads.com/musa-for-vscode/musa-for-vscode-doc-online/introduction/" target="_blank" rel="noopener noreferrer">MUSA for VS Code</a></td>
+          </tr>
+          <tr>
+            <th scope="row">寒武纪</th>
+            <td><strong>已公开专业 GUI 和规则驱动的诊断。</strong>CNPerf-GUI 支持日志对时与迭代分析，CNAdvisor 根据经验库给建议。生成视图仍待确认。 <a href="https://developer.cambricon.com/index/article/details.html?id=11" target="_blank" rel="noopener noreferrer">寒武纪开发者社区</a></td>
+            <td><strong>ChatGPT Intelligent UI 集成仍待确认。</strong>已披露的训推工具以性能采集、分析与自动诊断为主。</td>
+            <td><strong>公开资料主要覆盖 CNPerf 等分析工具。</strong>暂未找到这些工具发布 MCP Apps 界面资源的证据。 <a href="https://static.cninfo.com.cn/finalpage/2026-03-13/1225007340.PDF#page=6" target="_blank" rel="noopener noreferrer">软件平台披露</a></td>
+            <td><strong>CNStudio 已公开支持 VS Code。</strong>其公开手册列出 BANG C 补全、编辑和调试能力。Copilot 对话内的性能面板仍待确认。 <a href="https://forum.cambricon.com/uploadfile/user/file/20201125/1606289569721872.pdf#page=7" target="_blank" rel="noopener noreferrer">CNStudio 手册</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div></section>
+
+  <section class="chapter band" id="debate" aria-labelledby="debate-title"><div class="frame">
+    <div class="section-head"><h2 id="debate-title">同一个开发者，会为不同任务换界面</h2><p>TUI 是终端内的交互式文本界面。CLI 还包括适合脚本和 CI 的非交互命令。GUI 则包括 IDE 图形面板、网页和桌面应用。界面、执行位置和运行方式可以分别选择。</p></div>
+    <div class="table-wrap msds-panel" tabindex="0" role="region" aria-labelledby="debate-title">
+      <table class="compare">
+        <thead><tr><th scope="col">对比维度</th><th scope="col">TUI / CLI</th><th scope="col">IDE GUI</th><th scope="col">网页 / 桌面 GUI</th></tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row">适合谁和什么场景</th>
+            <td>习惯 Shell 的开发者、SRE、经常通过 SSH 工作的人。就地调试、批量维护、跑测试和 CI。</td>
+            <td>代码阅读者和评审者。跨文件修改、逐段看 diff、边调试边对话。</td>
+            <td>跨仓库负责人、评审者、产品、设计和运营。同屏监看并行或长时任务，验收网页和文档，管理自动化与连接器。</td>
+          </tr>
+          <tr>
+            <th scope="row">优势</th>
+            <td>贴近当前目录和环境。CLI 的非交互命令易于串接脚本、记录和复跑。</td>
+            <td>和选区、符号、文件树、测试、终端共处，审查完可直接回代码。</td>
+            <td>能并排呈现多个对象，便于查找、交接、配置和复核。</td>
+          </tr>
+          <tr>
+            <th scope="row">摩擦</th>
+            <td>入门依赖命令和环境知识。多任务状态、视觉产出和跨角色审查需要额外组织。</td>
+            <td>切换到多仓库统筹、复杂排程和非代码交付时，项目窗口容易变得拥挤。</td>
+            <td>功能随客户端和账号变化。复杂批量操作仍需要稳定的命令或 API。</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <aside class="insight"><strong>我的判断</strong><p>TUI 会继续承担高频的本地交互，CLI / API 承担可组合执行，IDE 保持代码编辑和审查的优势，GUI 工作台承担跨任务监督与协作。理想的用户路径是从终端发起，回 IDE 逐段审，必要时在工作台交接。它依赖可移交的会话、权限与结果。VS Code 已支持打开部分来自 Copilot CLI、GitHub Copilot App、Claude Code 和 Codex 的本地会话。 <a href="https://code.visualstudio.com/docs/agents/run/sessions/manage-sessions" target="_blank" rel="noopener noreferrer">VS Code 文档</a></p></aside>
+
+    <div class="survey-grid">
+      <figure class="panel chart-bars msds-panel"><figcaption><h3>今天在哪用 Agent？</h3><p>Superconductor 2026 · SF Ruby Conf 受访者 · 典型一天使用的界面，可多选</p></figcaption>
+        <div class="bar-row"><span>终端</span><div class="bar-track"><i style="--pct:78%"></i></div><b>78%</b></div>
+        <div class="bar-row"><span>IDE</span><div class="bar-track"><i style="--pct:41%"></i></div><b>41%</b></div>
+        <div class="bar-row"><span>本地 Agent 工作台</span><div class="bar-track"><i style="--pct:12%"></i></div><b>12%</b></div>
+        <div class="bar-row"><span>云端 Agent 工作台</span><div class="bar-track"><i style="--pct:11%"></i></div><b>11%</b></div>
+        <p class="small">终端选项涵盖终端使用，调查没有进一步区分 TUI 与普通 CLI。这一会议样本中 84% 每天使用 Claude Code，适合观察高活跃群体。 <a href="https://www.superconductor.com/state-of-agentic-engineering-2026" target="_blank" rel="noopener noreferrer">原始调查</a></p>
+      </figure>
+      <div class="panel survey-context msds-panel"><h3>未来会更偏好哪种？</h3>
+        <p>截至截点，我查阅的公开资料里没有找到具代表性、直接询问未来 Agent TUI 与 GUI 偏好的调查。大样本能回答采用情况，会议样本能回答一群人现在从哪里进入。</p>
+        <ul class="evidence">
+          <li><b>采用情况。</b> Stack Overflow 2026 的该题有 17,464 人回答，26.2% 选了「AI Agent 或自动化工作流」，问的是使用哪类工具。JetBrains 调查覆盖逾 15,000 名专业开发者，报告主要比较工具采用率。 <a href="https://survey.stackoverflow.co/2026/ai/data" target="_blank" rel="noopener noreferrer">Stack Overflow</a> · <a href="https://blog.jetbrains.com/research/2026/08/ai-coding-agent-adoption-2026/" target="_blank" rel="noopener noreferrer">JetBrains</a></li>
+          <li><b>偏好随任务变化。</b> 一项面向云工具的 60 人研究中，资源操作偏向 CLI，监控偏向 Web 控制台。对象早于本轮编码 Agent，适合做场景类比。 <a href="https://arxiv.org/abs/2209.07365" target="_blank" rel="noopener noreferrer">研究论文</a></li>
+        </ul>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="chapter frame" id="app-surfaces" aria-labelledby="app-surfaces-title">
+    <div class="section-head"><h2 id="app-surfaces-title">ChatGPT 与 Claude 的应用形态</h2></div>
+    <figure class="form-spectrum" aria-labelledby="form-spectrum-title">
+      <figcaption>
+        <h3 id="form-spectrum-title">应用形态从一次工具调用走向独立入口</h3>
+        <p>按应用界面的参与程度和入口的独立性排序。配图来自 OpenAI 官方文档，点击可查看原文或完整演示。</p>
+      </figcaption>
+      <ol class="form-steps">
+        <li class="msds-panel form-step">
+          <figure class="form-preview">
+            <a href="https://developers.openai.com/plugins/build/extensions?site_locale=en" target="_blank" rel="noopener noreferrer"><img src="../assets/openai-plugin-extensions/chatgpt-plugin-surfaces.webp" width="1600" height="769" loading="lazy" alt="OpenAI 官方插件触点总览，标出设置、输入框、对话、侧面板和全局侧栏"></a>
+            <figcaption>插件触点总览</figcaption>
+          </figure>
+          <h4>连接与工具调用</h4>
+          <dl><div><dt>ChatGPT</dt><dd>插件通过 MCP Server 暴露工具，向模型返回结果。</dd></div><div><dt>Claude</dt><dd>连接授权后，可查询服务数据或调用服务提供的操作。</dd></div></dl>
+        </li>
+        <li class="msds-panel form-step">
+          <figure class="form-preview">
+            <a href="https://developers.openai.com/plugins/build/extensions?site_locale=en#extended-forms" target="_blank" rel="noopener noreferrer"><img src="../assets/openai-plugin-extensions/image-picker-poster.webp" width="1280" height="755" loading="lazy" alt="OpenAI 官方扩展表单演示，用户在对话中选择 CAD 零件"></a>
+            <figcaption>扩展表单 · 对话内选择零件</figcaption>
+          </figure>
+          <h4>对话内交互</h4>
+          <dl><div><dt>ChatGPT</dt><dd>MCP Apps 可在对话中呈现组件，扩展表单可收集结构化输入。</dd></div><div><dt>Claude</dt><dd>Interactive Connectors 可用内联卡片展示摘要、确认或单步操作，例如更新 Asana 任务状态。</dd></div></dl>
+        </li>
+        <li class="msds-panel form-step">
+          <figure class="form-preview">
+            <a href="https://developers.openai.com/plugins/build/extensions?site_locale=en#file-viewers-and-editors" target="_blank" rel="noopener noreferrer"><img src="../assets/openai-plugin-extensions/file-viewer-poster.webp" width="1280" height="755" loading="lazy" alt="OpenAI 官方文件查看器演示，CAD 文件显示在对话右侧"></a>
+            <figcaption>文件查看器 · 与对话并排</figcaption>
+          </figure>
+          <h4>会话侧栏</h4>
+          <dl><div><dt>ChatGPT</dt><dd>Conversation Panels 与对话并排，受支持的文件也可打开专用查看器或编辑器。</dd></div><div><dt>Claude</dt><dd>可一边对话一边操作连接器界面，也可从面板展开全屏。</dd></div></dl>
+        </li>
+        <li class="msds-panel form-step">
+          <figure class="form-preview">
+            <a href="https://developers.openai.com/plugins/build/extensions?site_locale=en#sidebar-apps" target="_blank" rel="noopener noreferrer"><img src="../assets/openai-plugin-extensions/sidebar-entrypoint-poster.webp" width="1280" height="755" loading="lazy" alt="OpenAI 官方侧栏应用演示，从全局侧栏打开 Bits &amp; Bolts 零件库"></a>
+            <figcaption>侧栏应用 · 全屏零件库</figcaption>
+          </figure>
+          <h4>独立应用入口</h4>
+          <dl><div><dt>ChatGPT</dt><dd>Sidebar Apps 可从全局侧栏全屏打开，例如用 Canva 创建或预览设计。Deep Links 可直达应用里的页面或对象。</dd></div><div><dt>Claude</dt><dd>可从资料库打开支持的交互连接器，或固定到当前浏览器的侧栏，再进入全屏工作。</dd></div></dl>
+        </li>
+      </ol>
+      <p class="spectrum-note"><strong>OpenAI MCP Extensions</strong> 在 MCP 和 MCP Apps 之上提供 ChatGPT 专用入口，例如全局侧栏、输入框提及和文件查看器。<strong>Claude Interactive Connectors</strong> 通过 MCP Apps 呈现可操作的连接器界面，具体视图和操作由连接器提供。<a href="https://developers.openai.com/plugins/build/extensions?site_locale=en" target="_blank" rel="noopener noreferrer">OpenAI Plugin Extensions</a> · <a href="https://support.claude.com/en/articles/13454812-use-interactive-connectors-in-claude" target="_blank" rel="noopener noreferrer">Claude Interactive Connectors</a></p>
+    </figure>
+    <p class="spectrum-note"><a href="agent-client-evolution.html#ecosystem">回到工作台导航分析</a></p>
+  </section>
+
+  <section class="chapter band" id="competition" aria-labelledby="competition-title"><div class="frame">
+    <div class="section-head">
+      <h2 id="competition-title">竞争分析</h2>
+      <p>每个维度列出国外和国内各 3 个对标对象。开发工具按功能重合度和公开界面的参考价值排序，国外算力生态按训练、推理和集群部署的对标优先级排序。昇腾国内一列采用中国数据中心 AI 芯片出货份额。人数按来源标明统计对象，工具用户、生态开发者和社区月活各自列示。</p>
+    </div>
+    <nav class="chapter-links section-head" aria-label="竞争分析子章节">
+      <a href="#competition-tools">MindStudio 开发工具</a>
+      <a href="#competition-ecosystems">昇腾算力生态</a>
+      <a href="#agent-benchmark">Nsight AI 与 msAgent</a>
+    </nav>
+    <div class="competition-baseline" role="group" aria-label="昇腾开发者规模">
+      <p>昇腾认证开发者 <strong>462 万</strong>（2026 年 12 月大会沟通会）。 <a href="https://enterprise.yesky.com/41/389041.shtml" target="_blank" rel="noopener noreferrer">沟通会报道</a></p>
+      <p>CANN 社区月活 <strong>8,622 人</strong>（2026 年 11 月）。 <a href="https://www.cctime.com/html/2026-12-10/1748148.htm" target="_blank" rel="noopener noreferrer">社区统计报道</a></p>
+    </div>
+    <div class="competition-grid">
+      <section class="msds-panel competition-group" aria-labelledby="competition-tools">
+        <header class="msds-panel__header">
+          <h3 class="msds-panel-title" id="competition-tools">MindStudio</h3>
+          <span class="competition-scope">开发工具与调优体验</span>
+        </header>
+        <div class="msds-panel__body competition-regions">
+          <section aria-labelledby="competition-tools-global">
+            <h4 id="competition-tools-global">国外 TOP 3</h4>
+            <ol>
+              <li><a href="https://developer.nvidia.com/nsight-systems" target="_blank" rel="noopener noreferrer">NVIDIA</a><p>Nsight Systems / Nsight Compute，系统时间线与 CUDA 算子分析。</p><p class="competition-metric">Nsight 用户数未见公开披露。CUDA 开发者 <strong>超 1,100 万</strong>（2026 年 12 月）。 <a href="https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/" target="_blank" rel="noopener noreferrer">NVIDIA 披露</a></p></li>
+              <li><a href="https://rocm.docs.amd.com/en/latest/components/profiling-tools-overview.html" target="_blank" rel="noopener noreferrer">AMD</a><p>ROCm Systems Profiler / Compute Profiler，系统追踪与 GPU 算子分析。</p><p class="competition-metric">ROCm Profilers 用户数未见公开披露。</p></li>
+              <li><a href="https://dgpu-docs.intel.com/configuration-and-optimization/developer-tools.html" target="_blank" rel="noopener noreferrer">Intel</a><p>VTune Profiler，CPU 与 GPU 协同分析及性能热点定位。</p><p class="competition-metric">VTune 用户数未见公开披露。通过 Intel 工具使用 oneAPI 的开发者 <strong>680 万</strong>（2024 年 11 月）。 <a href="https://www.intel.com/content/www/us/en/developer/articles/news/oneapi-news-updates.html" target="_blank" rel="noopener noreferrer">Intel 披露</a></p></li>
+            </ol>
+          </section>
+          <section aria-labelledby="competition-tools-china">
+            <h4 id="competition-tools-china">国内 TOP 3</h4>
+            <ol>
+              <li><a href="https://developer.t-head.cn/docs_center/doc_guide/index.html?chapterId=748&amp;projectId=40" target="_blank" rel="noopener noreferrer">阿里平头哥</a><p>Asight Systems / Asight Compute，系统时间线和算子性能分析。</p><p class="competition-metric">Asight 用户数未见公开披露。</p></li>
+              <li><a href="https://www.cambricon.com/index.php?a=lists&amp;c=index&amp;catid=71&amp;m=content" target="_blank" rel="noopener noreferrer">寒武纪</a><p>NeuWare 中的 CNPerf-GUI / CNAdvisor，多机多卡分析与专家调优建议。</p><p class="competition-metric">CNPerf-GUI / CNAdvisor 用户数未见公开披露。</p></li>
+              <li><a href="https://docs.mthreads.com/mooreperf/mooreperf-doc-online/moore_perf_system/user_guide/" target="_blank" rel="noopener noreferrer">摩尔线程</a><p>Moore Perf System / Moore Perf Compute，系统和算子级 GUI。</p><p class="competition-metric">Moore Perf 用户数未见公开披露。公司各类开发者 <strong>超 80 万</strong>（2026 年半年报）。 <a href="https://static.cninfo.com.cn/finalpage/2026-08-10/1225465335.PDF#page=18" target="_blank" rel="noopener noreferrer">摩尔线程半年报</a></p></li>
+            </ol>
+          </section>
+        </div>
+      </section>
+      <section class="msds-panel competition-group" aria-labelledby="competition-ecosystems">
+        <header class="msds-panel__header">
+          <h3 class="msds-panel-title" id="competition-ecosystems">昇腾</h3>
+          <span class="competition-scope">AI 芯片与算力生态</span>
+        </header>
+        <div class="msds-panel__body">
+          <div class="competition-regions">
+            <section aria-labelledby="competition-ecosystems-global">
+              <h4 id="competition-ecosystems-global">国外 TOP 3</h4>
+              <ol>
+                <li><a href="https://www.nvidia.com/en-us/data-center/products/" target="_blank" rel="noopener noreferrer">NVIDIA</a><p>数据中心 GPU、CUDA 和 HGX / DGX 集群平台。</p><p class="competition-metric">CUDA 开发者 <strong>超 1,100 万</strong>（2026 年 12 月）。 <a href="https://blogs.nvidia.com/blog/ian-buck-gtc-dc-26/" target="_blank" rel="noopener noreferrer">NVIDIA 披露</a></p></li>
+                <li><a href="https://www.amd.com/en/products/accelerators/instinct.html" target="_blank" rel="noopener noreferrer">AMD</a><p>Instinct 加速器、ROCm 软件栈和机架级 AI 基础设施。</p><p class="competition-metric">ROCm 生态开发者数未见公开披露。</p></li>
+                <li><a href="https://github.com/GoogleCloudPlatform/cluster-toolkit" target="_blank" rel="noopener noreferrer">Google Cloud</a><p>Cloud TPU 和 Cluster Toolkit，支持大规模云端训练与推理。</p><p class="competition-metric">Cloud TPU 开发者数未见公开披露。</p></li>
+              </ol>
+            </section>
+            <section aria-labelledby="competition-ecosystems-china">
+              <h4 id="competition-ecosystems-china">国内 TOP 3</h4>
+              <ol>
+                <li><a href="https://www.alibabacloud.com/zh/press-room/alibaba-announces-comprehensive-full-stack-ai" target="_blank" rel="noopener noreferrer">阿里平头哥</a><p>真武 PPU，出货份额约 7%。</p><p class="competition-metric">真武 PPU 生态开发者数未见公开披露。</p></li>
+                <li><a href="https://www.cambricon.com/" target="_blank" rel="noopener noreferrer">寒武纪</a><p>思元系列和 NeuWare，出货份额约 5%。</p><p class="competition-metric">NeuWare 开发者规模未见可核验的官方人数。</p></li>
+                <li><a href="https://cloud.baidu.com/product/aihc-private.html" target="_blank" rel="noopener noreferrer">百度昆仑芯</a><p>昆仑芯 P800 和百舸训推平台，出货份额约 4%。</p><p class="competition-metric">昆仑芯生态开发者数未见公开披露。</p></li>
+              </ol>
+            </section>
+          </div>
+          <p class="competition-source">份额统计对象为 2026 年上半年中国数据中心 AI 芯片出货量。 <a href="https://www.stcn.com/article/detail/4247399.html" target="_blank" rel="noopener noreferrer">证券时报援引 IDC 数据</a></p>
+        </div>
+      </section>
+    </div>
+    <section class="agent-benchmark" aria-labelledby="agent-benchmark">
+      <h3 id="agent-benchmark">Nsight AI 与 msAgent 对标</h3>
+      <div class="table-wrap msds-panel" tabindex="0" role="region" aria-labelledby="agent-benchmark">
+        <table class="compare" aria-labelledby="agent-benchmark">
+          <thead>
+            <tr><th scope="col">对标维度</th><th scope="col">NVIDIA Nsight AI</th><th scope="col">昇腾 msAgent</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">怎么用</th>
+              <td>在 Nsight Compute 的 Copilot 对话框里问当前报告，也可在 Codex、Claude Code 等客户端中使用 Nsight Skills 和 CUDA MCP。</td>
+              <td>在终端用 <code>msagent</code> 启动独立会话，选择 Profiler、Operator 等领域 Agent。也可在 Codex、Claude Code、OpenCode 等客户端中复用其 Skills 和 MCP。</td>
+            </tr>
+            <tr>
+              <th scope="row">性能调优</th>
+              <td>用 Nsight Systems 的 Profiling 数据指导 CPU 代码迁移到 GPU，并对照原实现验证结果。在 Nsight Compute 中解释 CUDA Kernel 的访存与性能瓶颈。</td>
+              <td>Profiler 覆盖昇腾单卡、多卡与集群，定位快慢卡、通信瓶颈和算子热点。Operator 结合 <code>msprof op</code> 的实测与仿真数据分析算子。</td>
+            </tr>
+            <tr>
+              <th scope="row">图表上下文</th>
+              <td>当前报告可附加到对话。报告的指标区块、规则和源码标记可直接发起带上下文的提问。</td>
+              <td>终端中可指定采集目录、Profiling 数据库或 Trace 文件，让 Agent 围绕这些数据诊断并输出结论。</td>
+            </tr>
+            <tr>
+              <th scope="row">Skills</th>
+              <td>公开 Skills 包括 CPU 到 GPU 迁移，以及用 Compute Sanitizer 诊断 CUDA 内存访问和同步问题。</td>
+              <td>性能 Skills 覆盖快慢卡、通信、计算与调度。技能库还提供精度分析和模型量化等专项流程。</td>
+            </tr>
+            <tr>
+              <th scope="row">MCP 与知识</th>
+              <td>CUDA MCP Server 检索 NVIDIA 的 CUDA 文档和代码示例。Nsight Copilot Blueprint 提供可自托管的 AI 后端。</td>
+              <td><code>msprof-mcp</code> 查询和分析用户的 Timeline、通信、算子及 Profiling 数据库。Profiler 也可通过 <code>ascend-doc-mcp</code> 查证昇腾官方文档。</td>
+            </tr>
+            <tr>
+              <th scope="row">谁执行</th>
+              <td>装入 Skills 后，由所选 Agent 客户端运行 Nsight 工具。报告解读可在 Nsight Compute 内置 Copilot 中进行。</td>
+              <td>直接启动时，由 msAgent 自带的运行时调用模型与工具。复用 Skills 和 MCP 时，由接入这些资产的 Agent 执行。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="competition-source">msAgent 能力按本地上游仓库核对。 <a href="https://developer.nvidia.com/nsight-ai" target="_blank" rel="noopener noreferrer">Nsight AI 官方介绍</a> · <a href="https://docs.nvidia.com/nsight-compute/NsightCompute/#nsight-copilot" target="_blank" rel="noopener noreferrer">Nsight Copilot 手册</a> · <a href="https://pypi.org/project/mindstudio-agent/" target="_blank" rel="noopener noreferrer">msAgent 项目说明</a> · <a href="https://gitcode.com/Ascend/msagent/blob/master/docs/zh/user_guide/integration-guide.md" target="_blank" rel="noopener noreferrer">msAgent 接入指南</a></p>
+      <aside class="insight"><strong>图表内的助手入口</strong><p>Nsight Compute 已支持从报告指标直接提问。规划中的 Insight 2.0 在现有性能图表旁提供右侧对话，经 ACP 委派给本机 Agent，并把诊断证据定位回图表。 <a href="用户与模型应用架构.html#insight-2">查看两者在架构图中的位置</a></p></aside>
+    </section>
+  </div></section>
+</main>
+<footer class="frame footer"><p>原有对比资料截至 2026 年 12 月 14 日。生成式界面章节更新于 12 月 22 日。</p><a href="#top">回到顶部 ↑</a></footer>
+<script>
+  const sectionLinks = Array.from(document.querySelectorAll('.topinner nav a'));
+  function highlightSectionLink() {
+    const hash = location.hash;
+    const section = document.getElementById(hash.slice(1))?.closest('main > section');
+    const active = sectionLinks.some(link => link.hash === hash) ? hash : section && '#' + section.id;
+    sectionLinks.forEach(link => {
+      if (link.hash === active) link.setAttribute('aria-current', 'location');
+      else link.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('hashchange', highlightSectionLink);
+  highlightSectionLink();
+</script>
+</body>
+</html>
