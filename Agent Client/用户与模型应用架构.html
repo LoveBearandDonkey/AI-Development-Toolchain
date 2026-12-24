@@ -100,7 +100,7 @@
 
     .agent { --label-y: 574px; left: 44px; }
     .model { --label-y: 725px; left: 44px; }
-    .skill { --label-y: 548px; left: 690px; }
+    .skill { --label-y: 548px; left: 44px; }
     .agent-icon { --label-y: 604px; --icon-gap: 8px; left: 523px; align-items: center; }
     .skill-icon { --label-y: 528px; --icon-gap: 8px; left: 523px; align-items: center; }
     .skill, .skill-icon, .skill-route-label { --label-offset-y: var(--execution-offset-y); }
@@ -122,13 +122,49 @@
       white-space: nowrap;
       cursor: pointer;
     }
-    .architecture-marker img { width: 15px; height: 15px; border-radius: 3px; }
+    .architecture-marker:not(.architecture-marker--icon) img { width: 15px; height: 15px; border-radius: 3px; }
     .architecture-marker:hover, .architecture-marker[aria-expanded="true"] { border-color: var(--brand-blue); }
     .architecture-marker:focus-visible, .architecture-hint a:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
     .architecture-marker[data-relationship-route][aria-expanded="true"], .architecture-marker.is-related {
       --marker-border-width: var(--relationship-highlight-width);
       border-color: var(--brand-blue);
       background: color-mix(in srgb, var(--brand-blue) 8%, var(--surface-1));
+    }
+
+    .architecture-marker--icon {
+      min-block-size: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    .architecture-marker--icon:is(:hover, [aria-expanded="true"]) {
+      box-shadow: 0 0 0 2px var(--brand-blue);
+    }
+
+    .architecture-marker[data-brand] { position: relative; isolation: isolate; }
+    .architecture-marker[data-brand="nvidia"] { --ripple-color: #6aa700; }
+    .architecture-marker[data-brand="ms"] { --ripple-color: #0077ff; }
+
+    .architecture-marker[data-brand]::after {
+      position: absolute;
+      z-index: -1;
+      inset: -2px;
+      border-radius: 8px;
+      background: var(--ripple-color);
+      opacity: 0.16;
+      pointer-events: none;
+      content: "";
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .architecture-marker[data-brand]::after { animation: marker-ripple 2.8s ease-out infinite; }
+      .architecture-marker[data-brand="ms"]::after { animation-delay: -1.4s; }
+    }
+
+    @keyframes marker-ripple {
+      0% { inset: -1px; opacity: 0; }
+      18% { opacity: 0.28; }
+      78%, 100% { inset: -7px; opacity: 0; border-radius: 13px; }
     }
 
     .architecture-hint {
@@ -290,13 +326,12 @@
             <p>垂直业务环境，包含应用增补助手框<br>（AI Embedded）、AI 原生应用</p>
           </div>
           <div class="plane-icons business-icons">
-            <img src="../pic/飞书.png" alt="飞书">
             <img src="../pic/vscode.png" alt="VS Code">
             <img src="../pic/jimeng.png" alt="即梦 AI">
-            <button type="button" class="architecture-marker" id="nsight-compute" data-relationship-target="nsight-ai" data-relationship-route="business-skills" popovertarget="nsight-compute-hint" aria-controls="nsight-compute-hint" aria-expanded="false">
+            <button type="button" class="architecture-marker" id="nsight-compute" data-brand="nvidia" data-relationship-target="nsight-ai" data-relationship-route="business-skills" popovertarget="nsight-compute-hint" aria-controls="nsight-compute-hint" aria-expanded="false">
               <img src="../pic/nvidia-nsight-compute.png" alt="">Nsight Compute
             </button>
-            <button type="button" class="architecture-marker" id="insight-2" data-relationship-target="msagent-assets" data-relationship-route="business-skills" popovertarget="insight-2-hint" aria-controls="insight-2-hint" aria-expanded="false">
+            <button type="button" class="architecture-marker" id="insight-2" data-brand="ms" data-relationship-target="msagent-assets" data-relationship-route="business-skills" popovertarget="insight-2-hint" aria-controls="insight-2-hint" aria-expanded="false">
               <img src="../pic/insight.ico" alt="">Insight 2.0
             </button>
           </div>
@@ -309,7 +344,6 @@
             <p>嵌入 ChatGPT、Claude<br>可全屏或在侧面板打开</p>
           </div>
           <div class="plane-icons mcp-app-icons">
-            <img src="../pic/chatgpt-plugin-canva.svg" alt="Canva">
             <span class="figma-icon"><img src="../pic/figma.png" alt="Figma"></span>
             <img src="../pic/adobe-icon.webp" alt="Adobe">
           </div>
@@ -321,8 +355,8 @@
             <img src="../pic/claude%20app.png" alt="Claude">
             <img src="../pic/google-gemini.svg" alt="Google Gemini">
             <img src="../pic/codex.svg" alt="Codex">
-            <button type="button" class="architecture-marker" id="dsh-client" data-relationship-target="dsh-runtime" data-relationship-route="dsh-client-runtime" popovertarget="dsh-client-hint" aria-label="DeepSeek Harness · 独立桌面客户端" aria-controls="dsh-client-hint" aria-expanded="false">
-              <img src="../pic/deepseek-32.svg" alt="">DSH 桌面端
+            <button type="button" class="architecture-marker architecture-marker--icon" id="dsh-client" data-relationship-target="dsh-runtime" data-relationship-route="dsh-client-runtime" popovertarget="dsh-client-hint" aria-label="DeepSeek Harness · 独立桌面客户端" aria-controls="dsh-client-hint" aria-expanded="false">
+              <img src="../pic/deepseek-32.svg" alt="">
             </button>
           </div>
           <p class="protocol">ACP 等协议引用</p>
@@ -334,19 +368,22 @@
             <p>Agent Harness 执行框架<br>任务规划、执行循环、上下文、<br>权限、工具调用</p>
           </div>
           <div class="plane-icons agent-icon">
-            <button type="button" class="architecture-marker" id="msagent-runtime" data-relationship-target="msagent-assets" data-relationship-route="agent-skills" popovertarget="msagent-runtime-hint" aria-label="msAgent · 独立运行" aria-controls="msagent-runtime-hint" aria-expanded="false">
+            <button type="button" class="architecture-marker" id="msagent-runtime" data-brand="ms" data-relationship-target="msagent-assets" data-relationship-route="agent-skills" popovertarget="msagent-runtime-hint" aria-label="msAgent · 独立运行" aria-controls="msagent-runtime-hint" aria-expanded="false">
               <img src="../pic/MindStudio.svg" alt="">msAgent
             </button>
             <button type="button" class="architecture-marker" id="dsh-runtime" popovertarget="dsh-runtime-hint" aria-label="DeepSeek Harness · 运行时" aria-controls="dsh-runtime-hint" aria-expanded="false">
               <img src="../pic/deepseek-32.svg" alt="">DeepSeek Harness
             </button>
           </div>
-          <div class="caption skill"><h2 id="skill">Skill、MCP Server 和知识库</h2></div>
+          <div class="caption skill">
+            <h2 id="skill">Skill、MCP Server 和知识库</h2>
+            <p>加载任务流程、调用外部工具、检索领域知识</p>
+          </div>
           <div class="plane-icons skill-icon">
-            <button type="button" class="architecture-marker" id="nsight-ai" popovertarget="nsight-ai-hint" aria-controls="nsight-ai-hint" aria-expanded="false">
+            <button type="button" class="architecture-marker" id="nsight-ai" data-brand="nvidia" popovertarget="nsight-ai-hint" aria-controls="nsight-ai-hint" aria-expanded="false">
               <img src="../pic/nvidia-developer.ico" alt="">Nsight AI
             </button>
-            <button type="button" class="architecture-marker" id="msagent-assets" popovertarget="msagent-assets-hint" aria-label="msAgent · Skills 和 MCP" aria-controls="msagent-assets-hint" aria-expanded="false">
+            <button type="button" class="architecture-marker" id="msagent-assets" data-brand="ms" popovertarget="msagent-assets-hint" aria-label="msAgent · Skills 和 MCP" aria-controls="msagent-assets-hint" aria-expanded="false">
               <img src="../pic/MindStudio.svg" alt="">msAgent
             </button>
           </div>
@@ -576,7 +613,7 @@
       ['mcp-app', mcpPlane, 100],
       ['basic-app', basicPlane, 176],
       ['agent', agentPlane, 178],
-      ['skill', skillPlane, 20],
+      ['skill', skillPlane, 165],
       ['model', modelPlane, 178],
     ]) {
       const heading = document.getElementById(id);
@@ -600,8 +637,14 @@
       drawing.lineTo(bendX, headingY);
       drawing.lineTo(endX, headingY);
     }
-    drawing.moveTo(228, businessPlane[1] - businessPlane[3]);
-    drawing.lineTo(228, basicPlane[1] + 8);
+    const workspaceBracketX = 228;
+    const workspaceBracketCap = 16;
+    const workspaceTop = businessPlane[1] - businessPlane[3];
+    const workspaceBottom = basicPlane[1] + 8;
+    drawing.moveTo(workspaceBracketX + workspaceBracketCap, workspaceTop);
+    drawing.lineTo(workspaceBracketX, workspaceTop);
+    drawing.lineTo(workspaceBracketX, workspaceBottom);
+    drawing.lineTo(workspaceBracketX + workspaceBracketCap, workspaceBottom);
     drawing.stroke();
 
     function frontEdgeAt([centerX, centerY, radiusX, radiusY], x) {
