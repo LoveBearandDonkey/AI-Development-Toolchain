@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent 时代的计算工具体验 · MindStudio 2027</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #080808; color: white; font: 16px/1.6 system-ui, sans-serif; }
+    a { color: inherit; text-underline-offset: .35em; }
+  </style>
+</head>
+<body>
+  <a id="report" href="Agent时代的计算工具体验.html">打开《Agent 时代的计算工具体验》</a>
+  <script>
+    // Keep links such as Plan/?theme=dark#p27 working on project Pages and offline.
+    const link = document.getElementById('report');
+    link.search = location.search;
+    link.hash = location.hash;
+    location.replace(link.href);
+  </script>
+</body>
+</html>

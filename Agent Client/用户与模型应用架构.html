@@ -588,6 +588,8 @@
     drawLiftGlow(businessPlane, 172);
     drawLiftGlow(mcpPlane, mcpGlowDepth);
     drawLiftGlow(skillPlane, mcpGlowDepth / 3, { followFrontEdge: true });
+    const agentGlowDepth = modelPlane[1] - modelPlane[3] - frontEdgeAt(agentPlane, agentPlane[0]);
+    drawLiftGlow(agentPlane, agentGlowDepth, { followFrontEdge: true });
 
     const greenPlaneStyle = { color: green, strokeOpacity: 1, strokeWidth: 1.5 };
     const grayPlaneStyle = { strokeOpacity: 0.16 };
@@ -595,7 +597,7 @@
     drawPlane(businessPlane, 0.24, greenPlaneStyle);
     drawPlane(mcpPlane, 0.24, greenPlaneStyle);
     drawPlane(basicPlane, 0.06, grayPlaneStyle);
-    drawPlane(agentPlane, 0.06, grayPlaneStyle);
+    drawPlane(agentPlane, 0.24, greenPlaneStyle);
     drawPlane(skillPlane, 0.24, greenPlaneStyle);
     drawPlane(modelPlane, 0.06, grayPlaneStyle);
 
