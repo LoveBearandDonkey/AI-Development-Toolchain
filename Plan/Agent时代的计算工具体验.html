@@ -1651,22 +1651,21 @@ html[data-theme=dark] .gui-scope .gui-structure {--gui-line:#666d78}
 .insight-eras .era {min-width:0}
 .insight-eras .era-heading {
   height:76px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;
-  padding-left:40px;width:calc(100% + 38px);background:#d9d9d9;color:#202020;print-color-adjust:exact;
+  padding-left:40px;width:calc(100% + 38px);color:#202020;print-color-adjust:exact;
+  --era-wash:color-mix(in srgb,var(--surface-2) 86%,transparent);
+  background:linear-gradient(var(--era-wash),var(--era-wash)),#90ccfe var(--wd-art) center top / cover no-repeat;
   clip-path:polygon(0 0,calc(100% - 28px) 0,100% 50%,calc(100% - 28px) 100%,0 100%,28px 50%);
 }
-.insight-eras .era:first-child .era-heading {padding-left:18px;background:#eee;clip-path:polygon(0 0,calc(100% - 28px) 0,100% 50%,calc(100% - 28px) 100%,0 100%)}
-.insight-eras .era:last-child .era-heading {width:100%;background:#c3c3c3}
-[data-theme=dark] .insight-eras .era-heading {background:#414141;color:#fff}
-[data-theme=dark] .insight-eras .era:first-child .era-heading {background:#535353}
-[data-theme=dark] .insight-eras .era:last-child .era-heading {background:#303030}
+.insight-eras .era:first-child .era-heading {padding-left:18px;clip-path:polygon(0 0,calc(100% - 28px) 0,100% 50%,calc(100% - 28px) 100%,0 100%)}
+.insight-eras .era:last-child .era-heading {width:100%}
+[data-theme=dark] .insight-eras .era-heading {color:#fff}
 .insight-eras .era-heading span {font-size:14px;line-height:20px}
 .insight-eras .era-heading h4 {font-size:20px;line-height:28px;font-weight:700;margin:0;white-space:nowrap;color:inherit}
 /* 每组共用一个底托。图像嵌在 span 内，避免为每个放大按钮另加底托。 */
 .insight-eras .era-views {
-  --era-wash:color-mix(in srgb,var(--surface-2) 86%,transparent);
   display:grid;align-content:center;align-items:center;height:478px;margin-top:18px;gap:18px;
   padding:18px!important;
-  background-image:linear-gradient(var(--era-wash),var(--era-wash)),var(--wd-art)!important;
+  background:rgba(0,0,0,.03)!important;
 }
 .insight-eras .shot {padding:0;border:0;background:none;height:auto;border-radius:8px!important}
 .insight-eras .shot:hover {filter:brightness(.96)}
@@ -1800,7 +1799,7 @@ html[data-theme=dark] .qx-p13 .qx-scale {--bar-end:color-mix(in srgb,var(--serie
 </style>
 <style id="ms-delegation-layout">
 /* 业界洞察 · 总结4 */
-.ms-delegation .msd-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:32px}
+.ms-delegation .msd-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:20px 32px}
 .ms-delegation .msd-role {text-align:center;color:var(--text)}
 .slide.ms-delegation .story-engineer {width:236px;margin:50px auto 25px}
 .ms-delegation .msd-first .story-portrait img {left:-49%;width:150%}
@@ -1808,6 +1807,18 @@ html[data-theme=dark] .qx-p13 .qx-scale {--bar-end:color-mix(in srgb,var(--serie
 .ms-delegation .msd-expert h3 {color:var(--primary)}
 .ms-delegation .msd-role .msd-person {margin:10px 0 0;color:var(--text);font-size:22px;line-height:1.55;font-weight:600}
 .ms-delegation .msd-role .msd-task {margin:24px 0 0;color:var(--text-2);font-size:21px;line-height:1.8}
+.ms-delegation .msd-timeline {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;width:min(100%,532px);margin:26px auto 0}
+.ms-delegation .msd-first .msd-agent {grid-column:span 5}
+.ms-delegation .msd-timeline span {display:grid;gap:8px}
+.ms-delegation .msd-key {grid-column:1/-1;display:flex;justify-content:center;gap:28px}
+.ms-delegation .msd-key span {display:flex;align-items:center;gap:8px}
+.ms-delegation :is(.msd-key,.msd-timeline) {color:var(--text-2);font-size:16px;line-height:22px}
+.ms-delegation :is(.msd-user,.msd-agent)::before {content:"";height:14px;border-radius:2px;print-color-adjust:exact}
+.ms-delegation .msd-user::before {background:#109565}
+.ms-delegation .msd-agent::before {background:repeating-linear-gradient(135deg,#e87818 0 2px,#ffdbb9 2px 5px)}
+html[data-theme=dark] .ms-delegation .msd-user::before {background:#43cc96}
+html[data-theme=dark] .ms-delegation .msd-agent::before {background:repeating-linear-gradient(135deg,#ffae59 0 2px,#81471c 2px 5px)}
+.ms-delegation .msd-key span::before {width:26px;height:12px}
 </style>
 </head>
 <body>
@@ -2718,6 +2729,11 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
     <h3>一步到位</h3>
     <p class="msd-person">想先跑通流程的新手，或做例行分析的专家</p>
     <p class="msd-task">标准明确、试错成本低时，用户只需给出目标。<br>Agent 自动汇总指标、对比方案，直接给出推荐。</p>
+    <div class="msd-timeline" role="img" aria-label="用户定目标，Agent 估算显存并推荐方案，用户查看结果。">
+      <span class="msd-user">定目标</span>
+      <span class="msd-agent">估算显存并推荐方案</span>
+      <span class="msd-user">看结果</span>
+    </div>
   </div>
   <div class="msd-role msd-expert" role="group" aria-label="过程可控">
     <figure class="story-engineer" data-wd-visual="算法工程师小林">
@@ -2726,12 +2742,23 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
     <h3>过程可控</h3>
     <p class="msd-person">像小林这样负责训练调优和部署验证的技术专家</p>
     <p class="msd-task">小林要权衡精度、性能和算力成本。<br>Agent 给出方案和依据，小林可以随时改条件、重算。</p>
+    <div class="msd-timeline" role="img" aria-label="用户定目标，Agent 估算显存，用户查数据，Agent 对比方案，用户修改条件，Agent 重新试算，用户选定方案。">
+      <span class="msd-user">定目标</span>
+      <span class="msd-agent">估显存</span>
+      <span class="msd-user">查数据</span>
+      <span class="msd-agent">比方案</span>
+      <span class="msd-user">改条件</span>
+      <span class="msd-agent">再试算</span>
+      <span class="msd-user">选方案</span>
+    </div>
   </div>
+  <div class="msd-key" aria-hidden="true"><span class="msd-user">用户</span><span class="msd-agent">Agent</span></div>
 </div>
 </div>
 <footer class="s-foot"><b>20　/　33</b></footer></article>
 <aside class="notes"><div class="notes-label"><span>20　业界洞察　/　Agent 协作方式</span></div>
 <div class="wd-notes-first"><button type="button" class="jump" data-lens="sample122">U02 后台分析 ↗</button>　<button type="button" class="jump" data-lens="sample161">U02 回查时间线 ↗</button>　<button type="button" class="jump" data-lens="range24-25">U03 自动二分 ↗</button>　<a href="https://www.anthropic.com/research/claude-code-expertise" target="_blank" rel="noopener noreferrer">Anthropic 任务经验研究 ↗</a>　<a href="https://www.anthropic.com/research/measuring-agent-autonomy" target="_blank" rel="noopener noreferrer">Anthropic 自主执行研究 ↗</a></div>
+<strong>协作示意　</strong>同样是估算显存，左侧用户只在开始时定目标、最后看结果。右侧小林还会核对数据、修改条件，让 Agent 重新试算，再决定用哪套方案。色段表示参与顺序，长度不代表实际耗时。<a href="https://openai.com/zh-Hans-CN/index/how-we-built-intelligent-ui/#hui-da-shang-wei-sheng-cheng-wan-biye-neng-pai-shang-yong-chang" target="_blank" rel="noopener noreferrer">OpenAI 时间线样式参考 ↗</a><br>
 <strong>为什么优先让专家掌控过程　</strong>模型开发与调优要决定哪些指标可以让步、能花多少算力。这些取舍直接影响上线效果。建议 2027 年让专家定目标和预算，Agent 在范围内自动分析。专家随时能查原始数据、改条件、重算，超出预算时再确认。<br>
 <strong>同一位专家也会想一步到位　</strong>例行分析有现成的判断标准，直接给结果就够了。新手想学方法时也会展开步骤。这两个角色代表不同的协作需求。同一个人也会根据任务选择不同的方式。<br>
 <strong>依据　</strong>训推访谈中，U02 希望助手在后台分析，也希望能回到时间线核对。U03 会根据复现难度和重跑成本决定是否自动排查。Anthropic 的研究也观察到，熟练用户更常开启自动批准，也更常打断助手。以上材料支持这项设计建议，无法据此估算两类 MindStudio 用户的比例。<br>
@@ -4404,7 +4431,7 @@ img[data-wd-logo] {object-fit:contain!important; border-radius:8px!important}
   background:#90ccfe var(--wd-art) center / cover no-repeat!important;
   print-color-adjust:exact; -webkit-print-color-adjust:exact;
 }
-[data-wd-frame="compact"] {--wd-art:url("agent-deck/media/frame-compact.png")}
+[data-wd-frame="compact"], .insight-eras .era-heading {--wd-art:url("agent-deck/media/frame-compact.png")}
 [data-wd-frame="panorama"] {--wd-art:url("agent-deck/media/frame-panorama.png")}
 [data-wd-frame].wd-video-frame {padding:16px!important;--wd-insets:32px}
 [data-wd-frame] > :is(img,.wd-image-area,video:not(:fullscreen)) {
