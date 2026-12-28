@@ -1538,7 +1538,7 @@ var I=e=>String(e??``).replace(/[&<>"']/g,e=>({"&":`&amp;`,"<":`&lt;`,">":`&gt;`
 .evidence-replay{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface-1)}.evidence-replay p{margin:3px 0;color:var(--muted);font-size:13px}.evidence-replay .actions{margin:0}
 :host{display:flex;flex-direction:column}
 .strategy-frame{flex:1;min-height:0}.strategy-frame[data-page=comparison]{overscroll-behavior:contain}
-.strategy-scope-grid{height:100%;min-height:0;grid-template-columns:minmax(0,1fr) var(--side-panel-width);grid-template-rows:minmax(0,1fr);gap:0;align-items:stretch;transition:grid-template-columns .34s cubic-bezier(.2,.7,.3,1)}
+.strategy-scope-grid{height:100%;min-height:0;grid-template-columns:minmax(0,1fr) clamp(216px, 100% - 544px, var(--side-panel-width));grid-template-rows:minmax(0,1fr);gap:0;align-items:stretch;transition:grid-template-columns .34s cubic-bezier(.2,.7,.3,1)}
 :host([workspace-mode=configure]) .strategy-scope-grid{grid-template-columns:minmax(0,1fr) 44px}
 .strategy-model-column{position:relative;z-index:1;display:flex;flex-direction:column;min-height:0;padding:0 16px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface-1);view-transition-name:strategy-model}
 .strategy-model-column::before,.strategy-model-column::after{content:'';position:absolute;top:calc(var(--side-panel-top) - 1px);bottom:calc(var(--side-panel-bottom) - 1px);width:12px;pointer-events:none}
@@ -1592,15 +1592,25 @@ var I=e=>String(e??``).replace(/[&<>"']/g,e=>({"&":`&amp;`,"<":`&lt;`,">":`&gt;`
 .iso-scope-panel :is([data-assigned-policy=swap]:not([data-recommend-policy]),[data-recommend-policy=swap]) .fine-segment{stroke:var(--hybrid-swap)}
 .iso-scope-panel [data-recommend-policy=mixed] .fine-segment{stroke:var(--hybrid-mixed)}
 @media(max-width:1000px){:host([workspace-mode=configure]) .strategy-scope-grid{grid-template-columns:minmax(0,1fr) 38px}}
-@container strategy-layout (max-width:790px){
- :host([workspace-mode=evaluate]) .strategy-scope-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,.85fr) minmax(0,1.15fr);grid-template-areas:'capacity' 'model';gap:8px}
- :host([workspace-mode=evaluate]) .strategy-model-column::after{display:none}
+@container strategy-layout (max-width:864px){
+ .strategy-model-column{padding:0 12px 12px}
+ .workspace-model-head,.live-capacity-heading{min-height:40px}
+ .fine-recommendations{margin-bottom:12px}
+ .recommendation-card{padding:6px 8px;gap:2px 4px}
+ .strategy-scope-grid .live-capacity-panel[data-capacity-state]{padding-inline:12px}
+ .live-chart-legend{gap:4px}
+ .live-capacity-panel .metric{padding:4px}
+}
+/* Two columns need 328px for the model and 216px for the result. */
+@container strategy-layout (width < 544px){
+ :host([workspace-mode=evaluate]) .strategy-scope-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.2fr) minmax(0,.8fr);grid-template-areas:'model' 'capacity';gap:8px}
+ :host([workspace-mode=evaluate]) .strategy-model-column{overflow-y:auto}
+ :host([workspace-mode=evaluate]) .iso-scope-panel{min-height:144px}
  .strategy-scope-grid .live-capacity-panel{--capacity-outline-left:1px;margin:0;border-radius:16px;border-left:1px solid var(--line)}
 }
 @media(max-width:760px){
  :host([workspace-mode=configure]) .strategy-scope-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:'model';gap:0}
- :host([workspace-mode=evaluate]) .strategy-scope-grid{grid-template-rows:minmax(0,.68fr) minmax(0,1.32fr)}
- .workspace-sim-rail{display:none}.strategy-model-column{padding:0 12px 12px}.strategy-model-column::before,.strategy-model-column::after{display:none}
+ .workspace-sim-rail{display:none}.strategy-model-column::before,.strategy-model-column::after{display:none}
 }
 .candidate-search-loading{min-height:420px;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;color:var(--muted);padding:30px}.candidate-search-loading strong{font-size:19px;color:var(--ink);margin-top:22px}.candidate-search-loading p{font-size:14px}.candidate-search-loading small{font-size:12px;color:var(--msds-ink-tertiary)}.candidate-spinner{width:36px;height:36px;border:3px solid var(--brand-fill);border-top-color:var(--blue);border-radius:50%;animation:candidate-spin .8s linear infinite}@keyframes candidate-spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.candidate-spinner{animation:none}}
 .candidate-comparison{display:grid;gap:24px}
@@ -2049,11 +2059,11 @@ function fineFlowDrawing(width){
  const known=new Set(columns.flatMap(column=>column.types||[]));
  const extraTypes=[...new Set([...layerModules.values()].flat().map(m=>m.type))].filter(type=>!known.has(type));
  columns.splice(-1,0,...extraTypes.map(type=>({label:fineTypeName(type),types:[type]})));
- const left=104,right=8,stepMin=72,pitch=22,rowStart=86,boxHeight=24,mid=31,branchOffset=15;
+ const left=104,right=8,stepMin=52,pitch=22,rowStart=86,boxHeight=24,mid=31,branchOffset=15;
  const layerLabelRight=27,layerChevronX=37,layerLabelWidth=48,layerTypeX=56;
  const minWidth=left+right+columns.length*stepMin;
  width=Math.max(width,minWidth);
- const step=(width-left-right)/columns.length,boxWidth=(step-10)*0.75,center=index=>left+(index+.5)*step;
+ const step=(width-left-right)/columns.length,boxWidth=Math.max(40,(step-10)*0.75),center=index=>left+(index+.5)*step;
  const height=rowStart+layerModules.size*pitch;
  const edges=columns.slice(1).map((column,index)=>{
   const previous=columns[index],start=center(index)+boxWidth/2,end=center(index+1)-boxWidth/2;
