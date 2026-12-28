@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="zh-CN" data-ms-theme="calc">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>垂直工具在Agent应用体系的用户触点 · 关系图版</title>
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/themes/tokens.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/themes/calculate.css">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--surface-1); color: var(--foreground); }
+    h1, h2, h3, h4, p, ul { margin: 0; }
+
+    .viewport { overflow: auto; }
+    .stage { width: 1680px; margin-inline: auto; overflow: hidden; }
+
+    .diagram {
+      position: relative;
+      width: 1680px;
+      height: 940px;
+      transform-origin: top left;
+      background: var(--surface-1);
+    }
+
+    .page-title {
+      position: absolute;
+      top: 40px;
+      left: 44px;
+      font-size: 32px;
+      line-height: 44px;
+    }
+
+    .page-back {
+      z-index: 1;
+      position: absolute;
+      top: 12px;
+      left: 44px;
+      padding-block: 4px;
+      color: var(--brand-blue-hover);
+      font-size: 14px;
+      text-underline-offset: 3px;
+    }
+
+    /* 左图、文字和案例按钮共用页面坐标，随整张图等比缩放。 */
+    .relationships {
+      --task: #1768ce;
+      --action: #087e67;
+      --service: #698daf;
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 1156px;
+      color: #12273e;
+    }
+
+    .scene { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+    .scene path, .scene rect { stroke-linejoin: round; stroke-linecap: round; }
+    .scene .guide { fill: none; stroke: #93a6ba; stroke-width: 1.1; }
+    .scene .wire, .scene .bridge { fill: none; stroke: currentColor; stroke-width: 2.3; }
+    .scene .bridge { stroke: white; stroke-width: 9; }
+    .task { color: var(--task); }
+    .action { color: var(--action); }
+    .service { color: var(--service); }
+    .scene .service .wire { stroke-width: 1.6; }
+    .scene .label {
+      font: 500 15px var(--font-sans);
+      fill: currentColor;
+      text-anchor: middle;
+      stroke: #fff;
+      stroke-width: 7px;
+      stroke-linejoin: round;
+      paint-order: stroke;
+    }
+
+    .route-key { position: absolute; top: 92px; left: 36px; display: flex; gap: 8px; }
+    .route-key button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      font: 500 15px / 20px var(--font-sans);
+      color: var(--foreground-secondary);
+      cursor: pointer;
+    }
+    .route-key svg { width: 34px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+    .route-key button:hover, .route-key button[aria-pressed="true"] { background: #edf4fc; color: var(--foreground); }
+    .route-key button:focus-visible { outline: 2px solid var(--brand-blue); }
+    .scene .is-muted { opacity: .19; }
+    .scene .is-emphasized .wire { stroke-width: 3.2; }
+    .scene .is-emphasized .label { font-weight: 700; }
+
+    .caption { position: absolute; }
+    .caption h2 { font-size: 20px; line-height: 28px; letter-spacing: -.25px; }
+    .caption p { margin-top: 5px; font-size: 15px; line-height: 23px; color: var(--foreground-secondary); }
+    .caption.model, .caption.user { text-align: center; }
+    .model { top: 336px; left: 16px; width: 220px; }
+    .agent { top: 125px; left: 509px; }
+    .skill { top: 456px; left: 48px; }
+    .business { top: 653px; left: 48px; }
+    .basic-app { top: 173px; left: 955px; }
+    .mcp-app { top: 365px; left: 982px; }
+    .workspace { top: 602px; left: 544px; width: 260px; text-align: center; }
+    .workspace h2 { font-size: 18px; color: #304f72; }
+    .workspace p { margin-top: 1px; color: #466687; }
+    .user { top: 843px; left: 704px; width: 389px; }
+    .user h2 { font-size: 20px; }
+    .agent h2, .skill h2, .business h2, .mcp-app h2 { color: #046f5d; }
+
+    .examples { margin-top: 12px; display: flex; align-items: center; gap: 12px; }
+    .plane-icons {
+      position: absolute;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      place-items: center;
+      transform-origin: top left;
+      transform: skewY(-27deg);
+    }
+    .business-icons { left: 366px; top: 715px; gap: 14px; }
+    .basic-app-icons { left: 764px; top: 327px; gap: 9px 15px; }
+    .mcp-app-icons { left: 873px; top: 479px; gap: 9px; }
+    .app-icon, .architecture-marker--icon {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 45px;
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: -1px 1px 0 #deebf7, -2px 2px 0 #cee0ef, -3px 5px 10px #22518326;
+    }
+    .business-icons .app-icon { width: 53px; height: 53px; }
+    .mcp-app-icons .app-icon { width: 39px; height: 39px; border-radius: 10px; }
+    .app-icon img { width: 68%; height: 68%; object-fit: contain; }
+    .architecture-marker--icon img { width: 32px; height: 32px; }
+    .mcp-app-icons .figma-icon img { width: 88%; height: 88%; }
+
+    .architecture-marker {
+      display: inline-flex;
+      min-height: 32px;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 5px 9px;
+      border: 1px solid var(--divider-strong);
+      border-radius: 8px;
+      background: var(--surface-1);
+      color: #182c41;
+      font: 500 13px / 18px var(--font-sans);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .architecture-marker:not(.architecture-marker--icon) img { width: 18px; height: 18px; border-radius: 4px; }
+    .architecture-marker:hover, .architecture-marker[aria-expanded="true"] { border-color: var(--brand-blue); }
+    .architecture-marker:focus-visible, .architecture-hint a:focus-visible { outline: 2px solid var(--brand-blue); outline-offset: 3px; }
+    .architecture-marker[data-relationship-route][aria-expanded="true"], .architecture-marker.is-related {
+      border-color: var(--brand-blue);
+      box-shadow: 0 0 0 1px var(--brand-blue);
+      background: color-mix(in srgb, var(--brand-blue) 6%, var(--surface-1));
+    }
+    .architecture-marker--icon { display: grid; padding: 0; border: 0; border-radius: 12px; }
+    .architecture-marker--icon:is(:hover, [aria-expanded="true"]) { outline: 2px solid var(--brand-blue); }
+
+    /* 案例激活时，直接点亮图上已有的面板与连线。 */
+    .scene .is-related { color: var(--brand-blue); }
+    .scene .is-related .wire { stroke-width: 3.6; stroke-dasharray: none; }
+    .scene .is-related .rim { stroke: var(--brand-blue); stroke-width: 3; }
+
+    .architecture-marker[data-brand] { position: relative; isolation: isolate; }
+    .architecture-marker[data-brand="nvidia"] { --ripple-color: #6aa700; }
+    .architecture-marker[data-brand="ms"] { --ripple-color: #0077ff; }
+
+    .architecture-marker[data-brand]::after {
+      position: absolute;
+      z-index: -1;
+      inset: -2px;
+      border-radius: 8px;
+      background: var(--ripple-color);
+      opacity: 0.16;
+      pointer-events: none;
+      content: "";
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .architecture-marker[data-brand]::after { animation: marker-ripple 2.8s ease-out infinite; }
+      .architecture-marker[data-brand="ms"]::after { animation-delay: -1.4s; }
+    }
+
+    @keyframes marker-ripple {
+      0% { inset: -1px; opacity: 0; }
+      18% { opacity: 0.28; }
+      78%, 100% { inset: -7px; opacity: 0; border-radius: 13px; }
+    }
+
+    .architecture-hint {
+      position: fixed;
+      inset: auto;
+      width: min(370px, calc(100vw - 24px));
+      max-height: calc(100dvh - 24px);
+      margin: 0;
+      padding: 14px 16px;
+      overflow: auto;
+      border: 1px solid var(--divider-strong);
+      border-radius: 12px;
+      background: var(--surface-1);
+      color: var(--foreground);
+      box-shadow: 0 8px 26px color-mix(in srgb, var(--foreground) 13%, transparent);
+      font: 400 14px / 1.55 var(--font-sans);
+    }
+    .architecture-hint h3 { font-size: 16px; }
+    .architecture-hint p, .architecture-hint ul { margin-top: 8px; }
+    .architecture-hint ul { padding-inline-start: 20px; }
+    .architecture-hint li + li { margin-top: 6px; }
+    .architecture-hint .hint-location, .architecture-hint .hint-sources { color: var(--foreground-secondary); font-size: 12px; }
+    .architecture-hint a { color: var(--brand-blue-hover); text-underline-offset: 3px; }
+
+    .foundation {
+      position: absolute;
+      top: 224px;
+      right: 44px;
+      width: 480.75px;
+    }
+
+    .foundation-body {
+      display: grid;
+      gap: 9px;
+      padding: 17px;
+      border: 1px solid color-mix(in srgb, var(--foreground) 14%, var(--surface-1));
+      border-radius: 17px;
+      background: var(--surface-1);
+    }
+
+    .foundation-body > h2 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      line-height: 32px;
+      text-align: center;
+    }
+
+    .capability {
+      display: grid;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 11px;
+      background: var(--card-neutral-bg);
+    }
+
+    .capability h3 { font-size: 16px; line-height: 21px; }
+    .capability ul {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .capability li {
+      display: flex;
+      min-height: 29px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 6px;
+      background: var(--surface-2);
+      font-size: 14px;
+    }
+
+    .components {
+      background: color-mix(in srgb, var(--brand-blue) 4%, var(--surface-1));
+    }
+
+    .components, .capability .pattern-tile {
+      outline: 1px dashed var(--brand-blue);
+      outline-offset: -1px;
+    }
+    .components h3 { color: var(--brand-blue); }
+    .components li {
+      min-height: 50px;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .components li, .capability .pattern-tile {
+      background: color-mix(in srgb, var(--brand-blue) var(--brand-tint), var(--surface-1));
+    }
+
+    .components canvas { display: block; width: 18px; height: 18px; }
+
+    .governance {
+      display: grid;
+      min-height: 34px;
+      place-items: center;
+      border-radius: 7px;
+      background: var(--surface-2);
+      color: var(--foreground-secondary);
+      font-size: 14px;
+      font-weight: 400;
+    }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main class="viewport">
+    <div class="stage">
+      <div class="diagram">
+        <a class="page-back" href="agent-client-evolution.html">← 返回 Agent 形态研究</a>
+        <h1 class="page-title">垂直工具在Agent应用体系的用户触点</h1>
+        <section class="relationships" aria-label="用户与模型之间的应用关系" aria-describedby="relationship-summary">
+          <p class="visually-hidden" id="relationship-summary">用户通过基础 AI 应用及其 MCP App，或通过业务应用，借助 ACP 等协议委派任务给 Agent，并验收结果。Agent 通过模型完成理解、推理和生成。共享能力独立于执行层。基础 AI 应用可按客户端支持接入 Skills 和 MCP Server，Agent 执行任务时可加载 Skill、调用 MCP Server、检索知识库。DeepSeek Harness 提供桌面应用和本地 Web 界面，也可作为开源 Agent 运行时使用。业务应用复用底座的专业图表与分析工具，MCP App 通过宿主支持的扩展机制接入底座。Insight 2.0 复用 msAgent 的部分 Skills 和 MCP 工具，任务由通过 ACP 连接的本地 Agent 执行。Nsight Compute 内嵌 Copilot 是 Nsight AI 的应用内入口。</p>
+          <svg class="scene" viewBox="0 0 1156 940" aria-hidden="true">
+            <defs>
+              <linearGradient id="floor" x1="0" y1="0" x2="1" y2=".9">
+                <stop stop-color="#eaf4ff"/><stop offset=".48" stop-color="#f7fbff"/><stop offset="1" stop-color="#d9ebff"/>
+              </linearGradient>
+              <linearGradient id="glass" x1="0" y1="0" x2=".65" y2="1">
+                <stop stop-color="#f0fffb"/><stop offset=".52" stop-color="#cbf6e8"/><stop offset="1" stop-color="#88dfca"/>
+              </linearGradient>
+              <linearGradient id="whiteGlass" x1="0" y1="0" x2=".85" y2="1">
+                <stop stop-color="#fff"/><stop offset=".48" stop-color="#f2f8ff"/><stop offset="1" stop-color="#d2e5fa"/>
+              </linearGradient>
+              <linearGradient id="agentGlass" x1="0" y1="0" x2=".8" y2="1">
+                <stop stop-color="#58dec2"/><stop offset=".55" stop-color="#0ab294"/><stop offset="1" stop-color="#087d76"/>
+              </linearGradient>
+              <linearGradient id="paneSide" x1="0" y1="0" x2="0" y2="1">
+                <stop stop-color="#b6f7e6"/><stop offset=".24" stop-color="#6cddbb"/><stop offset="1" stop-color="#10a28c"/>
+              </linearGradient>
+              <linearGradient id="blueTop" x1="0" y1="0" x2=".8" y2="1">
+                <stop stop-color="#c7f6ff"/><stop offset=".5" stop-color="#76c9ff"/><stop offset="1" stop-color="#2c8dff"/>
+              </linearGradient>
+              <linearGradient id="blueLeft" x1="0" y1="0" x2=".75" y2="1">
+                <stop stop-color="#47a8ff"/><stop offset="1" stop-color="#155aec"/>
+              </linearGradient>
+              <linearGradient id="blueRight" x1="0" y1="0" x2=".85" y2="1">
+                <stop stop-color="#2375f4"/><stop offset="1" stop-color="#143db7"/>
+              </linearGradient>
+              <linearGradient id="porcelain" x1=".25" y1=".35" x2=".75" y2="1">
+                <stop stop-color="#fff"/><stop offset=".55" stop-color="#eff7ff"/><stop offset="1" stop-color="#b9d4f2"/>
+              </linearGradient>
+              <linearGradient id="ink" x1=".2" y1=".25" x2=".8" y2="1">
+                <stop stop-color="#355579"/><stop offset="1" stop-color="#102c4d"/>
+              </linearGradient>
+              <filter id="soft" x="-.6" y="-.8" width="2.2" height="2.6">
+                <feGaussianBlur stdDeviation="8"/>
+              </filter>
+              <filter id="lift" x="-.3" y="-.3" width="1.6" height="1.6">
+                <feDropShadow dx="-3" dy="5" stdDeviation="4" flood-color="#194579" flood-opacity=".13"/>
+              </filter>
+              <pattern id="dots" width="20" height="20" patternUnits="userSpaceOnUse">
+                <circle cx="1.5" cy="1.5" r="1.05" fill="#94b5dd"/>
+              </pattern>
+              <radialGradient id="fade">
+                <stop stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+              </radialGradient>
+              <mask id="gridFade">
+                <ellipse cx="555" cy="505" rx="585" ry="421" fill="url(#fade)"/>
+              </mask>
+              <marker id="blueArrow" viewBox="0 0 10 10" refX="8.7" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+                <path d="M0 0 10 5 0 10 2.5 5Z" fill="#1768ce"/>
+              </marker>
+              <marker id="greenArrow" viewBox="0 0 10 10" refX="8.7" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+                <path d="M0 0 10 5 0 10 2.5 5Z" fill="#087e67"/>
+              </marker>
+              <marker id="serviceArrow" viewBox="0 0 10 10" refX="8.7" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+                <path d="M1 1 9 5 1 9" fill="none" stroke="#779abe" stroke-width="1.8"/>
+              </marker>
+              <!-- 前后两个倒圆角面共用一组尺寸，侧面厚度在斜投影中保持一致。 -->
+              <g id="panel">
+                <rect x="-8" y="-8" width="172" height="144" rx="15" fill="var(--edge, url(#paneSide))" stroke="var(--line, #45b89e)"/>
+                <path d="M-4 -3 4 5M160 -3 168 5M-4 131 4 139" fill="none" stroke="var(--line, #45b89e)" stroke-width="1.3"/>
+                <rect width="172" height="144" rx="15" fill="var(--face, url(#glass))" stroke="var(--line, #45b89e)" stroke-width="1.5"/>
+                <rect x="3" y="3" width="166" height="138" rx="12" fill="none" stroke="#fff" stroke-opacity=".8"/>
+                <path d="M17 3H145L51 141H17Q3 141 3 127V17Q3 3 17 3Z" fill="#fff" fill-opacity=".14"/>
+              </g>
+              <g id="windowBar">
+                <circle cx="17" cy="15" r="3.2"/><circle cx="28" cy="15" r="3.2"/><circle cx="39" cy="15" r="3.2"/>
+                <path d="M11 28H161" stroke="currentColor" opacity=".45"/>
+                <path d="M142 15H156" stroke="currentColor" stroke-width="3" opacity=".75"/>
+              </g>
+              <g id="cubeSlice" stroke="#c9eeff" stroke-width="1">
+                <path d="M-76 0 0 37 76 0V22Q76 26 71 28L5 60Q0 62 -5 60L-71 28Q-76 26 -76 22Z" fill="url(#blueLeft)"/>
+                <path d="M0 37 76 0V22Q76 26 71 28L5 60Q2 61 0 61Z" fill="url(#blueRight)"/>
+                <path d="M-73 -4 -6 -37Q0 -40 6 -37L73 -4Q80 0 73 4L6 37Q0 40 -6 37L-73 4Q-80 0 -73 -4Z" fill="url(#blueTop)"/>
+                <path d="M-67 13 -48 22" fill="none" stroke="#c9f5ff" stroke-width="2.5"/>
+                <path d="M50 25 50 26M57 21.5 57 22.5M64 18 64 19" stroke="#81f2ff" stroke-width="3"/>
+              </g>
+            </defs>
+
+            <rect width="1120" height="915" fill="url(#dots)" opacity=".46" mask="url(#gridFade)"/>
+            <!-- 客户端的两类入口共用一个斜向基面。 -->
+            <g>
+              <defs>
+                <path id="workspace-base" d="M302 786 811 430Q826 420 842 427L1022 503Q1046 514 1025 528L484 869Q469 878 453 872L304 810Q282 800 302 786Z"/>
+              </defs>
+              <use href="#workspace-base" fill="#bbd5f4" y="8" opacity=".5" filter="url(#soft)"/>
+              <use href="#workspace-base" fill="url(#floor)" stroke="#c9def5" stroke-width="1.4"/>
+              <path d="M322 790 820 442Q827 438 838 442L1006 514Q1012 517 1005 521L475 855Q468 859 459 855L323 798Q315 795 322 790Z" fill="none" stroke="white" stroke-width="1.8" opacity=".9"/>
+            </g>
+            <!-- 共享底座的连线位于任务路径下方。 -->
+            <g class="service">
+              <path class="wire" d="M1155 480C1096 480 1075 524 1011 524" marker-start="url(#serviceArrow)"/>
+              <path class="wire" d="M1011 524C988 524 1000 460 972 460" stroke-dasharray="5 5" marker-end="url(#serviceArrow)"/>
+              <path class="wire" d="M1011 524C944 524 936 560 863 560S830 476 765 476S645 441 551 441" marker-end="url(#serviceArrow)"/>
+              <path class="wire" d="M765 476C674 476 602 555 524 647" marker-end="url(#serviceArrow)"/>
+              <circle cx="765" cy="476" r="3.5" fill="currentColor"/>
+              <circle cx="1011" cy="524" r="3.5" fill="currentColor"/>
+            </g>
+
+            <!-- 模型与执行框架分开，两个方向分别表示调用和返回。 -->
+            <g class="task">
+              <path class="wire" d="M299 282 206 236" marker-end="url(#blueArrow)"/>
+              <text class="label" x="257" y="236">请求推理</text>
+              <path class="wire" d="M204 275 299 323" marker-end="url(#blueArrow)"/>
+              <text class="label" x="246" y="331">返回结果</text>
+            </g>
+            <g class="action" data-link="agent-skills">
+              <path class="wire" d="M381 375 412 421" marker-end="url(#greenArrow)"/>
+              <text x="355" y="416" class="label">按需调用</text>
+            </g>
+            <g class="task" data-link="agent-client">
+              <path class="wire" d="M488 283C534 283 557 332 599 332" marker-start="url(#blueArrow)"/>
+              <circle cx="599" cy="332" r="4" fill="currentColor"/>
+            </g>
+            <g class="task" data-link="basic-agent">
+              <path class="wire" d="M599 332C647 332 678 357 731 357" marker-end="url(#blueArrow)"/>
+              <text class="label" x="656" y="315">ACP 等协议接入</text>
+            </g>
+            <g class="task" data-link="business-agent">
+              <path class="bridge" d="M605 431Q601 449 584 462"/>
+              <path class="wire" d="M599 332C620 408 622 446 550 490S425 557 425 622" marker-end="url(#blueArrow)"/>
+              <text class="label" x="547" y="545">ACP 等协议接入</text>
+            </g>
+            <g class="action" data-link="client-skills">
+              <path class="wire" d="M552 402H611" stroke-dasharray="5 5" marker-start="url(#greenArrow)"/>
+              <circle cx="611" cy="402" r="4" fill="currentColor"/>
+            </g>
+            <g class="action">
+              <path class="wire" d="M611 402H730" stroke-dasharray="5 5"/>
+              <text class="label" x="669" y="390">按需接入</text>
+            </g>
+            <g class="task">
+              <path class="wire" d="M525 708C611 708 667 689 737 699Q772 704 806 725" marker-start="url(#blueArrow)" marker-end="url(#blueArrow)"/>
+              <path class="bridge" d="M864 575Q882 558 895 542"/>
+              <path class="wire" d="M737 699C765 609 855 613 903 529" marker-end="url(#blueArrow)"/>
+              <circle cx="737" cy="699" r="4" fill="currentColor"/>
+              <text class="label" x="660" y="681">委派任务</text>
+              <text class="label" x="660" y="724">交付结果</text>
+            </g>
+            <g class="guide">
+              <path d="M475 171 493 153H501M410 461H365L341 470H318M344 693H318L290 667H144M904 211 922 192H947M959 389 972 379H976"/>
+            </g>
+
+            <!-- 模型芯片 -->
+            <g transform="translate(125 192)">
+              <path d="M-82 96 0 54 82 96 0 138Z" fill="#156ada" opacity=".22" filter="url(#soft)"/>
+              <use href="#cubeSlice" y="59"/>
+              <use href="#cubeSlice" y="30"/>
+              <use href="#cubeSlice"/>
+              <g transform="scale(1 .5)" stroke="white" stroke-width="3.8" fill="none">
+                <rect x="-27" y="-27" width="54" height="54" rx="9" transform="rotate(45)" fill="#358bf7"/>
+                <path d="M-18 -23 -31 -36M-4 -36 -17 -49M18 -23 31 -36M4 -36 17 -49M-18 23 -31 36M-4 36 -17 49M18 23 31 36M4 36 17 49M-36 4 -49 17M36 4 49 17M-36 -4 -49 -17M36 -4 49 -17"/>
+                <path d="M-16 0 0 -16 16 0 0 16Z" fill="#e6fbff"/>
+              </g>
+            </g>
+
+            <!-- Agent Harness -->
+            <g id="agent-panel" transform="translate(312 259) skewY(-27)">
+              <rect x="-10" y="143" width="182" height="10" rx="5" fill="#0f8e7b" opacity=".28" filter="url(#soft)"/>
+              <use href="#panel" style="--face:url(#agentGlass);--line:#078875"/>
+              <rect class="rim" width="172" height="144" rx="15" fill="none"/>
+              <g fill="none" stroke="#fff" stroke-width="4" opacity=".85">
+                <path d="M39 76A48 48 0 0 1 119 38L121 27M119 38 106 39M133 68A48 48 0 0 1 53 106L51 117M53 106 66 105"/>
+              </g>
+              <g filter="url(#lift)">
+                <path d="M86 60V49M58 77H53M114 77H119" stroke="white" stroke-width="5"/>
+                <circle cx="86" cy="46" r="5" fill="white"/>
+                <rect x="57" y="59" width="58" height="37" rx="14" fill="#8be0cd"/>
+                <rect x="59" y="56" width="58" height="37" rx="14" fill="white"/>
+                <rect x="66" y="64" width="44" height="22" rx="10" fill="#00685e"/>
+                <path d="M80 72V78M96 72V78" stroke="#a2ffe5" stroke-width="4.5"/>
+              </g>
+            </g>
+
+            <!-- 共享工具和知识 -->
+            <g id="skill-panel" transform="translate(421 421) skewY(-27)">
+              <rect x="-8" y="103" width="137" height="8" rx="4" fill="#0a9978" opacity=".25" filter="url(#soft)"/>
+              <use href="#panel" transform="scale(.73 .72)"/>
+              <rect class="rim" width="126" height="104" rx="11" fill="none"/>
+              <g stroke="#087e67" stroke-width="2.6" fill="white">
+                <path d="M62 38V49M31 59V49H93V59" fill="none"/>
+                <rect x="48" y="14" width="28" height="25" rx="6"/>
+                <path d="m55 27 5 5 9-11" fill="none"/>
+                <rect x="16" y="59" width="30" height="28" rx="6"/>
+                <path d="M27 68 22 73 27 78M35 68 40 73 35 78" fill="none"/>
+                <path d="M79 65V82C79 90 107 90 107 82V65Z"/>
+                <ellipse cx="93" cy="65" rx="14" ry="6"/>
+                <path d="M79 73C79 81 107 81 107 73" fill="none"/>
+              </g>
+            </g>
+
+            <!-- 应用面板。图标和可操作的产品入口使用上层的原生 HTML。 -->
+            <g id="business-panel" transform="translate(348 668) skewY(-27)">
+              <rect x="-8" y="142" width="185" height="16" rx="8" fill="#209078" opacity=".24" filter="url(#soft)"/>
+              <use href="#panel"/>
+              <use href="#windowBar" color="#31ad92" fill="#31ad92"/>
+              <path d="M46 124H126" stroke="#39ae96" stroke-width="4" opacity=".65"/>
+              <rect class="rim" width="172" height="144" rx="15" fill="none"/>
+            </g>
+            <g id="basic-panel" transform="translate(744 302) skewY(-27)">
+              <rect x="-8" y="144" width="176" height="12" rx="6" fill="#507398" opacity=".24" filter="url(#soft)"/>
+              <use href="#panel" style="--face:url(#whiteGlass);--edge:#c6daee;--line:#90afd0"/>
+              <use href="#windowBar" color="#88aed4" fill="#88aed4"/>
+              <rect class="rim" width="172" height="144" rx="15" fill="none"/>
+            </g>
+            <g class="task">
+              <path class="wire" d="M837 403 883 426" marker-start="url(#blueArrow)" marker-end="url(#blueArrow)"/>
+            </g>
+            <g id="mcp-panel" transform="translate(860 449) skewY(-27)">
+              <rect x="-5" y="92" width="115" height="13" rx="6" fill="#0a9978" opacity=".22" filter="url(#soft)"/>
+              <use href="#panel" transform="scale(.63 .65)"/>
+              <use href="#windowBar" transform="scale(.63 .65)" color="#31ad92" fill="#31ad92"/>
+            </g>
+
+            <!-- 发起任务的一侧，包括人和能操作电脑的 AgentClient。 -->
+            <g transform="translate(980 745)">
+              <ellipse cy="15" rx="70" ry="28" fill="#3670b8" opacity=".15" filter="url(#soft)"/>
+              <ellipse cy="6" rx="67" ry="30" fill="#c4dafa"/>
+              <ellipse rx="67" ry="30" fill="url(#whiteGlass)" stroke="#a5c8f7"/>
+              <ellipse rx="37" ry="14" fill="#668ecc" opacity=".27" filter="url(#soft)"/>
+              <g transform="rotate(-6)">
+                <path d="M-23 -50Q-31 -33 -21 -17Q-15 -6 0 -8Q22 -10 25 -36L19 -54Z" fill="url(#porcelain)" stroke="#95b9e6" stroke-width="1.5"/>
+                <path d="M-24 -41C-36 -42 -44 -17 -35 -18Q-29 -18 -24 -28M28 -44C44 -44 41 -18 32 -19Q24 -21 24 -38Z" fill="url(#porcelain)" stroke="#83acdd" stroke-width="1.5"/>
+                <path d="M-11 -30H0" stroke="#1a78f4" stroke-width="4"/>
+                <path d="M1 -99V-113" stroke="#246cd4" stroke-width="4"/>
+                <circle cx="1" cy="-115" r="6" fill="url(#blueLeft)"/>
+                <rect x="-46" y="-84" width="87" height="27" rx="12" fill="url(#blueRight)"/>
+                <rect x="-42" y="-103" width="81" height="60" rx="26" fill="url(#porcelain)" stroke="#92b9e6" stroke-width="1.6"/>
+                <ellipse cx="36" cy="-70" rx="9" ry="14" fill="url(#blueLeft)"/>
+                <rect x="-39" y="-90" width="65" height="38" rx="17" fill="url(#ink)"/>
+                <path d="M-23 -77V-69M2 -77V-69" stroke="#6ef2ff" stroke-width="5.5"/>
+                <path d="M-16 -63Q-12 -59 -8 -63" stroke="#8aefff" stroke-width="2.5" fill="none"/>
+              </g>
+            </g>
+            <g transform="translate(863 785)">
+              <ellipse cy="14" rx="80" ry="30" fill="#225db4" opacity=".16" filter="url(#soft)"/>
+              <ellipse cy="6" rx="78" ry="34" fill="#c4dafa"/>
+              <ellipse rx="78" ry="34" fill="url(#whiteGlass)" stroke="#a5c8f7"/>
+              <ellipse cx="6" cy="3" rx="59" ry="20" fill="#4475bc" opacity=".2" filter="url(#soft)"/>
+              <path d="M-55 -4Q-53 -42 -29 -54L-12 -61H10C38 -53 56 -43 58 -9C55 10 22 19 -8 17Q-49 13 -55 -4Z" fill="url(#blueLeft)"/>
+              <path d="M28 -48Q47 -50 55 -25L58 -9Q56 2 31 11L25 -14" fill="url(#blueRight)" opacity=".58"/>
+              <path d="M-27 -56Q-25 -66 2 -65L21 -57Q16 -39 -12 -32Q-25 -40 -27 -56Z" fill="#f6fbff"/>
+              <path d="M-22 -77 -20 -55Q-17 -48 -11 -43Q10 -48 14 -58V-86Z" fill="#f6aa80"/>
+              <path d="M-33 -110Q-39 -92 -33 -72Q-28 -53 -9 -59Q14 -67 20 -92L10 -115Z" fill="#ffcea4"/>
+              <path d="M-32 -101Q-48 -109 -39 -122Q-35 -120 -26 -124Q3 -143 23 -125Q39 -121 34 -93Q32 -73 14 -66L5 -77L-1 -92Q-3 -99 -8 -103Q-18 -97 -32 -101Z" fill="url(#ink)"/>
+              <path d="M5 -85C7 -98 20 -95 15 -83Q12 -76 5 -78" fill="#ffcaa0"/>
+              <path d="M-29 -90V-87M-12 -89V-86" stroke="#333b51" stroke-width="3.2"/>
+              <path d="M-25 -72Q-21 -69 -17 -73" stroke="#c37759" stroke-width="2.2" fill="none"/>
+              <path d="M-33 -16 -34 9M25 -14 30 10" stroke="#1555be" stroke-width="2" opacity=".58"/>
+            </g>
+          </svg>
+
+          <div class="route-key" role="group" aria-label="点击突出显示一类连线，再次点击恢复全部">
+            <button type="button" data-flow="task" aria-pressed="false" title="突出显示用户、应用、Agent 与模型之间的任务路径">
+              <svg viewBox="0 0 34 12" class="task" aria-hidden="true"><path d="M7 1 2 6 7 11M2 6H32M27 1 32 6 27 11"/></svg>任务与推理
+            </button>
+            <button type="button" data-flow="action" aria-pressed="false" title="突出显示工具与知识的调用路径">
+              <svg viewBox="0 0 34 12" class="action" aria-hidden="true"><path d="M1 6H32M27 1 32 6 27 11"/></svg>工具调用
+            </button>
+            <button type="button" data-flow="service" aria-pressed="false" title="突出显示共享能力的复用路径">
+              <svg viewBox="0 0 34 12" class="service" aria-hidden="true"><path d="M1 6H18Q25 6 25 1M18 6Q25 6 25 11M18 6H33"/></svg>底座复用
+            </button>
+          </div>
+
+          <div class="caption model">
+            <h2 id="model">Model 模型层</h2>
+            <p>理解、推理和生成<br>独立安装或由 Client 带入</p>
+          </div>
+          <div class="caption agent">
+            <h2 id="agent">Agent 智能执行层</h2>
+            <p>Agent Harness 执行框架<br>任务规划、执行循环、上下文、<br>权限、工具调用</p>
+            <div class="examples">
+              <button type="button" class="architecture-marker" id="msagent-runtime" data-brand="ms" data-relationship-target="msagent-assets" data-relationship-route="agent-skills" popovertarget="msagent-runtime-hint" aria-label="msAgent · 独立运行" aria-controls="msagent-runtime-hint" aria-expanded="false">
+                <img src="../pic/MindStudio.svg" alt="">msAgent
+              </button>
+              <button type="button" class="architecture-marker" id="dsh-runtime" popovertarget="dsh-runtime-hint" aria-label="DeepSeek Harness · 运行时" aria-controls="dsh-runtime-hint" aria-expanded="false">
+                <img src="../pic/deepseek-32.svg" alt="">DeepSeek Harness
+              </button>
+            </div>
+          </div>
+          <div class="caption skill">
+            <h2 id="skill">Skill、MCP Server 和知识库</h2>
+            <p>加载任务流程、调用外部工具、检索领域知识</p>
+            <div class="examples">
+              <button type="button" class="architecture-marker" id="nsight-ai" data-brand="nvidia" popovertarget="nsight-ai-hint" aria-controls="nsight-ai-hint" aria-expanded="false">
+                <img src="../pic/nvidia-developer.ico" alt="">Nsight AI
+              </button>
+              <button type="button" class="architecture-marker" id="msagent-assets" data-brand="ms" popovertarget="msagent-assets-hint" aria-label="msAgent · Skills 和 MCP" aria-controls="msagent-assets-hint" aria-expanded="false">
+                <img src="../pic/MindStudio.svg" alt="">msAgent
+              </button>
+            </div>
+          </div>
+          <div class="caption workspace">
+            <h2 id="workspace">Client / Workspace 层</h2>
+            <p>衔接 Agent 与用户</p>
+          </div>
+          <div class="caption basic-app">
+            <h2 id="basic-app">基础 AI 应用</h2>
+            <p>通用对话和工作</p>
+          </div>
+          <div class="plane-icons basic-app-icons">
+            <span class="app-icon"><img src="../pic/claude%20app.png" alt="Claude"></span>
+            <span class="app-icon"><img src="../pic/google-gemini.svg" alt="Google Gemini"></span>
+            <span class="app-icon"><img src="../pic/codex.svg" alt="Codex"></span>
+            <button type="button" class="architecture-marker architecture-marker--icon" id="dsh-client" data-relationship-target="dsh-runtime" data-relationship-route="dsh-client-runtime" popovertarget="dsh-client-hint" aria-label="DeepSeek Harness · 独立桌面客户端" aria-controls="dsh-client-hint" aria-expanded="false">
+              <img src="../pic/deepseek-32.svg" alt="">
+            </button>
+          </div>
+          <div class="caption mcp-app">
+            <h2 id="mcp-app">MCP App</h2>
+            <p>嵌入 ChatGPT、Claude<br>可全屏或在侧面板打开</p>
+          </div>
+          <div class="plane-icons mcp-app-icons">
+            <span class="app-icon figma-icon"><img src="../pic/figma.png" alt="Figma"></span>
+            <span class="app-icon"><img src="../pic/adobe-icon.webp" alt="Adobe"></span>
+          </div>
+          <div class="caption business">
+            <h2 id="business">业务应用</h2>
+            <p>垂直业务环境，包含应用增补助手框<br>（AI Embedded）、AI 原生应用</p>
+            <div class="examples">
+              <button type="button" class="architecture-marker" id="nsight-compute" data-brand="nvidia" data-relationship-target="nsight-ai" data-relationship-route="business-skills" popovertarget="nsight-compute-hint" aria-controls="nsight-compute-hint" aria-expanded="false">
+                <img src="../pic/nvidia-nsight-compute.png" alt="">Nsight Compute
+              </button>
+              <button type="button" class="architecture-marker" id="insight-2" data-brand="ms" data-relationship-target="msagent-assets" data-relationship-route="business-skills" popovertarget="insight-2-hint" aria-controls="insight-2-hint" aria-expanded="false">
+                <img src="../pic/insight.ico" alt="">Insight 2.0
+              </button>
+            </div>
+          </div>
+          <div class="plane-icons business-icons">
+            <span class="app-icon"><img src="../pic/vscode.png" alt="VS Code"></span>
+            <span class="app-icon"><img src="../pic/jimeng.png" alt="即梦 AI"></span>
+          </div>
+          <div class="caption user">
+            <h2 id="user">用户、会用电脑的 AgentClient</h2>
+            <p>提出目标、判断、决策、验收</p>
+          </div>
+        </section>
+
+        <section class="foundation" aria-labelledby="foundation-title">
+          <div class="foundation-body">
+            <h2 id="foundation-title">计算工具共享能力底座</h2>
+            <section class="capability components" aria-labelledby="components-title">
+              <h3 id="components-title">专业级业务视图 Patterns</h3>
+              <ul>
+                <li><canvas data-icon="topology" aria-hidden="true"></canvas>集群拓扑</li>
+                <li><canvas data-icon="model" aria-hidden="true"></canvas>模型结构</li>
+                <li><canvas data-icon="performanceAnalysis" aria-hidden="true"></canvas>性能分析</li>
+                <li><canvas data-icon="monitor" aria-hidden="true"></canvas>监控大盘</li>
+                <li><canvas data-icon="precisionAlignment" aria-hidden="true"></canvas>精度对齐</li>
+                <li><canvas data-icon="simulationOptimization" aria-hidden="true"></canvas>仿真寻优</li>
+              </ul>
+            </section>
+            <section class="capability" aria-labelledby="tools-title">
+              <h3 id="tools-title">专业工具能力 · API / MCP Server</h3>
+              <ul>
+                <li>性能分析</li><li>配置校验</li><li>推理仿真</li>
+                <li>实验管理</li><li>数据查询</li><li>任务执行</li>
+              </ul>
+            </section>
+            <section class="capability" aria-labelledby="skills-title">
+              <h3 id="skills-title">领域知识与作业流程 · Skills</h3>
+              <ul>
+                <li>训练调优 SOP</li><li>通信瓶颈诊断</li><li>并行策略规范</li>
+                <li>低精度训练</li><li>MoE 负载均衡</li><li class="pattern-tile">MS 工具设计系统</li>
+              </ul>
+            </section>
+            <p class="governance">统一业务数据、任务状态、权限、审批、审计与安全控制</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <aside class="architecture-hint" id="nsight-ai-hint" popover aria-labelledby="nsight-ai-hint-title">
+    <h3 id="nsight-ai-hint-title">NVIDIA Nsight AI</h3>
+    <p class="hint-location">Skill、MCP Server 和知识库 · 接入现有 Agent 客户端</p>
+    <ul>
+      <li><strong>在现有 Agent 中使用 Skills。</strong> Porting Agent 由 Codex、Claude Code 等宿主加载，结合 Nsight Systems 的数据迁移 CPU 代码到 GPU，并对照原实现验证。Compute Sanitizer Skill 用于诊断 CUDA 内存访问、竞态和同步问题。
+        <p class="hint-sources"><a href="https://docs.nvidia.com/nsight-ai-porting-agent/quickstart" target="_blank" rel="noopener noreferrer">Porting Agent 接入指南 ↗</a> · <a href="https://github.com/NVIDIA/nsight/blob/main/skills/compute-sanitizer-diagnose-cuda-bugs/SKILL.md" target="_blank" rel="noopener noreferrer">Compute Sanitizer Skill ↗</a></p>
+      </li>
+      <li><strong>通过 MCP 检索 CUDA 知识。</strong> CUDA MCP Server 提供 NVIDIA 文档与代码示例。Nsight Copilot Blueprint 是可自托管的 CUDA 知识检索服务。
+        <p class="hint-sources"><a href="https://developer.nvidia.com/nsight-ai" target="_blank" rel="noopener noreferrer">CUDA MCP 官方说明 ↗</a> · <a href="https://github.com/NVIDIA-AI-Blueprints/nsight-copilot" target="_blank" rel="noopener noreferrer">自托管 Blueprint ↗</a></p>
+      </li>
+    </ul>
+  </aside>
+  <aside class="architecture-hint" id="nsight-compute-hint" popover aria-labelledby="nsight-compute-hint-title">
+    <h3 id="nsight-compute-hint-title">Nsight Compute 内嵌 Copilot</h3>
+    <p class="hint-location">业务应用 · AI Embedded</p>
+    <p><strong>Nsight AI 在性能工具里的入口。</strong> NVIDIA 把内嵌 Copilot 列为 Nsight AI 的应用内用法，与可接入其他 Agent 的 Skills 和 CUDA MCP 并列。</p>
+    <p class="hint-sources"><a href="https://developer.nvidia.com/nsight-ai" target="_blank" rel="noopener noreferrer">Nsight AI 官方产品页 ↗</a></p>
+    <p><strong>在对话栏中解读当前报告。</strong> 可从报告区块、分析规则或源码标记发起提问，自动附带当前 Profiling 结果。2026.4 支持从回答跳到相应指标和源码行。</p>
+    <p class="hint-sources"><a href="https://docs.nvidia.com/nsight-compute/NsightCompute/#pre-formulated-report-queries" target="_blank" rel="noopener noreferrer">报告问答手册 ↗</a> · <a href="https://developer.nvidia.com/nsight-compute-2026_4-new-features" target="_blank" rel="noopener noreferrer">2026.4 发布说明 ↗</a></p>
+  </aside>
+  <aside class="architecture-hint" id="insight-2-hint" popover aria-labelledby="insight-2-hint-title">
+    <h3 id="insight-2-hint-title">Insight 2.0 内嵌助手</h3>
+    <p class="hint-location">业务应用 · AI Embedded · 规划中</p>
+    <ul>
+      <li><strong>在右侧助手对话栏中用。</strong> 带上当前 Profiling 采集、选中的 Rank 或时间区间提问，例如「这段迭代里哪张卡的通信等待最长？」</li>
+      <li><strong>把任务交给本机 Agent。</strong> 助手通过 ACP 连接已安装的 Codex、Claude Code 或 OpenCode。任务规划、工具调用和执行由所连接的 Agent 负责。</li>
+      <li><strong>复用 msAgent 的分析能力。</strong> 通过 msAgent 的部分 Skills 和 MCP 工具辅助定位快慢卡、通信和算子瓶颈。</li>
+      <li><strong>沿着诊断结论回到原图。</strong> Insight 按联动规则，把回答里的证据定位到已有的 Timeline 泳道或通信视图，供用户复核。</li>
+    </ul>
+  </aside>
+  <aside class="architecture-hint" id="msagent-runtime-hint" popover aria-labelledby="msagent-runtime-hint-title">
+    <h3 id="msagent-runtime-hint-title">msAgent 独立运行</h3>
+    <p class="hint-location">Agent 智能执行层 · 终端入口</p>
+    <p>在终端启动 <code>msagent</code>，选择 Profiler 或 Operator 处理性能分析任务。运行时负责管理会话、调用模型和执行任务，按需加载 Skills 和调用 MCP 工具。</p>
+  </aside>
+  <aside class="architecture-hint" id="msagent-assets-hint" popover aria-labelledby="msagent-assets-hint-title">
+    <h3 id="msagent-assets-hint-title">msAgent 的 Skills 和 MCP</h3>
+    <p class="hint-location">Skill、MCP Server 和知识库 · 可接入的分析能力</p>
+    <ul>
+      <li><strong>作为 Skills 使用。</strong> 复用快慢卡诊断、通信分析和算子热点定位等流程与判据。</li>
+      <li><strong>作为 MCP 工具使用。</strong> 通过 <code>msprof-mcp</code> 查询和分析 Timeline、通信、算子等 Profiling 数据。</li>
+      <li><strong>从兼容的客户端接入。</strong> Codex、Claude Code、OpenCode 等可安装所需 Skills 或配置 MCP 服务。Insight 2.0 计划在助手中复用其中一部分。</li>
+    </ul>
+    <p class="hint-sources"><a href="https://gitcode.com/Ascend/msagent/blob/master/docs/zh/user_guide/integration-guide.md" target="_blank" rel="noopener noreferrer">msAgent 接入指南 ↗</a></p>
+  </aside>
+  <aside class="architecture-hint" id="dsh-client-hint" popover aria-labelledby="dsh-client-hint-title">
+    <h3 id="dsh-client-hint-title">DeepSeek Harness 独立桌面客户端</h3>
+    <p class="hint-location">基础 AI 应用 · 桌面 GUI 预览版</p>
+    <p>官方提供 Windows（64 位）和 macOS（Apple 芯片）的桌面安装包。桌面端启动随安装包提供的本地运行时，可在工作区委派任务、管理插件并查看执行进度。也可在本地浏览器打开 Web 界面。</p>
+    <p class="hint-sources"><a href="agent-client-evolution.html#evolution">产品线时间线 ↗</a> · <a href="https://www.deepseek.com/harness/" target="_blank" rel="noopener noreferrer">DeepSeek Harness 官方产品页 ↗</a></p>
+  </aside>
+  <aside class="architecture-hint" id="dsh-runtime-hint" popover aria-labelledby="dsh-runtime-hint-title">
+    <h3 id="dsh-runtime-hint-title">DeepSeek Harness 运行时</h3>
+    <p class="hint-location">Agent 智能执行层 · 开源 Harness</p>
+    <p>通过 <code>dsh</code> 独立运行 Agent，也可通过 SDK 嵌入自定义应用。运行时基于 Cordis 组装模型适配器和工具，管理会话、沙箱和审批策略。</p>
+    <p class="hint-sources"><a href="https://github.com/deepseek-ai/deepseek-harness/blob/master/docs/architecture.md" target="_blank" rel="noopener noreferrer">官方架构文档 ↗</a></p>
+  </aside>
+
+  <script>
+    const density = Math.max(1, window.devicePixelRatio);
+
+    function prepareCanvas(canvas, width, height) {
+      canvas.width = width * density;
+      canvas.height = height * density;
+      const context = canvas.getContext('2d');
+      context.scale(density, density);
+      context.lineCap = 'round';
+      context.lineJoin = 'round';
+      return context;
+    }
+
+    const blue = getComputedStyle(document.documentElement).getPropertyValue('--brand-blue').trim();
+
+    const icons = {
+      topology: 'M11 2.8a2 2 0 1 0 0 4 2 2 0 1 0 0-4 M11 6.8v4 M5 16v-3.2h12V16 M5 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4 M17 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4',
+      model: 'M3 3h7v7H3z M12 12h7v7h-7z M6.5 10v5.5H12',
+      performanceAnalysis: 'M3 5v12h7 M6 14v-3 M9 14V8 M12 8V5 M15 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7 M17.5 16l3 3',
+      monitor: 'M5 3h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M4 12h3l2 3 3-7 2 4h4',
+      precisionAlignment: 'M11 2v3m0 12v3 M3 7h4l2 2h4l2-2h4 M3 15h4l2-2h4l2 2h4',
+      simulationOptimization: 'M18 11a7 7 0 1 1-7-7 M14.5 11a3.5 3.5 0 1 1-3.5-3.5 M11 11l8-8 M15 3h4v4',
+    };
+
+    for (const icon of document.querySelectorAll('[data-icon]')) {
+      const context = prepareCanvas(icon, 22, 22);
+      context.strokeStyle = blue;
+      context.lineWidth = 1.6;
+      context.stroke(new Path2D(icons[icon.dataset.icon]));
+    }
+
+    const viewport = document.querySelector('.viewport');
+    const stage = document.querySelector('.stage');
+    const diagram = document.querySelector('.diagram');
+    const width = diagram.offsetWidth;
+    const height = diagram.offsetHeight;
+    const flowKeys = document.querySelectorAll('.route-key button');
+    const flows = document.querySelectorAll('.scene :is(.task, .action, .service)');
+
+    function emphasizeFlow(key) {
+      for (const button of flowKeys) button.setAttribute('aria-pressed', String(button === key));
+      for (const flow of flows) {
+        const selected = !!key && flow.classList.contains(key.dataset.flow);
+        flow.classList.toggle('is-emphasized', selected);
+        flow.classList.toggle('is-muted', !!key && !selected);
+      }
+    }
+
+    for (const key of flowKeys) {
+      key.addEventListener('click', () => emphasizeFlow(key.getAttribute('aria-pressed') === 'true' ? null : key));
+    }
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') emphasizeFlow(null);
+    });
+
+    const highlightRoutes = {
+      'business-skills': '#business-panel, [data-link="business-agent"], [data-link="client-skills"], #skill-panel',
+      'agent-skills': '#agent-panel, [data-link="agent-skills"], #skill-panel',
+      'dsh-client-runtime': '#basic-panel, [data-link="basic-agent"], [data-link="agent-client"], #agent-panel',
+    };
+
+    function fitDiagram() {
+      const scale = Math.max(0.7, Math.min(1, viewport.clientWidth / width));
+      stage.style.width = width * scale + 'px';
+      stage.style.height = height * scale + 'px';
+      diagram.style.transform = 'scale(' + scale + ')';
+    }
+
+    fitDiagram();
+    window.addEventListener('resize', fitDiagram);
+
+    let pinnedHint = null;
+    for (const marker of document.querySelectorAll('.architecture-marker')) {
+      const hint = document.getElementById(marker.getAttribute('popovertarget'));
+      const isOpen = () => hint.matches(':popover-open');
+      const relationshipTarget = document.getElementById(marker.dataset.relationshipTarget);
+      const route = relationshipTarget ? [...document.querySelectorAll(highlightRoutes[marker.dataset.relationshipRoute])] : [];
+      let dismissTimer;
+      let dismissDelay = 160;
+
+      function positionHint() {
+        if (!isOpen()) return;
+        const bounds = marker.getBoundingClientRect();
+        const screenWidth = document.documentElement.clientWidth;
+        const screenHeight = document.documentElement.clientHeight;
+        if (bounds.bottom <= 0 || bounds.top >= screenHeight || bounds.right <= 0 || bounds.left >= screenWidth) {
+          hint.hidePopover();
+          return;
+        }
+        const edge = 12;
+        const gap = 6;
+        const above = Math.max(0, bounds.top - edge - gap);
+        const below = Math.max(0, screenHeight - bounds.bottom - edge - gap);
+        hint.style.maxHeight = '';
+        const hintHeight = hint.offsetHeight;
+        const targetAbove = relationshipTarget && relationshipTarget.getBoundingClientRect().top < bounds.top;
+
+        // 始终给案例与关联节点之间的路径留出空间。
+        const right = Math.max(bounds.right, ...route.map(item => item.getBoundingClientRect().right)) + 12;
+        const roomAwayFromRoute = targetAbove ? below : above;
+        dismissDelay = 160;
+        if (relationshipTarget && roomAwayFromRoute < hintHeight && right + hint.offsetWidth <= screenWidth - edge) {
+          hint.style.left = right + 'px';
+          hint.style.top = Math.max(edge, Math.min(bounds.top, screenHeight - edge - hintHeight)) + 'px';
+          dismissDelay = 550;
+          return;
+        }
+        const showAbove = relationshipTarget && roomAwayFromRoute >= hintHeight ? !targetAbove : below < hintHeight && above > below;
+
+        hint.style.maxHeight = (showAbove ? above : below) + 'px';
+        hint.style.top = (showAbove ? bounds.top - gap - hint.offsetHeight : bounds.bottom + gap) + 'px';
+        hint.style.left = Math.max(edge, Math.min(bounds.left, screenWidth - edge - hint.offsetWidth)) + 'px';
+      }
+
+      function openHint() {
+        clearTimeout(dismissTimer);
+        emphasizeFlow(null);
+        if (!isOpen()) hint.showPopover({ source: marker });
+        positionHint();
+      }
+
+      function scheduleDismissal() {
+        clearTimeout(dismissTimer);
+        dismissTimer = setTimeout(() => {
+          const focus = document.activeElement;
+          if (isOpen() && pinnedHint !== hint && !marker.matches(':hover') && !hint.matches(':hover')
+              && !marker.matches(':focus-visible') && !hint.contains(focus)) {
+            hint.hidePopover();
+          }
+        }, dismissDelay);
+      }
+
+      marker.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse' && !pinnedHint) openHint();
+      });
+      marker.addEventListener('focus', () => {
+        if (marker.matches(':focus-visible')) openHint();
+      });
+      marker.addEventListener('click', event => {
+        event.preventDefault();
+        if (isOpen() && pinnedHint === hint) {
+          hint.hidePopover();
+        } else {
+          pinnedHint = hint;
+          openHint();
+        }
+      });
+      marker.addEventListener('pointerleave', scheduleDismissal);
+      marker.addEventListener('blur', scheduleDismissal);
+      hint.addEventListener('pointerenter', () => clearTimeout(dismissTimer));
+      hint.addEventListener('pointerleave', scheduleDismissal);
+      hint.addEventListener('focusout', scheduleDismissal);
+      hint.addEventListener('toggle', () => {
+        const open = isOpen();
+        marker.setAttribute('aria-expanded', String(open));
+        if (relationshipTarget) {
+          relationshipTarget.classList.toggle('is-related', open);
+          route.forEach(item => item.classList.toggle('is-related', open));
+        }
+        if (!open && pinnedHint === hint) pinnedHint = null;
+      });
+      viewport.addEventListener('scroll', positionHint, { passive: true });
+      window.addEventListener('scroll', positionHint, { passive: true });
+      window.addEventListener('resize', positionHint);
+    }
+  </script>
+</body>
+</html>
