@@ -278,7 +278,7 @@ const taskHistory = (() => {
     const list=all.filter(t=>(!model||t.model===model)&&(!status||t.status===status)&&(!sceneFilter||t.snapshot.scenario===sceneFilter)&&(t.name+' '+t.model).toLowerCase().includes(query));
     $('task-list').innerHTML=list.length?'<div class="table-wrap"><table class="task-table"><thead><tr><th>对比</th><th>任务名称</th><th>负载与硬件</th><th>运行状态</th><th>结果摘要</th><th title="按北京时间（UTC+8）分组">提交时间</th><th>操作</th></tr></thead><tbody>'+list.map((t,index)=>
       (index===0 || day(t.started)!==day(list[index-1].started)?'<tr class="task-date-group"><th colspan="7">'+dayLabel(t.started)+' · '+list.filter(r=>day(r.started)===day(t.started)).length+' 个任务</th></tr>':'')+
-      '<tr class="run-'+t.status+'" data-run="'+esc(t.id)+'"><td><span class="task-check"><input type="checkbox" aria-label="选择 '+esc(t.name)+' 参与对比" '+(selected.has(t.id)?'checked ':'')+(t.results.length?'':'disabled')+'></span></td><td>'+taskNameButton(t)+'</td><td>'+taskFacts(t)+'</td><td><span class="task-status '+t.status+'">'+statusNames[t.status]+'</span></td><td>'+esc(summary(t))+'</td><td>'+esc(time(t.started))+'</td><td><div class="task-row-actions">'+action(t.results.length?'results':'detail',t.results.length?'查看结果':'查看详情','text-action')+action('copy','复制并调整','text-action')+action('command',t.loopDemo?'复制配置':'复制命令','text-action')+'</div></td></tr>').join('')+'</tbody></table></div>':
+      '<tr class="run-'+t.status+'" data-run="'+esc(t.id)+'"><td><span class="task-check"><input type="checkbox" aria-label="选择 '+esc(t.name)+' 参与对比" '+(selected.has(t.id)?'checked ':'')+(t.results.length?'':'disabled')+'></span></td><td>'+taskNameButton(t)+'</td><td>'+taskFacts(t)+'</td><td><span class="task-status '+t.status+'">'+statusNames[t.status]+'</span></td><td>'+esc(summary(t))+'</td><td>'+esc(time(t.started))+'</td><td><div class="task-row-actions">'+action(t.results.length?'results':'detail',t.results.length?'查看结果':'查看详情','text-action')+action('command',t.loopDemo?'复制配置':'复制命令','text-action')+'</div></td></tr>').join('')+'</tbody></table></div>':
       '<div class="task-empty"><p>'+(all.length?'没有符合筛选条件的任务':'还没有仿真任务')+'</p>'+action(all.length?'clear':'workbench',all.length?'清除筛选':'去配置推理仿真')+'</div>';
     syncSelection();
     syncFrozenRegions();
@@ -734,8 +734,8 @@ const taskHistory = (() => {
   }
   function metricTable(row) {
     return '<table class="task-table"><thead><tr><th>指标</th><th>结果</th><th>有效上限 / 下限</th><th>判定</th></tr></thead><tbody>'+Object.entries(row.values).map(([key,n])=>{
-      const limit=row.limits[key];
-      return '<tr><th>'+metrics[key][0]+'</th><td>'+value(key,n)+'</td><td>'+(limit==null?'—':(key==='qps'?'≥ ':'≤ ')+value(key,limit))+'</td><td>'+(limit==null?'—':row.failed[key]?'未达标':'达标')+'</td></tr>';
+      const limit=row.limits?.[key];
+      return '<tr><th>'+metrics[key][0]+'</th><td>'+value(key,n)+'</td><td>'+(limit==null?'—':(key==='qps'?'≥ ':'≤ ')+value(key,limit))+'</td><td>'+(limit==null?'—':row.failed?.[key]?'未达标':'达标')+'</td></tr>';
     }).join('')+'</tbody></table>'+(row.phases||[]).map(([label,n])=>'<p>'+esc(label)+' · '+value('duration',n)+'</p>').join('');
   }
   function showDetail(task) { showResult(task); }
@@ -757,7 +757,7 @@ const taskHistory = (() => {
   function resultCell(row,key) {
     if (row.values[key]==null) return '—';
     const n=row.values[key],limit=row.limits[key];
-    const gap=row.failed[key] && limit!=null
+    const gap=row.failed?.[key] && limit!=null
       ? '<small class="result-miss">'+(key==='qps'?'低于下限 ':'超出上限 ')+value(key,Math.abs(n-limit))+'</small>' : '';
     return fmt(n,key==='qps'?2:1)+gap;
   }
@@ -773,12 +773,13 @@ const taskHistory = (() => {
     returnScroll=window.scrollY;
     cancelSearch();
     state=clone(task.snapshot);state.step=2;state.comparedRevision=state.revision;state.historyReportTaskId=task.id;
+    historicalReport={state:live,rows:null,task};
     const structural=rows();
     const results=task.results.map((record,i)=>{
-      const tp=Number(record.label.match(/TP[= ]?(\d+)/)?.[1]||1);
-      const pp=Number(record.label.match(/PP[= ]?(\d+)/)?.[1]||1);
+      const tp=Number(record.label?.match(/TP[= ]?(\d+)/)?.[1]||1);
+      const pp=Number(record.label?.match(/PP[= ]?(\d+)/)?.[1]||1);
       const shape=record.report||structural.find(r=>r.id===record.id)||structural.find(r=>r.tp===tp&&r.pp===pp)||structural[i]||structural[0];
-      const row={...clone(shape),id:record.id,values:clone(record.values),baseline:clone(record.values),limits:clone(record.limits||task.targets),phaseMetrics:clone(record.phaseMetrics),source:record.source,point:null};
+      const row={...clone(shape),id:record.id,values:clone(record.values),baseline:clone(record.values),limits:clone(record.limits||task.targets),phaseMetrics:record.phaseMetrics&&clone(record.phaseMetrics),source:record.source,point:null};
       row.failed=Object.fromEntries(Object.entries(row.limits).map(([k,n])=>[k,Number.isFinite(n)&&Number.isFinite(row.values[k])&&(k==='qps'?row.values[k]<n:row.values[k]>n)]));
       row.reasons=Object.keys(row.failed).filter(k=>row.failed[k]).map(k=>metrics[k][0]+' 未达目标');
       row.feasible=!row.reasons.length;
@@ -809,15 +810,26 @@ const taskHistory = (() => {
     const keys=row?Object.keys(row.values).filter(k=>metrics[k]):[];
     const passed=row&&Object.entries(row.limits||task.targets).every(([k,n])=>!Number.isFinite(n)||(Number.isFinite(row.values[k])&&(k==='qps'?row.values[k]>=n:row.values[k]<=n)));
     const status=row?(passed?'当前方案满足验收目标':'当前方案未满足全部验收目标'):'尚无可查看的仿真结果';
-    return '<div class="demo-comparison-banner'+((row&&!passed)||(!row&&['failed','interrupted'].includes(task.status))?' no-pass':'')+'"><div class="demo-conclusion-copy"><h2 id="result-title" tabindex="-1">'+esc(task.name)+'</h2><p class="demo-conclusion-note"><span class="task-status '+task.status+'">'+statusNames[task.status]+'</span> '+esc(status)+'</p><dl class="demo-conclusion-config">'+[['模型',task.model],['硬件环境',row?row.label:task.hardware.join('、')],['提交时间',date(task.started)]].map(([label,n])=>'<div><dt>'+label+'</dt><dd>'+esc(n)+'</dd></div>').join('')+'</dl><div class="demo-conclusion-actions">'+action('copy','复制并调整','primary')+action('command',task.loopDemo?'复制配置':'复制命令')+'</div></div><div class="demo-conclusion-metrics'+(keys.length<=2?' phase':'')+'">'+(row?keys.map(k=>historyMetric(task,row,k)).join(''):'<div class="history-report-empty"><strong>'+esc(statusNames[task.status])+'</strong><p>'+esc(task.error||summary(task))+'</p></div>')+'</div></div>';
+    return '<div class="demo-comparison-banner'+((row&&!passed)||(!row&&['failed','interrupted'].includes(task.status))?' no-pass':'')+'"><div class="demo-conclusion-copy"><h2 id="result-title" tabindex="-1">'+esc(task.name)+'</h2><p class="demo-conclusion-note"><span class="task-status '+task.status+'">'+statusNames[task.status]+'</span> '+esc(status)+'</p><dl class="demo-conclusion-config">'+[['模型',task.model],['硬件环境',row?row.label:task.hardware.join('、')],['提交时间',date(task.started)]].map(([label,n])=>'<div><dt>'+label+'</dt><dd>'+esc(n)+'</dd></div>').join('')+'</dl><div class="demo-conclusion-actions">'+action('command',task.loopDemo?'复制配置':'复制命令')+'</div></div><div class="demo-conclusion-metrics'+(keys.length<=2?' phase':'')+'">'+(row?keys.map(k=>historyMetric(task,row,k)).join(''):'<div class="history-report-empty"><strong>'+esc(statusNames[task.status])+'</strong><p>'+esc(task.error||summary(task))+'</p></div>')+'</div></div>';
   }
   function showResult(task) {
-    if(task.results.length){showHistoricalReport(task);return;}
+    let compactReport=false;
+    if(task.results.length){
+      const previousScroll=window.scrollY;
+      try{showHistoricalReport(task);return;}
+      catch(error){
+        console.warn('历史结果无法使用完整报告版式',error);
+        restoreLiveReport();
+        window.scrollTo(0,previousScroll);
+        compactReport=true;
+      }
+    }
     returnScroll=window.scrollY;
     const best=task.results.length?defaultCandidate(task):null,keys=best?Object.keys(best.values).filter(k=>metrics[k]):[];
     const host=$('view-8');host.dataset.run=task.id;host.classList.add('history-report');
     const fields=[['任务 ID',task.id],['仿真场景',task.labels[0]],['请求负载',task.workload],['硬件环境',task.hardware.join('、')],['验收目标',Object.entries(task.targets).map(([key,n])=>targetLabel(key,n)+' '+metrics[key][0]).join('、')||'未设置']];
     host.innerHTML='<div class="history-report-back">'+action('back-list','← 返回任务管理','text-action report-back')+'</div><section class="history-report-summary" aria-label="任务评估结论">'+historyBanner(task,best)+'</section>'+
+      (compactReport?'<p class="subtle">这条历史记录保留了候选指标和提交配置，可在下方查看。</p>':'')+
       (best?'<section class="history-report-candidates"><h2 class="scatter-title">候选明细</h2><div class="table-wrap"><table class="candidates"><thead><tr><th>候选与部署</th>'+keys.map(k=>'<th>'+metrics[k][0]+'<small>'+metrics[k][1]+'</small></th>').join('')+'</tr></thead><tbody>'+task.results.map((r,i)=>'<tr><th scope="row"><label><input type="radio" name="history-candidate" value="'+i+'" '+(r===best?'checked':'')+'> '+caseCode({task,row:r})+'</label><small>'+esc(r.id+' · '+r.label)+'</small></th>'+keys.map(k=>'<td>'+resultCell(r,k)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div><section class="flow-panel" id="result-candidate"></section></section>':'')+
       '<section class="flow-panel history-report-config"><h2>提交时的配置</h2><dl class="history-report-fields">'+fields.map(([label,n])=>'<div><dt>'+label+'</dt><dd>'+esc(n)+'</dd></div>').join('')+'</dl><details><summary>完整运行参数</summary><pre>'+esc(task.parameters.map(([k,n])=>'--'+k+(n===true?'':' '+n)).join('\n'))+'</pre></details></section>';
     if(best)renderCandidateDetail(best);openTab(8);$('result-title').focus({preventScroll:true});
@@ -936,7 +948,7 @@ const taskHistory = (() => {
   $('task-close').addEventListener('click',()=>dialog.close());
   $('task-clear-selection').addEventListener('click',()=>{ selected.clear();syncSelection(); });
   $('task-compare').addEventListener('click',compare);
-  return {submit,finishPending,render,get reportRows(){return historicalReport?.rows||null;},get reportSnapshot(){return clone(state.step===8?records.get($('view-8').dataset.run)?.snapshot||state:state);},loadReportConfiguration(snapshot){restoreLiveReport();window.configurationControls.loadCustom(snapshot);}};
+  return {submit,finishPending,render,listRecords(){return [...records.values()];},showTask(id){const task=records.get(id);if(!task){notify('未找到这条任务记录。');return false;}showResult(task);return true;},get reportRows(){return historicalReport?.rows||null;},get reportSnapshot(){return clone(state.step===8?records.get($('view-8').dataset.run)?.snapshot||state:state);},loadReportConfiguration(snapshot){const task=historicalReport?.task||(state.step===8?records.get($('view-8').dataset.run):null);const origin=task?{id:task.id,name:task.name,started:task.started}:null;restoreLiveReport();const previous=clone(state);window.configurationControls.loadCustom(snapshot);if(origin){state.copyOrigin={...origin,previous};renderCopyOrigin();}}};
 })();
 
 window.taskHistory=taskHistory;
