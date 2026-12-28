@@ -8,6 +8,7 @@
     memory: ['单元内存峰值', 'GiB']
   };
   const metricKeys = Object.keys(metrics);
+  const checklistMarkup = new WeakMap();
   const empty = '<p class="subtle">填写搜索范围后，可查看参数和对比指标。</p>';
   let loadedExample = null;
   let singleOpen = false;
@@ -258,7 +259,7 @@
     renderAcceptance(row);
   }
 
-  function checklistEnvironment(slot, open) {
+  function checklistEnvironment(slot) {
     const ranks = count(slot), cards = physicalCards(slot);
     const hasCount = Number.isInteger(ranks) && ranks > 0;
     const unit = {die: 'die', card: '张卡'}[grain(slot)] || '个设备单元';
@@ -267,8 +268,8 @@
       const latency = Number.isFinite(topology.latency_s) ? fmt(topology.latency_s * 1e6, 2) + ' µs' : '—';
       return `<div><dt>D${layer} · ${esc(topology.type || '互连')}</dt><dd>${bandwidth} · ${latency}</dd></div>`;
     }).join('');
-    return `<details class="checklist-environment" data-slot="${slot}"${open ? ' open' : ''}>
-      <summary>环境 ${slot} · ${esc(environmentName(slot))}<small>${hasCount ? fmt(ranks, 0) + ' ' + unit : '数量待填写'}</small></summary>
+    return `<details class="checklist-environment" data-slot="${slot}">
+      <summary>环境 ${slot} · ${esc(environmentName(slot))}<small>${hasCount ? fmt(ranks, 0) + ' ' + unit : '数量待填写'}${state.environments[slot].source.assetRef ? ' · v' + state.environments[slot].source.assetRef.version : ''}</small></summary>
       <div class="checklist-env-stats">${environmentStats(slot)}</div>
       <dl class="checklist-topology">
         <div><dt>物理卡折算</dt><dd>${hasCount && Number.isFinite(cards) ? fmt(cards) + ' 张' : '—'}</dd></div>
@@ -280,24 +281,60 @@
     </details>`;
   }
 
+  function checklistParallelPlans(slot, cfg) {
+    const devices = count(slot);
+    const pd = cfg.mode === 'pd';
+    const validDevices = Number.isInteger(devices) && devices > 0 && devices <= cap(slot);
+    const validInstances = !pd || [cfg.prefillDevices, cfg.decodeDevices].every(size => Number.isInteger(size) && size > 0);
+    const plans = validDevices && validInstances ? sim.combinations(devices) : [];
+    const label = `环境 ${slot}`;
+    if (!plans.length) {
+      const status = !validDevices ? '请核对设备数量' : !validInstances ? '请核对实例设备数' : '无匹配组合';
+      return `<div class="checklist-parallel-empty"><span>${label}</span><small>${status}</small></div>`;
+    }
+    return `<details class="checklist-environment checklist-parallel" data-slot="parallel-${slot}">
+      <summary><span>${label}</span><small>${plans.length} 套匹配组合</small></summary>
+      <table aria-label="${label}的设备匹配组合">
+        <thead><tr><th scope="col">TP</th><th scope="col">PP</th>${pd ? '<th scope="col">Prefill DP</th><th scope="col">Decode DP</th>' : '<th scope="col">DP</th>'}</tr></thead>
+        <tbody>${plans.map(plan => `<tr><td>${plan.tp}</td><td>${plan.pp}</td>${pd ? `<td>${plan.prefillDp}</td>` : ''}<td>${plan.dp}</td></tr>`).join('')}</tbody>
+      </table>
+    </details>`;
+  }
+
+  function toggleChecklistSection(event) {
+    const heading = event.target.closest('.checklist-environment > summary');
+    if (!heading) return;
+    event.preventDefault();
+    const section = heading.parentElement;
+    section.open = !section.open;
+  }
+
   function syncTask(list = $('draft-task'), options = {}) {
-    const opened = new Set(Array.from(list.querySelectorAll('details[open]'), entry => entry.dataset.slot));
-    const environments = activeSlots().map(slot => checklistEnvironment(slot, opened.has(slot))).join('');
+    const environments = activeSlots().map(checklistEnvironment).join('');
     const section=(id,title,body)=>'<section><h3>'+title+'</h3>'+body+'</section>';
     const fields=items=>'<ul>'+items.map(([key,value])=>'<li class="preview-detail"><span>'+esc(key)+'</span><strong>'+esc(value)+'</strong></li>').join('')+'</ul>';
     const cfg=sim.current();
-    const parallelSummary=activeSlots().flatMap(slot=>{
-      const n=count(slot);
-      if(sim.isVideo())return [['环境 '+slot,'Ulysses '+n/(cfg.cfgParallel?2:1)+(cfg.cfgParallel?' × CFG 2':'')]];
-      const plans=cfg.pp.flatMap(pp=>cfg.tp.filter(tp=>(cfg.mode==='pd'?[cfg.prefillDevices,cfg.decodeDevices]:[n]).every(size=>Number.isInteger(size)&&size%(tp*pp)===0)).map(tp=>'TP '+tp+' / PP '+pp+' / '+(cfg.mode==='pd'?'P DP '+cfg.prefillDevices/(tp*pp)+' / D DP '+cfg.decodeDevices/(tp*pp):'DP '+n/(tp*pp))));
-      return [['环境 '+slot,plans.length?plans.join('；'):'暂无设备匹配组合']];
-    });
-    list.innerHTML=section('config-task','任务设置',fields([['场景',sim.summaryLabels()[0]],['配置方式',options.source || (document.querySelector('[name="config-source"]:checked')?.value==='template'?'模板配置':'自定义配置')]]))+
-      section('config-model','模型与推理配置',fields([['模型',modelName()],['精度',sim.precisionLabel()],['请求',sim.workloadLabel()],...(sim.isLoopModel()?[['循环次数',sim.current().loopIterations]]:[])]))+
-      section('config-target','目标与并行方案',fields([...parallelSummary,...sim.activeMetrics().filter(key=>sim.targetFor(key)!==null).map(key=>[metrics[key][0],(key==='qps'?'≥ ':'≤ ')+metricValue(key,sim.targetFor(key))])]))+
-      section('config-resource','资源与部署',fields([['部署',sim.summaryLabels().slice(2).join(' · ')]])+environments)+
-      '<details class="checklist-environment checklist-parameters" data-slot="parameters"'+(opened.has('parameters')?' open':'')+'><summary>运行参数</summary>'+fields(sim.parameterLabels())+'</details>';
+    const parallel = sim.isVideo()
+      ? fields(activeSlots().map(slot => ['环境 '+slot, 'Ulysses '+count(slot)/(cfg.cfgParallel?2:1)+(cfg.cfgParallel?' × CFG 2':'')]))
+      : fields([['并行搜索范围', 'TP '+cfg.tp.join('/')+' · PP '+cfg.pp.join('/')]]) +
+        activeSlots().map(slot => checklistParallelPlans(slot, cfg)).join('');
+    const markup=section('config-task','任务设置',fields([['场景',sim.summaryLabels()[0]],['配置方式',options.source || (document.querySelector('[name="config-source"]:checked')?.value==='template'?'模板配置':'自定义配置')]]))+
+      (sim.isVideo()?'':section('config-deployment','部署方案',fields([['架构与评估范围',sim.deploymentLabel()]])))+
+      section('config-model','模型与推理配置',fields([['模型',modelName()],['精度',sim.precisionLabel()],['请求',sim.workloadLabel()],
+        ...(sim.isLoopModel()?[['循环次数',cfg.loopIterations]]:[]), ...(!sim.isVideo()&&cfg.mode!=='decode'?[['Prefix Cache 命中率',cfg.prefix+'%']]:[])]))+
+      section('config-target','目标与并行方案',parallel+fields(sim.activeMetrics().filter(key=>sim.targetFor(key)!==null)
+        .map(key=>[metrics[key][0],(key==='qps'?'≥ ':'≤ ')+metricValue(key,sim.targetFor(key))])))+
+      section('config-resource','硬件环境',environments)+
+      '<details class="checklist-environment checklist-parameters" data-slot="parameters"><summary>运行参数</summary>'+fields(sim.parameterLabels())+'</details>';
 
+    if (checklistMarkup.get(list) === markup) return;
+    if (!checklistMarkup.has(list)) list.addEventListener('click', toggleChecklistSection);
+    const opened = new Set(Array.from(list.querySelectorAll('details[open]'), entry => entry.dataset.slot));
+    list.innerHTML = markup;
+    checklistMarkup.set(list, markup);
+    for (const entry of list.querySelectorAll('details[data-slot]')) {
+      entry.open = opened.has(entry.dataset.slot);
+    }
   }
 
   function sync() {

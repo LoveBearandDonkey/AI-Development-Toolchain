@@ -182,8 +182,6 @@
 .cap-dialog::backdrop{background:#0009}
 .cap-dialog .cap-scroll{max-height:70vh}
 
-.capture-draft{background:none;border:0;padding:0;color:#3689e0;text-align:left;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
-.capture-followup{display:flex;gap:16px;flex-wrap:wrap}
 .cap-revision{margin:14px 0;border:1px solid #8794a352;border-radius:12px;overflow:hidden}
 .cap-revision header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#8293b01a}
 .cap-revision header span{font:12px Consolas,monospace}
@@ -192,3 +190,58 @@
 .cap-revision dl div:last-child{border-bottom:0}
 .cap-revision dt{font-weight:600}
 .cap-revision dd{margin:0;overflow-wrap:anywhere}
+.capture-comparison .cap-revision dl div{grid-template-columns:minmax(0,40%) minmax(0,1fr);font-variant-numeric:tabular-nums}
+.capture-comparison dd{text-align:right}
+.dc-task{margin:12px 0;padding:12px 13px;border:1px solid #8196ae50;border-radius:9px;background:#7089ad0e;font-size:12px;font-variant-numeric:tabular-nums}
+.dc-head,.dc-foot{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.dc-head b{font-size:13px}
+.dc-head span{background:#599df41c;color:var(--vscode-textLink-foreground,#84beff);padding:2px 7px;border-radius:4px}
+.dc-check{display:flex;align-items:center;gap:8px;padding:4px 0;color:var(--foreground-secondary,#aaa);font-size:13px}
+.dc-check .codicon-check{color:#49b897}
+@media(prefers-reduced-motion:no-preference){
+  .dc-check[role=status]{animation:dc-appear .24s ease-out}
+  @keyframes dc-appear{from{opacity:0;transform:translateY(3px)}}
+}
+.dc-task small,.dc-options small{display:block;opacity:.78;margin:6px 0;font-size:12px}
+.dc-info{min-height:3.2em;line-height:1.6;margin:10px 0 4px}
+.dc-task progress{accent-color:#59b6a5;width:100%;height:6px;display:block}
+.dc-foot{margin-top:10px}
+.dc-options{margin:12px 0;border:1px solid #8da5bd50;border-radius:9px;padding:12px;background:#799ac20b;line-height:1.65}
+.dc-options div{display:flex;justify-content:space-between;border-top:1px solid #8399b433;padding-top:8px;margin-top:8px}
+.dc-options div span{font-size:12px}
+.dc-delivery{font-size:12px;color:var(--vscode-textLink-foreground,#8ebeed);border-top:1px solid #889ab746;padding:12px 0 0}
+#editorTabs .editor-tab[data-tab^="@dynamic-"]{min-width:106px;padding:0 7px}
+#dcLauncher,#dcWindow,#dcToast{font:13px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;color:#e0e9f3}
+#dcLauncher[hidden],#dcWindow[hidden],#dcToast[hidden],#dcPane iframe[hidden]{display:none!important}
+#dcLauncher{padding:0 12px;background:#ffffff12;border:0;border-bottom:2px solid #66b5e8;cursor:pointer}
+#dcLauncher:hover,#dcLauncher.dc-open{background:#ffffff29}
+#dcLauncher em{background:#2769ad;padding:2px 5px;border-radius:4px;font-style:normal;margin-left:8px}
+#dcWindow,#dcToast{position:absolute;z-index:80;background:#14191f;border:1px solid #485363;box-shadow:0 18px 55px #0008;border-radius:10px;overflow:hidden}
+#dcWindow{display:flex;flex-direction:column;min-height:0}
+#dcWindow header,#dcWindow nav{display:flex;align-items:center;gap:4px;background:#202831;padding-left:15px;min-height:40px}
+#dcWindow header{cursor:move;user-select:none}
+#dcWindow header b{font-weight:500;flex:1;margin-left:5px}
+#dcWindow button,#dcToast button{font:inherit;color:inherit;background:none;border:0;padding:8px 13px;cursor:pointer}
+#dcWindow button:hover,#dcToast button:hover{background:#ffffff14}
+#dcWindow header button{min-width:42px}
+#dcWindow header button:last-child:hover{background:#b53636}
+#dcWindow .dc-body{display:flex;flex:1;min-height:0}
+#dcWindow aside{width:190px;padding:15px 10px;overflow:auto;border-right:1px solid #29323b}
+#dcWindow aside>b{display:block;margin:0 7px 10px;color:#a3b0c1;font-weight:500}
+#dcWindow aside button{display:grid;gap:3px;text-align:left;width:100%;border-radius:6px;margin-bottom:6px}
+#dcWindow aside button[aria-pressed=true]{background:#20364f}
+#dcWindow aside span{font-size:12px;color:#83dac8}
+#dcWindow aside small{color:#abbccc}
+#dcWindow main{flex:1;display:flex;flex-direction:column;min-width:0}
+#dcWindow nav{background:#171d24;padding-left:6px}
+#dcWindow nav button{border-bottom:2px solid transparent}
+#dcWindow nav button[aria-pressed=true]{color:#94cbff;border-color:#67aeef}
+#dcWindow nav button:last-child{margin-left:auto;color:#8dbbe5}
+#dcPane{flex:1;min-height:0;background:#0c0e11}
+#dcPane iframe{width:100%;height:100%;border:0;display:block}
+#dcToast{z-index:90;right:18px;bottom:57px;width:min(355px,94vw);padding:16px 20px}
+#dcToast b{display:block;font-size:15px;margin-top:10px}
+#dcToast small,#dcToast p{color:#b4c2d3}
+#dcToast button:first-child{float:right;padding:0 6px;font-size:16px}
+#dcToast button:last-child{background:#205a90;border-radius:5px;padding:5px 14px}
+@media(max-width:680px){#dcWindow aside{width:125px}#dcWindow nav{flex-wrap:wrap}#dcWindow nav button{padding:5px}}

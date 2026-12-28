@@ -1862,7 +1862,7 @@ function setTab(key){
   document.dispatchEvent(new Event('modeling:show-hardware-layout'));
  }
 }
-function manifest(){const p=clone(state.profile);p.comm_grid={shape:p.grid,rank_order:'row-major',topologies:p.topologies};delete p.grid;delete p.topologies;return {schema:'msmodeling-hardware-workbench/v1',source:{base_profile:state.base,interconnect_profile:state.topologySource,mode:state.mode,scope:'local worktree snapshot',captured_on:'2026-11-20',needs_calibration:state.mode==='custom',note:'Built-in efficiency, host-link and static-cost values may also require calibration.'},device_profile:p,deployment:{num_devices:state.count,granularity:state.grain,rank_preview:'one rank per modeled unit; illustrative'},editor_constraints:{active_rank_limit:state.gridRankLimit||state.count,custom_grid_follows_rank_count:!!state.gridFollowsRanks,max_grid_dimensions:4,max_grid_dimension_size:1024,max_grid_capacity:65536,efficiency_interval:'(0,1]',note:'Editor limits are not universal backend limits.'}}}
+function manifest(){const p=clone(state.profile);p.comm_grid={shape:p.grid,rank_order:'row-major',topologies:p.topologies};delete p.grid;delete p.topologies;return {schema:'msmodeling-hardware-workbench/v1',source:{assetRef:window.hardwareAssetRef,lineage:window.hardwareLineage,base_profile:state.base,interconnect_profile:state.topologySource,mode:state.mode,scope:'local worktree snapshot',captured_on:'2026-11-20',needs_calibration:state.mode==='custom',note:'Built-in efficiency, host-link and static-cost values may also require calibration.'},device_profile:p,deployment:{num_devices:state.count,granularity:state.grain,rank_preview:'one rank per modeled unit; illustrative'},editor_constraints:{active_rank_limit:state.gridRankLimit||state.count,custom_grid_follows_rank_count:!!state.gridFollowsRanks,max_grid_dimensions:4,max_grid_dimension_size:1024,max_grid_capacity:65536,efficiency_interval:'(0,1]',note:'Editor limits are not universal backend limits.'}}}
 function pythonCode(){const p=state.profile;const dtype={float32:'torch.float32',float16:'torch.float16',bfloat16:'torch.bfloat16',int8:'torch.int8',float8_e5m2:'DTYPE_FP8',hif8:'SimFormat.HIF8',int4:'DTYPE_FP4'},num=v=>String(v),dict=object=>'{'+Object.entries(object).map(([k,v])=>dtype[k]+': '+num(v)).join(', ')+'}';return (sourceLocked()?'# 内置画像完整定义；已有注册名称，请勿重复注册同名画像。\n':'# 自定义画像；保存到 tensor_cast/device_profiles/ 后可在新进程中加载。\n')+'# Deployment num_devices='+state.count+' ('+state.grain+'); not a DeviceProfile field.\nimport torch\nfrom tensor_cast.device import DeviceProfile, CommGrid, InterconnectTopology, InterconnectType, StaticCost\nfrom tensor_cast.utils import DTYPE_FP4, DTYPE_FP8, SimFormat\n\nPROFILE = DeviceProfile(\n    name='+JSON.stringify(p.name)+',\n    vendor='+JSON.stringify(p.vendor)+',\n    mma_ops='+dict(p.mma_ops)+',\n    gp_ops='+dict(p.gp_ops)+',\n'+['compute_efficiency','memory_size_bytes','memory_bandwidth_bytes_ps','memory_efficiency','host_bandwidth_bytes_ps','host_latency_s','host_transfer_efficiency'].map(k=>'    '+k+'='+num(p[k])+',\n').join('')+'    static_cost=StaticCost('+Object.entries(p.static_cost).map(([k,v])=>k+'='+num(v)).join(', ')+'),\n    comm_grid=CommGrid(\n        grid=torch.arange('+capacity()+').reshape('+p.grid.join(', ')+(p.grid.length===1?',':'')+'),\n        topologies={\n'+p.topologies.map((t,i)=>'            '+i+': InterconnectTopology(bandwidth_bytes_ps='+num(t.bandwidth_bytes_ps)+', latency_s='+num(t.latency_s)+', comm_efficiency='+num(t.comm_efficiency)+', type=InterconnectType.'+t.type+'),\n').join('')+'        },\n    ),\n)\n'}
 function renderExport(){exportText=pythonCode();$('export-code').textContent=exportText}
 function setCount(value){state.gridRankLimit=value;state.count=value;state.zoom=1;if(state.gridFollowsRanks){const shape=rankGridShape(state.profile.grid.length)||[1,2,3,4].map(n=>rankGridShape(n)).find(Boolean);if(shape){setRankGrid(shape);renderConnect();renderCount();renderConnectionPicker()}}if(Number.isInteger(value)&&value>=1&&value<=capacity()){state.selected=Math.min(state.selected,value-1);}$('device-count').value=finite(value)?value:'';$('count-slider').value=value;document.querySelectorAll('[data-count]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.count)===value)));syncGridLimits();validate();renderSummary();renderScene()}
@@ -1914,7 +1914,7 @@ function openAssessment(step=1,capacityLoad=null,applyEnvironment=true,autoValid
  const payload={slot:assessmentContext?.slot||'A',task:assessmentContext?.task||null,step,capacityLoad};
  if(applyEnvironment && assessmentContext?.libraryId && step===1){
   payload.step=9;
-  payload.libraryAsset={id:assessmentContext.libraryId,environment:manifest()};
+  payload.libraryAsset={id:assessmentContext.libraryId,environment:manifest(),expectedVersion:assessmentContext.expectedVersion,note:$('profile-version-note')?.value.trim()||'更新画像参数'};
  }else if(applyEnvironment)payload.environment=manifest();
  window.location.href='部署方案评估.html#assessment='+encodeURIComponent(JSON.stringify(payload))+(autoValidation?'&autoValidate='+(assessmentContext?.task?'run':'draft'):'');
 }
@@ -1934,7 +1934,7 @@ function restoreAssessmentEnvironment(){
   const context=JSON.parse(text);
   if(typeof context.slot!=='string'||!/^[A-Z]+$/.test(context.slot))throw Error('缺少环境');
   if(context.create&&context.task){
-   assessmentContext=context;
+   assessmentContext=context;window.hardwareLineage=context.environment?.source?.lineage;window.hardwareAssetRef=context.environment?.source?.assetRef;
    $('use-assessment').textContent='添加环境 '+context.slot+' 并返回';
    notify('正在新建环境 '+context.slot);
    return;
@@ -1943,7 +1943,7 @@ function restoreAssessmentEnvironment(){
   if(!base)throw Error('未知基础画像');
   const p=e.device_profile,grid=p?.comm_grid?.shape||p?.grid,topologies=p?.comm_grid?.topologies||p?.topologies;
   if(!Array.isArray(grid)||grid.length<1||grid.length>4||grid.some(n=>!Number.isInteger(n)||n<2)||!Array.isArray(topologies)||topologies.length!==grid.length)throw Error('无效拓扑');
-  assessmentContext=context;
+  assessmentContext=context;window.hardwareLineage=context.environment?.source?.lineage;window.hardwareAssetRef=context.environment?.source?.assetRef;
   state.family=familyOf(base);
   if(state.family==='TEST')state.family='A3';
   state.mode=e.source.mode==='builtin'?'builtin':'custom';
@@ -1963,7 +1963,10 @@ function restoreAssessmentEnvironment(){
   if(context.libraryId){
    $('asset-back').hidden=false;
    $('asset-return-row').hidden=false;
-   $('use-assessment').textContent='保存画像并返回资产库';
+   $('use-assessment').textContent='保存新版本并返回资产库';
+   $('save-profile').textContent='保存新版本并返回资产库';
+   $('save-profile').addEventListener('click',event=>{event.stopImmediatePropagation();openAssessment();},true);
+   const note=document.createElement('div');note.style.cssText='margin:16px 0;max-width:680px';note.innerHTML='<label for="profile-version-note">版本修改说明</label><input id="profile-version-note" maxlength="200" placeholder="记录修改原因或校准依据" style="display:block;width:100%;margin-top:8px">';$('hardware-subtitle').after(note);
    notify('已载入资产库画像');
   }else notify('已载入环境 '+context.slot+'，完成后可返回原方案');
  }catch(error){

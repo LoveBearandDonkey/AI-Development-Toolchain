@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN" data-ms-theme="calc">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent 仿真评估工具 · msModeling</title>
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/themes/tokens.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/themes/calculate.css">
+  <link rel="stylesheet" href="../vendor/msds/0.1.2/themes/chase.css">
+  <link rel="stylesheet" href="modeling-theme.css">
+  <script src="modeling-theme.js"></script>
+  <link rel="stylesheet" href="prototype-flow.css">
+  <link rel="stylesheet" href="task-history.css">
+  <link rel="stylesheet" href="withAgent/agent-themes.css">
+  <link rel="stylesheet" href="withAgent/vendor/insight-chat.css">
+  <link rel="stylesheet" href="agent-assessment.css">
+  <script defer src="agent-assessment.js"></script>
+</head>
+<body>
+  <header class="flow-header">
+    <div class="brand"><span class="flow-mark" aria-hidden="true">M</span><strong>msModeling</strong></div>
+    <nav class="flow-tabs" aria-label="仿真评估导航">
+      <button type="button" class="flow-link" data-view="assessment" aria-current="step">仿真评估</button>
+      <button type="button" class="flow-link" data-view="report" disabled>评估报告</button>
+      <button type="button" class="flow-link" data-view="comparison" disabled>任务对比</button>
+    </nav>
+    <nav class="flow-tools" aria-label="页面工具">
+      <button id="agent-toggle" type="button" aria-expanded="false" aria-controls="assessment-agent">
+        <img src="withAgent/assets/insight-chat/Agent.svg" alt="">Agent
+      </button>
+      <a href="文档.html">文档</a>
+    </nav>
+    <fieldset class="modeling-theme-picker" aria-label="界面主题">
+      <label><input type="radio" name="modeling-theme" value="calc" checked><span>计算</span></label>
+      <label><input type="radio" name="modeling-theme" value="chase"><span>追光</span></label>
+    </fieldset>
+  </header>
+  <div class="assessment-workspace">
+    <section id="assessment-output" class="assessment-output" aria-label="Agent 结果预览">
+      <header class="assessment-output-head">
+        <strong id="assessment-output-title">结果预览</strong>
+        <button type="button" id="assessment-output-close" aria-label="关闭结果预览">×</button>
+      </header>
+      <main id="assessment-preview" class="assessment-preview" aria-label="评估预览"></main>
+    </section>
+    <aside id="assessment-agent" class="agent-client assessment-agent" data-theme="light" aria-label="Agent 助手" hidden>
+      <section class="wzh-chat-panel is-open">
+        <header class="wzh-chat-head">
+          <div class="assessment-agent-title"><img src="withAgent/assets/insight-chat/Agent.svg" alt=""><strong>Agent 助手</strong></div>
+          <button type="button" id="agent-close" class="wzh-chat-head-btn" aria-label="关闭 Agent 助手">×</button>
+        </header>
+        <div class="wzh-chat-body">
+          <div class="wzh-chat-messages" id="agent-messages" role="log" aria-live="polite">
+            <div class="wzh-chat-guide-list">
+              <button type="button" id="migration-shortcut" class="wzh-chat-guide-card">
+                <img class="wzh-chat-guide-icon" src="withAgent/assets/insight-chat/Agent.svg" alt="">
+                <span class="wzh-chat-guide-text">
+                  <span class="wzh-chat-guide-title">vLLM 部署迁移</span>
+                  <span class="wzh-chat-guide-desc">从部署脚本开始评估自研卡上的服务性能</span>
+                </span>
+              </button>
+            </div>
+          </div>
+          <form class="wzh-chat-input-bar" id="agent-form">
+            <div class="wzh-chat-input-wrap">
+              <textarea class="wzh-chat-input" id="agent-input" rows="3" aria-label="向 Agent 发送消息" placeholder="描述迁移任务，或粘贴 vLLM 部署脚本…"></textarea>
+            </div>
+            <div class="wzh-chat-composer-toolbar">
+              <span class="wzh-chat-tool">Agent</span>
+              <div class="wzh-chat-composer-actions">
+                <button class="wzh-chat-send-btn" id="agent-send" type="submit" aria-label="发送消息" disabled>
+                  <img src="withAgent/assets/insight-chat/sent.svg" alt="">
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+    </aside>
+  </div>
+</body>
+</html>

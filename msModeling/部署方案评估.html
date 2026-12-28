@@ -110,7 +110,7 @@ body[data-evidence-open=true] .top-actions{display:none}
  <h1 class="flow-title" id="simulation-title" tabindex="-1">推理仿真</h1>
  <section id="copy-origin" aria-label="任务参数来源" hidden>
   <div><p class="copy-origin-label">参数来自历史任务</p><strong id="copy-origin-name"></strong><p id="copy-origin-time"></p><p>可直接调整下方参数。提交后会生成一条新任务，原任务记录会保留。</p></div>
-  <button class="secondary" type="button" id="restore-before-copy">结束调整，恢复复制前的配置</button>
+  <button class="secondary" type="button" id="restore-before-copy">结束调整，恢复载入前的配置</button>
  </section>
  <div class="task-config"><div class="task-sections">
  <section class="task-section demo-simulation task-form-stack" aria-labelledby="model-parameters">
@@ -226,7 +226,7 @@ body[data-evidence-open=true] .top-actions{display:none}
   <div class="flow-panel-head"><h2 id="environment-title">硬件环境</h2><button type="button" id="to-hardware" class="secondary">新建硬件画像</button></div>
   <div class="environment-grid" id="environment-grid"></div><div class="error" id="environment-errors" role="alert" hidden></div>
  </section>
- <section class="task-section task-form-stack" id="parallel-section">  <fieldset class="demo-parallel" id="text-parallel"><legend id="parallel-title">并行搜索范围</legend><div id="parallel-choices"></div><div id="pp-partitions"></div><p class="subtle" id="parallel-status" role="status"></p><div id="parallel-preview" aria-live="polite"></div></fieldset></section>
+ <section class="task-section task-form-stack" id="parallel-section">  <fieldset class="demo-parallel" id="text-parallel"><legend id="parallel-title">并行搜索范围</legend><div id="parallel-choices"></div><div id="pp-partitions"></div><p class="subtle" id="parallel-status" role="status"></p></fieldset></section>
  </div>
  <aside class="task-checklist" id="task-checklist" aria-labelledby="task-checklist-title">
   <h2 id="task-checklist-title">配置清单</h2>
@@ -1638,7 +1638,7 @@ const PRESETS={A:{id:A_ID,count:16,name:'Atlas 800 A3'},B:{id:B_ID,count:8,name:
 const LOADS={standard:{name:'标准问答',input:2048,output:256,concurrency:32},long:{name:'长上下文',input:8192,output:512,concurrency:16}};
 // Synthetic fixtures only: these numbers do not predict hardware or model performance.
 const DEMO_VALUES={A:{1:[3.4,2200,72,148],2:[3,1650,59,82],4:[2.6,1050,44,47],8:[2.25,920,52,35],16:[2.1,850,50,29]},B:{1:[4.3,1950,68,270],2:[3.8,1580,58,148],4:[3.2,810,36,76],8:[2.45,760,48,58]},C:{1:[2.8,2600,78,160],2:[2.4,1950,65,91],4:[2.1,1320,49,53],8:[1.65,1180,54,41]}};
-function makeEnvironment(id,count){const p=clone(HARDWARE.find(p=>p.name===id));return {schema:'msmodeling-hardware-workbench/v1',source:{base_profile:id,interconnect_profile:id,mode:'builtin'},device_profile:{...p,comm_grid:{shape:p.grid,topologies:p.topologies}},deployment:{num_devices:count,granularity:id.includes('_DIE')?'die':'card'}}}
+function makeEnvironment(id,count){const p=clone(HARDWARE.find(p=>p.name===id));return {schema:'msmodeling-hardware-workbench/v1',source:{base_profile:id,interconnect_profile:id,mode:'builtin',assetRef:{id:'builtin:'+id,version:1}},device_profile:{...p,comm_grid:{shape:p.grid,topologies:p.topologies}},deployment:{num_devices:count,granularity:id.includes('_DIE')?'die':'card'}}}
 function freshState(){return {step:1,revision:1,comparedRevision:0,scenario:'throughput',simulations:sim.defaultSimulation(),load:'standard',model:'qwen32',activeEnvironments:['A','B'],targets:{ttft:1500,tpot:55,qps:2,memory:128},environments:Object.fromEntries(Object.entries(PRESETS).map(([slot,p])=>[slot,makeEnvironment(p.id,p.count)])),stack:'DEMO-STACK-v1',selected:'A4',points:{},measurementSource:'example'}}
 let state=freshState(),toastTimer,measurementDraftScope='',searching=false,searchToken=0,sortKey=null,sortDirection=null;
 function nextEnvironmentSlot(){
@@ -1899,12 +1899,13 @@ if(typeof ResizeObserver==='function'){
 })();
 </script>
 <script src="task-history.js"></script>
+<script src="hardware-profiles.js"></script>
 <script id="asset-library-script">
 'use strict';
 const assetLibrary=(()=>{
   const prefix='msmodeling.asset.v1.';
   const content=$('asset-content'), feedback=$('asset-feedback');
-  let category='hardware', items=[], expandedCategory=null;
+  let category='hardware', items=[], expandedCategory=null, showArchivedHardware=false;
   const uid=()=>crypto.randomUUID();
   const configKeys=['scenario','simulations','model','load','customLoad','stack','targets','activeEnvironments','environments','configurationFields','extraParameters'];
   const builtin=HARDWARE.map(profile=>({
@@ -1918,6 +1919,7 @@ const assetLibrary=(()=>{
     }).sort((a,b)=>b.updated-a.updated);
   }
   function save(item) {
+    if(item.category==='hardware')return hardwareProfiles.save(item,{note:item.versionNote,forceVersion:!!item.versionNote});
     item.updated=Date.now();
     localStorage.setItem(prefix+item.id,JSON.stringify(item));
   }
@@ -1933,7 +1935,8 @@ const assetLibrary=(()=>{
     if(kind==='hardware'){
       const env=item.environment,p=env.device_profile;
       const unit=env.deployment.granularity==='die'?'die':'卡';
-      title=Object.values(PRESETS).find(preset=>preset.id===p.name)?.name||item.name;
+      title=item.builtin?(Object.values(PRESETS).find(preset=>preset.id===p.name)?.name||item.name):item.name;
+      tag='<span class="asset-system-tag">v'+item.version+'</span><span class="asset-profile-calibration">'+(item.versions?.at(-1)?.calibration?.validated?'已校准':'未校准')+'</span>'+(item.example?'<span class="asset-system-tag">样例</span>':'');
       subtitle=p.name;
       const shape=p.comm_grid?.shape||p.grid||[];
       const capacity=shape.reduce((n,d)=>n*d,1);
@@ -1947,7 +1950,8 @@ const assetLibrary=(()=>{
       ];
       const live=state;
       try{state={...freshState(),activeEnvironments:['A'],environments:{A:clone(env)}};scene='<div class="asset-device-scene">'+miniMatrix('A')+'</div>';}finally{state=live;}
-      actions=btn('edit','查看')+btn('apply-hardware','应用');
+      if(env.source.lineage){facts.push(['来源画像',env.source.lineage.parentName+(env.source.lineage.parentVersion?' v'+env.source.lineage.parentVersion:'（版本未记录）')],['派生关系','复制新建 · '+(env.source.lineage.changedFields?.length||0)+' 项修改']);}
+      actions=(item.archived?['view','copy']:['view','apply','copy']).map(action=>'<button type="button" class="secondary" data-profile-action="'+action+'" data-profile-id="'+esc(item.id)+'">'+({view:'查看',apply:'应用',copy:'复制新建'})[action]+'</button>').join('');
     }else if(kind==='calibration'){
       subtitle=item.filename;
       tag=item.example?'<span class="asset-system-tag">数据</span>':'';
@@ -1999,7 +2003,7 @@ const assetLibrary=(()=>{
     });
   }
   function render() {
-    try { items=[...builtin,...read()]; }
+    try { items=[...hardwareProfiles.list().filter(p=>!p.archived),...read().filter(p=>p.category!=='hardware')]; }
     catch { items=[...builtin]; feedback.textContent='当前浏览器无法读取本机资产。'; }
     for(const el of $('asset-categories').querySelectorAll('button'))el.setAttribute('aria-pressed',String(el.dataset.category===category));
     let form;
@@ -2027,15 +2031,21 @@ const assetLibrary=(()=>{
     items.push(...templates,...calibrations.filter(i=>i.id.startsWith('calibration-example')));
     const featuredIds=[A_ID,C_ID];
     const groups=[
-      ['hardware','硬件画像',[...featuredIds.map(id=>items.find(i=>i.id==='builtin:'+id)),...items.filter(i=>i.category==='hardware'&&!featuredIds.some(id=>i.id==='builtin:'+id))]],
+      ['hardware','硬件画像',[...featuredIds.map(id=>items.find(i=>i.id==='builtin:'+id)),...items.filter(i=>i.category==='hardware'&&!featuredIds.some(id=>i.id==='builtin:'+id))].filter(Boolean)],
       ['calibration','真机校准数据',calibrations],
       ['template','推理仿真模板',[...templates,...items.filter(i=>i.category==='template'&&!i.id.startsWith('plaza-template'))]]
     ];
     groups.sort((a,b)=>['template','hardware','calibration'].indexOf(a[0])-['template','hardware','calibration'].indexOf(b[0]));
     const visibleGroups=expandedCategory?groups.filter(([kind])=>kind===expandedCategory):groups;
     content.innerHTML=(expandedCategory?'<button type="button" class="text-action asset-back" data-asset-overview>← 返回资产库</button>':'')+visibleGroups.map(([kind,title,list])=>{
+      const hardware=kind==='hardware';
+      if(hardware&&showArchivedHardware)list=hardwareProfiles.list().filter(item=>item.archived);
       const shown=expandedCategory?list:list.slice(0,4);
-      return '<section class="asset-plaza" data-asset-category="'+kind+'"><header class="asset-section-heading"><h2 tabindex="-1">'+title+(expandedCategory?'<span class="asset-total">'+list.length+'</span>':'')+'</h2>'+(!expandedCategory&&list.length>=4?'<button type="button" class="text-action asset-more" data-asset-more="'+kind+'" aria-label="查看更多'+title+'">查看更多 &gt;</button>':'')+'</header><div class="asset-card-grid">'+shown.map(item=>assetCard(item,kind)).join('')+'</div></section>';
+      const archiveFilter=hardware?'<div class="asset-archive-switch" role="group" aria-label="画像归档状态">'+[['active','未归档'],['archived','已归档']].map(([status,label])=>'<button type="button" data-hardware-status="'+status+'" aria-pressed="'+((status==='archived')===showArchivedHardware)+'">'+label+'</button>').join('')+'</div>':'';
+      const more=!expandedCategory&&(hardware||list.length>=4)?'<button type="button" class="text-action asset-more" data-asset-more="'+kind+'" aria-label="查看更多'+title+'">查看更多 &gt;</button>':'';
+      const controls=archiveFilter||more?'<div class="asset-heading-actions">'+archiveFilter+more+'</div>':'';
+      const cards=shown.length?'<div class="asset-card-grid">'+shown.map(item=>assetCard(item,kind)).join('')+'</div>':'<p class="profile-empty">'+(showArchivedHardware?'暂无已归档画像。':'暂无画像。')+'</p>';
+      return '<section class="asset-plaza" data-asset-category="'+kind+'"><header class="asset-section-heading"><h2 tabindex="-1">'+title+(expandedCategory?'<span class="asset-total">'+list.length+'</span>':'')+'</h2>'+controls+'</header>'+cards+'</section>';
     }).join('')+'<div id="asset-preview"></div>';
 
 
@@ -2139,6 +2149,14 @@ const assetLibrary=(()=>{
     }catch(error){feedback.textContent='保存失败：'+error.message;}
   });
   content.addEventListener('click',e=>{
+    const archiveFilter=e.target.closest('[data-hardware-status]');
+    if(archiveFilter){
+      const status=archiveFilter.dataset.hardwareStatus;
+      showArchivedHardware=status==='archived';
+      render();
+      content.querySelector('[data-hardware-status="'+status+'"]')?.focus({preventScroll:true});
+      return;
+    }
     const more=e.target.closest('[data-asset-more]'),back=e.target.closest('[data-asset-overview]');
     if(more||back){expandedCategory=more?more.dataset.assetMore:null;render();content.querySelector('h2')?.focus({preventScroll:true});window.scrollTo({top:0,behavior:'instant'});return;}
     const b=e.target.closest('[data-asset-action]');if(!b)return;
@@ -2150,6 +2168,13 @@ const assetLibrary=(()=>{
           const context={slot:'A',task:clone(state),environment:item.environment,libraryId:item.builtin?uid():item.id};
           location.href='硬件画像.html#assessment='+encodeURIComponent(JSON.stringify(context));
           break;
+        }
+        case 'copy-hardware':{
+          const environment=clone(item.environment),parent=environment.source.lineage;
+          const name=item.name+' · 副本';
+          environment.device_profile.name=name;environment.source.mode='custom';
+          environment.source.lineage={parentId:item.id,parentName:item.name,rootId:parent?.rootId||item.id,createdAt:new Date().toISOString(),parentProfile:clone(item.environment.device_profile),changedFields:[]};
+          save({id:uid(),category:'hardware',name,environment});render();feedback.textContent='已复制新建，可点击查看调整新画像，原画像保持不变。';break;
         }
         case 'apply-hardware': appendEnvironment(item);break;
         case 'apply-template':
@@ -2181,7 +2206,14 @@ const assetLibrary=(()=>{
       if(item){
         const env=item.environment;
         if(!HARDWARE.some(p=>p.name===env.source.base_profile)||!env.device_profile?.name)throw Error('画像格式无效');
-        save({id:item.id,category:'hardware',name:env.device_profile.name,environment:env});
+        if(env.source.lineage){
+          const lineage=env.source.lineage,parent=lineage.parentProfile;
+          function changed(a,b,path=''){const keys=new Set([...Object.keys(a||{}),...Object.keys(b||{})]);return [...keys].flatMap(k=>{const next=path?path+'.'+k:k;return a?.[k]&&b?.[k]&&typeof a[k]==='object'&&typeof b[k]==='object'?changed(a[k],b[k],next):JSON.stringify(a?.[k])===JSON.stringify(b?.[k])?[]:[next];});}
+          lineage.changedFields=changed(parent,env.device_profile).filter(k=>k!=='name');lineage.updatedAt=new Date().toISOString();
+        }
+        const previous=hardwareProfiles.get(item.id);
+        if(item.expectedVersion&&previous?.version!==item.expectedVersion)throw Error('画像版本已更新，请重新打开后保存');
+        save({id:item.id,category:'hardware',name:env.device_profile.name,environment:env,versionNote:item.note||'更新画像参数'});
         history.replaceState(null,'','#flow=9');
         feedback.textContent='硬件画像已保存到资产库。';
       }
@@ -2199,5 +2231,6 @@ const assetLibrary=(()=>{
 <script src="configuration-layout.js"></script>
 <script src="configuration-controls.js"></script>
 <script src="report-configuration.js"></script>
+<script src="hardware-profile-details.js"></script>
 </body>
 </html>

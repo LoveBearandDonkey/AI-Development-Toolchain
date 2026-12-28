@@ -62,7 +62,8 @@
     const guidance={
       start:{art:1,tag:'配置校验',description:'联合检查训练脚本和模型配置'},
       'fsdp-optimize':{art:2,tag:'FSDP Turbo',description:'比较显存开销与重计算策略'},
-      'capture-start':{art:3,tag:'msProf',description:'为万卡训练慢步设计通信采集方案'},
+      'capture-start':{art:3,tag:'msProf',description:'配置万卡训练的计算与通信采集，控制存储开销'},
+      'dynamic-capture-start':{art:3,tag:'msProf',description:'在线排查万卡 MoE 训练的吞吐波动'},
       'inference-start':{art:3,tag:'msModeling',description:'对比候选部署方案的推理表现'},
       'constraint-capacity':{art:1,tag:'容量预估',description:'查看各流水线阶段的显存余量'},
     };
