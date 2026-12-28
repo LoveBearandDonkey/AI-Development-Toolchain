@@ -316,7 +316,7 @@
         <canvas class="relationship-highlight" width="1680" height="1080" aria-hidden="true" hidden></canvas>
 
         <section aria-label="用户与模型之间的应用关系" aria-describedby="relationship-summary">
-          <p class="visually-hidden" id="relationship-summary">用户通过基础 AI 应用及其 MCP App，或通过业务应用，委派任务给 Agent。共享能力独立于执行层。基础 AI 应用可按客户端支持接入 Skills 和 MCP Server，Agent 执行任务时可加载 Skill、调用 MCP Server、检索知识库。DeepSeek Harness 提供桌面应用和本地 Web 界面，也可作为开源 Agent 运行时使用。业务应用复用底座的专业图表与分析工具，MCP App 通过宿主支持的扩展机制接入底座。Insight 2.0 复用 msAgent 的部分 Skills 和 MCP 工具，任务由通过 ACP 连接的本地 Agent 执行。Nsight Compute 内嵌 Copilot 是 Nsight AI 的应用内入口。</p>
+          <p class="visually-hidden" id="relationship-summary">用户通过基础 AI 应用及其 MCP App，或通过业务应用，委派任务给 Agent。共享能力独立于执行层。基础 AI 应用可按客户端支持接入 Skills 和 MCP Server，Agent 执行任务时可加载 Skill、调用 MCP Server、检索知识库。DeepSeek Harness 提供桌面应用和本地 Web 界面，也可作为开源 Agent 运行时使用。业务应用复用底座的专业图表与分析工具，MCP App 通过宿主支持的扩展机制接入底座。msAgent 可独立运行，在 Agent 智能执行层直接接入计算工具共享能力底座。Insight 2.0 复用 msAgent 的部分 Skills 和 MCP 工具，任务由通过 ACP 连接的本地 Agent 执行。Nsight Compute 内嵌 Copilot 是 Nsight AI 的应用内入口。</p>
           <div class="caption user">
             <h2 id="user">用户、会用电脑的 AgentClient</h2>
             <p>提出目标、判断、决策、验收</p>
@@ -753,8 +753,14 @@
     const skillEntry = skillX + skillRadiusX;
     drawing.globalAlpha = 0.78;
     drawing.stroke(new Path2D(`M ${skillEntry + 5} ${skillRouteY - 4} L ${skillEntry} ${skillRouteY} L ${skillEntry + 5} ${skillRouteY + 4}
-      M ${skillEntry} ${skillRouteY} C 790 ${skillRouteY} ${routeJunction - 120} 403 ${routeJunction} 403 H ${foundationEntry}
-      M ${foundationEntry - 5} 399 L ${foundationEntry} 403 L ${foundationEntry - 5} 407`));
+      M ${skillEntry} ${skillRouteY} C 790 ${skillRouteY} ${routeJunction - 120} 403 ${routeJunction} 403`));
+
+    const [agentX, agentY, agentRadiusX] = agentPlane;
+    const agentEntry = agentX + agentRadiusX;
+    const agentFoundationRoute = new Path2D(`M ${agentEntry + 5} ${agentY - 4} L ${agentEntry} ${agentY} L ${agentEntry + 5} ${agentY + 4}
+      M ${agentEntry} ${agentY} C ${agentEntry + 85} ${agentY} ${routeJunction - 85} 403 ${routeJunction} 403 H ${foundationEntry}
+      M ${foundationEntry - 5} 399 L ${foundationEntry} 403 L ${foundationEntry - 5} 407`);
+    drawing.stroke(agentFoundationRoute);
 
     const icons = {
       topology: 'M11 2.8a2 2 0 1 0 0 4 2 2 0 1 0 0-4 M11 6.8v4 M5 16v-3.2h12V16 M5 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4 M17 16a2 2 0 1 0 0 4 2 2 0 1 0 0-4',
@@ -784,9 +790,11 @@
     highlightProjection.f += relationshipPivotY * (1 - relationshipScaleY);
     const businessSkillRoute = new Path2D(`M ${rightRailX} ${frontEdgeAt(businessPlane, rightRailX)} V ${skillRailJoinY}`);
     businessSkillRoute.addPath(rightSkillBranch);
+    const msAgentRoute = new Path2D(agentSkillRoute);
+    msAgentRoute.addPath(agentFoundationRoute);
     const highlightRoutes = {
       'business-skills': { path: businessSkillRoute, planes: [businessPlane, skillPlane] },
-      'agent-skills': { path: agentSkillRoute, planes: [agentPlane, skillPlane] },
+      'agent-skills': { path: msAgentRoute, planes: [agentPlane, skillPlane] },
       'dsh-client-runtime': { planes: [basicPlane, agentPlane] },
     };
     let highlightedTarget;
