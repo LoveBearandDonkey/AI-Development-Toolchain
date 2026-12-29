@@ -15,6 +15,7 @@
     .stage { width: 1680px; margin-inline: auto; overflow: hidden; }
 
     .diagram {
+      --missing-color: #d95f00;
       --relationship-scale-y: 0.75;
       --relationship-pivot-y: 403px;
       --relationship-offset-y: 76px;
@@ -66,19 +67,13 @@
         + (var(--label-y) - var(--relationship-pivot-y)) * var(--relationship-scale-y));
     }
 
-    .caption { width: 248px; margin-top: -10px; }
-    .caption h2 { font-size: 14px; line-height: 20px; }
-    .caption p {
-      margin-top: 8px;
-      color: var(--foreground-secondary);
-      font-size: 12px;
-      line-height: 18px;
-    }
+    .caption { margin-top: -10px; }
+    .caption h2 { font-size: 14px; line-height: 20px; cursor: help; }
 
     .user { --label-y: 44px; left: 44px; }
     .workspace { --label-y: 297px; left: 44px; }
     .business { --label-y: 210px; left: 398px; }
-    .mcp-app { --label-y: 354px; left: 490px; }
+    .mcp-app { --label-y: 354px; left: 490px; color: var(--missing-color); }
     .basic-app { --label-y: 452px; left: 44px; }
     .plane-icons {
       --icon-gap: 20px;
@@ -139,32 +134,6 @@
     }
     .architecture-marker--icon:is(:hover, [aria-expanded="true"]) {
       box-shadow: 0 0 0 2px var(--brand-blue);
-    }
-
-    .architecture-marker[data-brand] { position: relative; isolation: isolate; }
-    .architecture-marker[data-brand="nvidia"] { --ripple-color: #6aa700; }
-    .architecture-marker[data-brand="ms"] { --ripple-color: #0077ff; }
-
-    .architecture-marker[data-brand]::after {
-      position: absolute;
-      z-index: -1;
-      inset: -2px;
-      border-radius: 8px;
-      background: var(--ripple-color);
-      opacity: 0.16;
-      pointer-events: none;
-      content: "";
-    }
-
-    @media (prefers-reduced-motion: no-preference) {
-      .architecture-marker[data-brand]::after { animation: marker-ripple 2.8s ease-out infinite; }
-      .architecture-marker[data-brand="ms"]::after { animation-delay: -1.4s; }
-    }
-
-    @keyframes marker-ripple {
-      0% { inset: -1px; opacity: 0; }
-      18% { opacity: 0.28; }
-      78%, 100% { inset: -7px; opacity: 0; border-radius: 13px; }
     }
 
     .architecture-hint {
@@ -265,14 +234,14 @@
     }
 
     .components {
-      background: color-mix(in srgb, var(--brand-blue) 4%, var(--surface-1));
+      background: color-mix(in srgb, var(--missing-color) 4%, var(--surface-1));
     }
 
     .components, .capability .pattern-tile {
-      outline: 1px dashed var(--brand-blue);
+      outline: 1px dashed var(--missing-color);
       outline-offset: -1px;
     }
-    .components h3 { color: var(--brand-blue); }
+    .components h3 { color: var(--missing-color); }
     .components li {
       min-height: 50px;
       flex-direction: column;
@@ -280,7 +249,7 @@
     }
 
     .components li, .capability .pattern-tile {
-      background: color-mix(in srgb, var(--brand-blue) var(--brand-tint), var(--surface-1));
+      background: color-mix(in srgb, var(--missing-color) var(--brand-tint), var(--surface-1));
     }
 
     .components canvas { display: block; width: 18px; height: 18px; }
@@ -318,12 +287,10 @@
         <section aria-label="用户与模型之间的应用关系" aria-describedby="relationship-summary">
           <p class="visually-hidden" id="relationship-summary">用户通过基础 AI 应用及其 MCP App，或通过业务应用，委派任务给 Agent。共享能力独立于执行层。基础 AI 应用可按客户端支持接入 Skills 和 MCP Server，Agent 执行任务时可加载 Skill、调用 MCP Server、检索知识库。DeepSeek Harness 提供桌面应用和本地 Web 界面，也可作为开源 Agent 运行时使用。业务应用复用底座的专业图表与分析工具，MCP App 通过宿主支持的扩展机制接入底座。msAgent 可独立运行，在 Agent 智能执行层直接接入计算工具共享能力底座。Insight 2.0 复用 msAgent 的部分 Skills 和 MCP 工具，任务由通过 ACP 连接的本地 Agent 执行。Nsight Compute 内嵌 Copilot 是 Nsight AI 的应用内入口。</p>
           <div class="caption user">
-            <h2 id="user">用户、会用电脑的 AgentClient</h2>
-            <p>提出目标、判断、决策、验收</p>
+            <h2 id="user" title="提出目标、判断、决策、验收">用户、会用电脑的 AgentClient</h2>
           </div>
           <div class="caption business">
-            <h2 id="business">业务应用</h2>
-            <p>垂直业务环境，包含应用增补助手框<br>（AI Embedded）、AI 原生应用</p>
+            <h2 id="business" title="垂直业务环境，包含应用增补助手框（AI Embedded）、AI 原生应用">业务应用</h2>
           </div>
           <div class="plane-icons business-icons">
             <img src="../pic/vscode.png" alt="VS Code">
@@ -336,20 +303,17 @@
             </button>
           </div>
           <div class="caption workspace">
-            <h2 id="workspace">Client / Workspace 层</h2>
-            <p>衔接 Agent 与用户</p>
+            <h2 id="workspace" title="衔接 Agent 与用户">Client / Workspace 层</h2>
           </div>
           <div class="caption mcp-app">
-            <h2 id="mcp-app">MCP App</h2>
-            <p>嵌入 ChatGPT、Claude<br>可全屏或在侧面板打开</p>
+            <h2 id="mcp-app" title="嵌入 ChatGPT、Claude&#10;可全屏或在侧面板打开">MCP App</h2>
           </div>
           <div class="plane-icons mcp-app-icons">
             <span class="figma-icon"><img src="../pic/figma.png" alt="Figma"></span>
             <img src="../pic/adobe-icon.webp" alt="Adobe">
           </div>
           <div class="caption basic-app">
-            <h2 id="basic-app">基础 AI 应用</h2>
-            <p>通用对话和工作</p>
+            <h2 id="basic-app" title="通用对话和工作">基础 AI 应用</h2>
           </div>
           <div class="plane-icons basic-app-icons">
             <img src="../pic/claude%20app.png" alt="Claude">
@@ -364,8 +328,7 @@
           <p class="skill-route-label" aria-hidden="true">调用</p>
           <p class="skill-route-label" aria-hidden="true">调用</p>
           <div class="caption agent">
-            <h2 id="agent">Agent 智能执行层</h2>
-            <p>Agent Harness 执行框架<br>任务规划、执行循环、上下文、<br>权限、工具调用</p>
+            <h2 id="agent" title="Agent Harness 执行框架&#10;任务规划、执行循环、上下文、权限、工具调用">Agent 智能执行层</h2>
           </div>
           <div class="plane-icons agent-icon">
             <button type="button" class="architecture-marker" id="msagent-runtime" data-brand="ms" data-relationship-target="msagent-assets" data-relationship-route="agent-skills" popovertarget="msagent-runtime-hint" aria-label="msAgent · 独立运行" aria-controls="msagent-runtime-hint" aria-expanded="false">
@@ -376,8 +339,7 @@
             </button>
           </div>
           <div class="caption skill">
-            <h2 id="skill">Skill、MCP Server 和知识库</h2>
-            <p>加载任务流程、调用外部工具、检索领域知识</p>
+            <h2 id="skill" title="加载任务流程、调用外部工具、检索领域知识">Skill、MCP Server 和知识库</h2>
           </div>
           <div class="plane-icons skill-icon">
             <button type="button" class="architecture-marker" id="nsight-ai" data-brand="nvidia" popovertarget="nsight-ai-hint" aria-controls="nsight-ai-hint" aria-expanded="false">
@@ -388,8 +350,7 @@
             </button>
           </div>
           <div class="caption model">
-            <h2 id="model">Model 模型层</h2>
-            <p>独立安装或由 Client 带入</p>
+            <h2 id="model" title="独立安装或由 Client 带入">Model 模型层</h2>
           </div>
         </section>
 
@@ -509,6 +470,7 @@
     const ink = theme.getPropertyValue('--foreground').trim();
     const surface = theme.getPropertyValue('--surface-1').trim();
     const relationshipStyle = getComputedStyle(canvas);
+    const missingColor = relationshipStyle.getPropertyValue('--missing-color').trim();
     const relationshipScaleY = Number(relationshipStyle.getPropertyValue('--relationship-scale-y'));
     const relationshipLineWidth = parseFloat(relationshipStyle.getPropertyValue('--relationship-line-width'));
     const relationshipHighlightWidth = parseFloat(relationshipStyle.getPropertyValue('--relationship-highlight-width'));
@@ -544,14 +506,14 @@
       drawing.globalAlpha = 1;
     }
 
-    function liftGradient(y, depth) {
+    function liftGradient(y, depth, color) {
       const fade = drawing.createLinearGradient(0, y, 0, y + depth);
-      fade.addColorStop(0, green);
-      fade.addColorStop(1, `rgb(from ${green} r g b / 0)`);
+      fade.addColorStop(0, color);
+      fade.addColorStop(1, `rgb(from ${color} r g b / 0)`);
       return fade;
     }
 
-    function drawLiftGlow(plane, depth, { followFrontEdge = false } = {}) {
+    function drawLiftGlow(plane, depth, { color = green, followFrontEdge = false } = {}) {
       const [x, y, radiusX, radiusY] = plane;
       drawing.save();
       drawing.globalAlpha = 0.12;
@@ -564,7 +526,7 @@
         for (let column = 0; column < columns; column += 1) {
           const columnX = left + column * columnWidth;
           const edgeY = frontEdgeAt(plane, columnX + columnWidth / 2);
-          drawing.fillStyle = liftGradient(edgeY, depth);
+          drawing.fillStyle = liftGradient(edgeY, depth, color);
           drawing.fillRect(columnX, edgeY, columnWidth, depth);
         }
         drawing.restore();
@@ -579,14 +541,14 @@
       drawing.closePath();
       drawing.clip();
 
-      drawing.fillStyle = liftGradient(y, depth);
+      drawing.fillStyle = liftGradient(y, depth, color);
       drawing.fillRect(x - radiusX, y, radiusX * 2, depth);
       drawing.restore();
     }
 
     const mcpGlowDepth = 74;
     drawLiftGlow(businessPlane, 172);
-    drawLiftGlow(mcpPlane, mcpGlowDepth);
+    drawLiftGlow(mcpPlane, mcpGlowDepth, { color: missingColor });
     drawLiftGlow(skillPlane, mcpGlowDepth / 3, { followFrontEdge: true });
     const agentGlowDepth = modelPlane[1] - modelPlane[3] - frontEdgeAt(agentPlane, agentPlane[0]);
     drawLiftGlow(agentPlane, agentGlowDepth, { followFrontEdge: true });
@@ -595,7 +557,7 @@
     const grayPlaneStyle = { strokeOpacity: 0.16 };
     drawPlane(userPlane, 0.06, grayPlaneStyle);
     drawPlane(businessPlane, 0.24, greenPlaneStyle);
-    drawPlane(mcpPlane, 0.24, greenPlaneStyle);
+    drawPlane(mcpPlane, 0.24, { ...greenPlaneStyle, color: missingColor });
     drawPlane(basicPlane, 0.06, grayPlaneStyle);
     drawPlane(agentPlane, 0.24, greenPlaneStyle);
     drawPlane(skillPlane, 0.24, greenPlaneStyle);
@@ -744,13 +706,17 @@
     drawing.globalAlpha = 0.78;
     drawing.stroke(businessRoute);
     drawing.globalAlpha = 0.62;
+    drawing.stroke(new Path2D(`M ${businessEntry + 5} ${businessY - 4} L ${businessEntry} ${businessY} L ${businessEntry + 5} ${businessY + 4}`));
+
+    drawing.strokeStyle = missingColor;
+    drawing.globalAlpha = 1;
     drawing.setLineDash([6, 5]);
     drawing.stroke(mcpRoute);
     drawing.setLineDash([]);
-    drawing.stroke(new Path2D(`M ${businessEntry + 5} ${businessY - 4} L ${businessEntry} ${businessY} L ${businessEntry + 5} ${businessY + 4}
-      M ${mcpEntry + 5} ${mcpY - 4} L ${mcpEntry} ${mcpY} L ${mcpEntry + 5} ${mcpY + 4}`));
+    drawing.stroke(new Path2D(`M ${mcpEntry + 5} ${mcpY - 4} L ${mcpEntry} ${mcpY} L ${mcpEntry + 5} ${mcpY + 4}`));
 
     const skillEntry = skillX + skillRadiusX;
+    drawing.strokeStyle = ink;
     drawing.globalAlpha = 0.78;
     drawing.stroke(new Path2D(`M ${skillEntry + 5} ${skillRouteY - 4} L ${skillEntry} ${skillRouteY} L ${skillEntry + 5} ${skillRouteY + 4}
       M ${skillEntry} ${skillRouteY} C 790 ${skillRouteY} ${routeJunction - 120} 403 ${routeJunction} 403`));
@@ -773,7 +739,7 @@
 
     for (const icon of document.querySelectorAll('[data-icon]')) {
       const context = prepareCanvas(icon, 22, 22);
-      context.strokeStyle = blue;
+      context.strokeStyle = missingColor;
       context.lineWidth = 1.6;
       context.stroke(new Path2D(icons[icon.dataset.icon]));
     }

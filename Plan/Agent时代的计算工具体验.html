@@ -1296,17 +1296,15 @@ html[data-theme=dark] .ux-family-board {--family-wash:color-mix(in srgb,var(--fa
 .kit-layout iframe {display:block;width:100%;height:100%;border:0;border-radius:17px;background:white}
 @media print { .kit-bar button {display:none} }
 /* Direction 2 shares the deck's gallery controls. Only the imported panels use PyPTO styles. */
-.kit-heading,.kit-foot {display:flex;align-items:center;justify-content:space-between;gap:20px}
-.kit-heading {--wd-title:30px;min-height:40px}
-.kit-heading .s-tag {flex:none;font-size:14px;font-weight:600;line-height:19px;padding:5px 12px;border-radius:99px;background:var(--primary-soft);color:var(--primary)}
-.kit-heading a:hover {text-decoration:underline;text-underline-offset:3px}
-.kit-foot {flex:1;min-width:0}
+.kit-gallery > .tabs .s-tag {flex:none;margin-inline-start:auto;font-size:14px;font-weight:600;line-height:19px;padding:5px 12px;border-radius:99px;background:var(--primary-soft);color:var(--primary)}
+.kit-gallery > .tabs a.s-tag:hover {text-decoration:underline;text-underline-offset:3px}
+.kit-foot {display:flex;align-items:center;justify-content:space-between;gap:20px;flex:1;min-width:0}
 .kit-gallery .tabs button:focus-visible,.kit-gallery .kit-photo:focus-visible {outline:2px solid var(--primary);outline-offset:2px}
 @media screen {
   #deckStage .kit-gallery > :is(.tabs,.kit-reference) {zoom:var(--page-size)}
 }
-.kit-reference,.kit-heading .s-tag {font-family:var(--font-cjk),Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-html[data-theme=light] :is(.kit-reference,.kit-heading .s-tag) {--surface-2:#f4f5f8;--text:#252c39;--text-2:#515c6c;--muted:#677182;--primary:#5660ba;--primary-soft:rgba(86,96,186,.09)}
+.kit-reference,.kit-gallery > .tabs .s-tag {font-family:var(--font-cjk),Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html[data-theme=light] :is(.kit-reference,.kit-gallery > .tabs .s-tag) {--surface-2:#f4f5f8;--text:#252c39;--text-2:#515c6c;--muted:#677182;--primary:#5660ba;--primary-soft:rgba(86,96,186,.09)}
 .kit-reference {height:100%;min-height:0;display:flex;flex-direction:column;gap:14px;font-size:14px;line-height:normal;color:var(--text)}
 .kit-reference .strip-3 {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;flex:none}
 .kit-reference .chip-card {display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--surface-2)}
@@ -1350,24 +1348,23 @@ html[data-theme=dark] .kit-reference svg [stroke="#059669"] {stroke:#45c9a1}
 /* Slide 041. Keep the applications at 80% while the slide text follows the presentation size. */
 .hosting-slide .s-title > span {font-weight:650}
 .hosting-slide .s-title strong {font-weight:800}
-.hosting-layout {display:grid;grid-template-columns:max-content minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:calc(16px * var(--page-size,1)) calc(24px * var(--page-size,1));width:100%;height:100%;min-height:0}
+.hosting-layout {display:grid;grid-template-columns:minmax(0,4fr) minmax(0,2fr);grid-template-rows:auto minmax(0,1fr);gap:16px 40px;width:100%;height:100%;min-height:0}
 .hosting-panel {display:contents}
 .hosting-panel[hidden] {display:none!important}
-.hosting-layout :is(.hosting-tabs,.hosting-info,.hosting-platform) {zoom:var(--page-size,1)}
-.hosting-tabs.tabs {grid-area:1 / 1;gap:10px;margin:0}
-.hosting-tabs.tabs button {font:600 15px/22px var(--font-sans);padding:8px 19px;border-radius:20px;white-space:nowrap;color:var(--text-2)}
-.hosting-tabs.tabs button[aria-selected=true] {color:#fff;background:#204ff2}
-.hosting-info {grid-area:1 / 2;align-self:center;justify-self:end;text-align:right;min-width:0}
-.hosting-info p {margin:0;font-size:16px;line-height:24px}
-.hosting-screen,.hosting-platform {grid-area:2 / 1 / 3 / -1;min-width:0;min-height:0}
-.hosting-screen {position:relative;overflow:hidden;isolation:isolate;background:var(--surface-2);border-radius:12px;outline:1px solid var(--edge);outline-offset:-1px}
-.hosting-screen iframe {display:block;position:absolute;inset:0;width:100%;height:100%;border:0;zoom:80%;background:white;border-radius:0!important}
-:is(.deck-copy-enabled,.overview) .hosting-screen iframe {pointer-events:none}
-.hosting-platform {display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px;justify-items:center;text-align:center}
-.hosting-platform h3 {font-size:24px;line-height:32px}
-.hosting-platform .shot {display:block;min-height:0;width:min(100%,1016px);height:100%;padding:0;border:0;border-radius:0!important;background:none;box-shadow:none}
-.hosting-platform .shot :is(span,img) {display:block;width:100%;height:100%;object-fit:contain}
-.hosting-platform strong {font-size:20px;line-height:28px;font-weight:700}
+.hosting-tabs {grid-area:1 / 1 / 2 / -1;justify-self:start;margin:0}
+.hosting-tabs button[aria-selected=true] {color:#fff;background:#204ff2}
+.hosting-layout .hosting-screen {grid-area:2 / 1;width:100%;height:100%;min-height:0}
+.hosting-info {grid-area:2 / 2;align-self:center;min-width:0}
+.hosting-info > img[data-wd-logo] {display:block;width:48px;height:48px;margin:0 0 12px;object-position:left center!important;border-radius:0!important}
+.hosting-info p {margin:0;font-size:38px;line-height:1.5;font-weight:600;text-wrap:balance}
+html[data-theme=light] .hosting-info p {color:#000}
+.hosting-platform {grid-area:2 / 1 / 3 / -1;min-width:0;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;gap:36px 24px;text-align:center}
+.hosting-platform h3 {grid-column:1 / -1;font-size:24px;line-height:32px;margin:0}
+.hosting-platform .shot {display:block;width:100%;height:auto;aspect-ratio:16/9;padding:0;border:0;border-radius:0!important;background:none;box-shadow:none}
+.hosting-platform .shot :is(span,img) {display:block;width:100%;height:auto}
+.hosting-platform figcaption {margin-top:16px;font-size:16px;line-height:24px;font-weight:400;color:var(--text)}
+html[data-theme=light] .hosting-platform figcaption {color:#000}
+#viewer.platform-preview .viewer-frame {background:none!important;padding:0!important}
 .hosting-layout button:focus-visible {outline:2px solid var(--primary);outline-offset:3px}
 .ins-sheet .is-plan {display:grid;grid-template-columns:104px minmax(0,1fr) 86px;align-items:center;column-gap:14px;font-variant-numeric:tabular-nums}
 .ins-sheet .is-plan > * {border-bottom:1px solid var(--plot-line);display:flex;align-items:center;height:88px}
@@ -1855,26 +1852,32 @@ html[data-theme=dark] .qx-p13 .qx-scale {--bar-end:color-mix(in srgb,var(--serie
 </style>
 <style id="ms-delegation-layout">
 /* 体验趋势洞察 · 总结4 */
-.ms-delegation .msd-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;column-gap:32px}
-.ms-delegation .msd-role {text-align:center;color:var(--text)}
+.ms-delegation .msd-pair {display:grid;grid-template-columns:minmax(0,576px) minmax(0,676px);align-items:center;justify-content:center;column-gap:48px}
+.ms-delegation .msd-role {padding:28px 32px 32px;border:2px solid var(--border);border-radius:var(--wd-radius);text-align:center;color:var(--text)}
+.ms-delegation .msd-expert {border-color:var(--primary)}
+.ms-delegation .msd-first {padding:24px 28px 28px}
 .slide.ms-delegation .story-engineer {width:236px;margin:50px auto 25px}
+.ms-delegation .msd-first .story-engineer {width:192px;margin:40px auto 20px}
 .ms-delegation .msd-first .story-portrait img {left:-49%;width:150%}
 .ms-delegation .msd-role h3 {margin:0;font-size:36px;font-weight:800;line-height:1.3;letter-spacing:-.6px}
+.ms-delegation .msd-first h3 {font-size:30px}
 .ms-delegation .msd-expert h3 {color:var(--primary)}
 .ms-delegation .msd-role .msd-person {margin:10px 0 0;color:var(--text);font-size:22px;line-height:1.55;font-weight:600}
+.ms-delegation .msd-first .msd-person {font-size:20px;margin-top:8px}
 .ms-delegation .msd-role .msd-task {margin:24px 0 0;color:var(--text-2);font-size:14px;line-height:1.8}
 .ms-delegation .msd-timeline {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;width:min(100%,532px);margin:26px auto 0}
+.ms-delegation .msd-first .msd-timeline {width:min(100%,452px);margin-top:20px}
 .ms-delegation .msd-first .msd-agent {grid-column:span 5}
 .ms-delegation .msd-timeline span {display:grid;gap:8px}
 .ms-delegation .msd-key {display:flex;gap:28px}
 .ms-delegation .msd-key span {display:flex;align-items:center;gap:8px}
 .ms-delegation :is(.msd-key,.msd-timeline) {color:var(--text-2);font-size:16px;line-height:22px}
-.ms-delegation :is(.msd-user,.msd-agent)::before {content:"";height:14px;border-radius:2px;print-color-adjust:exact}
-.ms-delegation .msd-user::before {background:#109565}
-.ms-delegation .msd-agent::before {background:#e87818}
-html[data-theme=dark] .ms-delegation .msd-user::before {background:#43cc96}
-html[data-theme=dark] .ms-delegation .msd-agent::before {background:#ffae59}
-.ms-delegation .msd-key span::before {width:26px;height:12px}
+.ms-delegation :is(.msd-user,.msd-agent)::before {content:"";height:7px;border-radius:2px;print-color-adjust:exact}
+.ms-delegation .msd-user::before {background:#9097a2}
+.ms-delegation .msd-agent::before {background:#109565}
+html[data-theme=dark] .ms-delegation .msd-user::before {background:#a4acb9}
+html[data-theme=dark] .ms-delegation .msd-agent::before {background:#43cc96}
+.ms-delegation .msd-key span::before {width:26px}
 </style>
 </head>
 <body>
@@ -2569,7 +2572,7 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
 </aside></section>
 <section class="slide-wrap" data-wd-id="009" data-chapter="16" data-title="框架层：主流模型厂商25年陆续补齐GUI桌面入口" data-topic-label="GUI客户端" data-topic-title="体验趋势洞察" data-source-page="6">
 <article class="slide insights">
-<header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口" aria-current="page"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程可控」型协作模式，辅助感知和决策"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div>
+<header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口" aria-current="page"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程掌控」型协作模式，辅助感知和决策"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div>
 <h2 class="s-title client-timeline-title">框架层：主流模型厂商25年陆续补齐GUI桌面入口</h2>
 <h2 class="s-title client-comparison-title">框架层：对话、预览和工具操作开始出现在同一个工作区</h2></header>
 <div class="s-body">
@@ -2592,7 +2595,7 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
 <aside class="notes"><div class="notes-label"><span>14　体验趋势洞察　/　GUI客户端</span></div>
 <div class="wd-notes-first">来源　《计算工具体验洞察》原稿第 6 页，<a href="https://lovebearanddonkey.github.io/AI-Development-Toolchain/Agent%20Client/agent-client-evolution.html#evolution" target="_blank" rel="noopener noreferrer">《Agent 形态研究》客户端时间线</a></div>
 <strong>讲述　</strong>上排的 Codex、Claude 和 WorkBuddy 都把产物放在对话旁，分别支持查看估算工具、核对文档和播放动画。下排可以对比用户怎样找回会话、打开工具或进入开发环境。<br><strong>演示　</strong>先看“GUI完备时间”，从默认选中的 Claude 桌面客户端出发，沿虚线比较五款产品推出桌面入口的时间。点击命令行或网页节点，可切换到同类入口的连线。再切到“主流Agent入口”，放大 Codex 和 WorkBuddy，对比预览区能做哪些操作。<br><strong>转场　</strong>有了桌面工作区，开发者还希望在回答里直接操作数据。接下来看一次选择怎样改变图表、计算结果和追问内容。</aside></section>
-<section class="slide-wrap" data-wd-id="007" data-chapter="16" data-title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择" data-topic-label="主流问答可视化" data-topic-title="体验趋势洞察"><article class="slide industry ix-modes"><header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择" aria-current="page"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程可控」型协作模式，辅助感知和决策"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div><h2 class="s-title">问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择</h2></header>
+<section class="slide-wrap" data-wd-id="007" data-chapter="16" data-title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择" data-topic-label="主流问答可视化" data-topic-title="体验趋势洞察"><article class="slide industry ix-modes"><header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择" aria-current="page"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程掌控」型协作模式，辅助感知和决策"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div><h2 class="s-title">问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择</h2></header>
 <div class="s-body">
 <div class="ix-modes-grid">
   <div>
@@ -2644,7 +2647,7 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
 <strong>演示　</strong>在左侧切换 Charts 和 Cards，对比文字与图形回答。选择 Dashboards，观察整张仪表板逐步生成。在右侧依次点选 Winter 和 Summer，比较日落方位角的变化。拖动日期滑块，观察太阳在地平线上的位置。<br><strong>转场　</strong>专业工具怎样把自己的交互界面带进对话？接下来看四个 MCP 案例。</aside></section>
 <section class="slide-wrap" data-wd-id="035" data-chapter="16" data-title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端" data-topic-label="典型案例" data-topic-title="体验趋势洞察" data-source-page="9">
 <article class="slide insights">
-<header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端" aria-current="page"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程可控」型协作模式，辅助感知和决策"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div>
+<header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端" aria-current="page"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程掌控」型协作模式，辅助感知和决策"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div>
 <h2 class="s-title">扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端</h2></header>
 <div class="s-body">
 <div class="ins-sheet">
@@ -2655,7 +2658,7 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
 <aside class="notes"><div class="notes-label"><span>16　体验趋势洞察　/　典型案例</span></div>
 <div class="wd-notes-first">来源　《计算工具体验洞察》原稿第 9 页　·　<a href="https://code.visualstudio.com/blogs/2026/01/26/mcp-apps-support#_performance-profiler-visualization" rel="noreferrer" target="_blank">VS Code 火焰图案例 ↗</a>　·　<a href="https://www.youtube.com/watch?v=_xIwFcnHqp4&amp;list=PLfNM0-K7ELv4&amp;index=2" rel="noopener noreferrer" target="_blank">MCP UI 视频原片 · YouTube ↗</a>　·　<button type="button" data-play-recording="mcp-flamegraph" data-controls>全屏播放火焰图录屏 ↗</button></div>
 <div class="notes-extra"><p><b>操作边界</b>录屏保留当时执行的过程。在 <a href="https://apps.extensions.modelcontextprotocol.io/api/documents/overview.html#bidirectional-communication" target="_blank" rel="noopener noreferrer">MCP Apps</a> 中，宿主决定填入聊天框还是直接发送，工具调用受接入与授权限制。通过电脑操作界面时，助手需要理解当前画面、规划并检查每一步。原稿还提到 Claude、Copilot、UI-TARS、UFO² 与 Agent S 等例子。</p></div><strong>讲述　</strong>四个例子分别展示回答内视图、数据筛选、浏览器操作和服务配置。图形由工具返回，浏览器操作还需要助手识别界面状态。<br><strong>演示　</strong>上排比较火焰图的函数排行和散点图的筛选操作，下排比较服务配置与浏览器操作。可暂停或全屏查看任一段录屏。<br><strong>转场　</strong>把这四个案例放回计算任务，开发者能从哪些入口调用专业工具？</aside></section>
-<section class="slide-wrap" data-wd-id="012" data-title="总结1：传统工具可控的 4 个 Agent 化触点" data-chapter="16" data-topic-label="用户触点总结" data-topic-title="体验趋势洞察"><article class="slide industry tool-map-slide"><header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点" aria-current="page"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程可控」型协作模式，辅助感知和决策"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div><h2 class="s-title">总结1：传统工具可控的 4 个 Agent 化触点</h2></header>
+<section class="slide-wrap" data-wd-id="012" data-title="总结1：传统工具可控的 4 个 Agent 化触点" data-chapter="16" data-topic-label="用户触点总结" data-topic-title="体验趋势洞察"><article class="slide industry tool-map-slide"><header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点" aria-current="page"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程掌控」型协作模式，辅助感知和决策"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div><h2 class="s-title">总结1：传统工具可控的 4 个 Agent 化触点</h2></header>
 <div class="s-body">
 <iframe class="tool-map" id="tool-map-frame" title="垂直工具在Agent应用体系的用户触点。浏览业务应用、MCP App、Skill、MCP Server 和知识库、Agent 智能执行层。选中产品名可查看详情。" data-source="embedded" width="1384" height="756" scrolling="no" referrerpolicy="no-referrer" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" data-controls=""></iframe>
 <div class="tool-map-pins" aria-hidden="true">
@@ -2676,7 +2679,7 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
 <strong>讲述　</strong>以“哪张卡在等通信”为例。在 Insight 里，开发者希望指着一段时间线提问。在常用助手里，他可能只想查出慢卡，也可能想把图直接展开。要持续跑诊断，把任务交给执行层。入口可以是终端，也可以是工具按钮或网页里的派单。模型和凭据由产品或团队统一托管时，用户用账号即可。<br><strong>演示　</strong>先悬停 Nsight Compute，观察它和 Nsight AI 的关系。再悬停 Insight 2.0，看它计划复用的 msAgent 能力。最后移到执行层的 msAgent，说明这是终端用法，再打开备注，指向首行的云端执行示例。点击可固定说明，按 Esc 收起。<br><strong>转场　</strong>把这些触点放进一次性能分析，从读懂结果到监督执行，开发者在每个阶段需要看到什么？</aside></section>
 <section class="slide-wrap" data-wd-id="038" data-chapter="16" data-title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮" data-topic-label="可视化价值" data-topic-title="体验趋势洞察" data-source-page="12">
 <article class="slide insights">
-<header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察 · 「看趋势」</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮" aria-current="page"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程可控」型协作模式，辅助感知和决策"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div>
+<header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察 · 「看趋势」</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮" aria-current="page"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程掌控」型协作模式，辅助感知和决策"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div>
 <h2 class="s-title">总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮</h2></header>
 <div class="s-body">
 <div class="ins-sheet insight-eras">
@@ -2714,7 +2717,7 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
 <strong>讲述　</strong>以 MS Insight 为例。没有 Agent 时，开发者对照各进程的时间线，自己找出等待发生在哪里。Agent 能识别问题后，开发者会追问它看到了什么。此时，图上标出的区间和对应的原始事件，就是核对判断的依据。再往后，Agent 提出改动并执行实验，开发者还要看清根因、改动前后的收益，以及执行是否偏离计划。<br><strong>演示　</strong>顺着箭头从左往右看。先在全局时间线上找空白区间，再放大中间的局部标注，最后对照右侧的性能评分、依赖关系和执行路径，说明人怎样核验收益、监督行动。<br><strong>转场　</strong>哪些操作可以留在通用客户端，哪些需要 msAgent 提供专门的图形界面？</aside></section>
 <section class="slide-wrap" data-wd-id="011" data-chapter="16" data-title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」" data-topic-label="差异化的msAgent的GUI" data-topic-title="体验趋势洞察" data-source-page="7">
 <article class="slide insights gui-scope">
-<header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」" aria-current="page"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程可控」型协作模式，辅助感知和决策"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div>
+<header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」" aria-current="page"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程掌控」型协作模式，辅助感知和决策"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div>
 <h2 class="s-title" data-ppt-shape="979">总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」</h2></header>
 <div class="s-body">
 <div class="gui-layout">
@@ -2727,20 +2730,11 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
     <li data-ppt-shape="47" style="--tone:var(--full)">CodeX、Claude等完全承载</li>
     </ul>
   </div>
-  <figure class="gui-structure" data-wd-visual="大模型与基础对话及外围七项能力" aria-label="大模型与基础对话指向外围七项能力。由左上方的历史对话与产物审阅开始，沿顺时针箭头依次连接各项能力，形成闭环。">
+  <figure class="gui-structure" data-wd-visual="大模型与基础对话及外围七项能力" aria-label="中心是大模型与基础对话，外围是七项能力。由左上方的历史对话与产物审阅开始，沿顺时针箭头依次连接各项能力，形成闭环。">
     <div class="gui-orbit" style="--x:90px;--y:4px;--w:600px;--h:596px"></div>
     <div class="gui-orbit" style="--x:261px;--y:173px;--w:258px;--h:258px"></div>
     <svg class="gui-links" viewBox="0 0 780 626" width="780" height="626" fill="none" stroke-linecap="butt" aria-hidden="true" focusable="false">
     <defs><marker id="gui011-tip" markerUnits="userSpaceOnUse" markerWidth="6.5" markerHeight="6" refX="0" refY="3" orient="auto" viewBox="0 0 6.5 6"><path d="M0 0L6.5 3L0 6Z" fill="var(--gui-line)" stroke="none"/></marker></defs>
-    <g class="gui-spokes" stroke="var(--gui-line)" stroke-width="1" marker-end="url(#gui011-tip)">
-      <path d="M358.21 239.77 L319.66 164.32"/>
-      <path d="M421.79 239.77 L460.34 164.32"/>
-      <path d="M481.8 282.25 L551.54 267.25"/>
-      <path d="M458.12 353.2 L518.35 398.48"/>
-      <path d="M390 364.67 L390 453.91"/>
-      <path d="M321.88 353.2 L261.65 398.48"/>
-      <path d="M298.2 282.25 L228.46 267.25"/>
-    </g>
     <g class="gui-cycle" stroke="var(--gui-line)" stroke-width="1" marker-end="url(#gui011-tip)">
       <path d="M353.84 74.54 A244 230 0 0 1 420.64 73.82"/>
       <path d="M556.84 134.17 A244 230 0 0 1 596.41 179.35"/>
@@ -2773,11 +2767,11 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
 <footer class="s-foot"><b>19　/　33</b></footer></article>
 <aside class="notes"><div class="notes-label"><span>19　体验趋势洞察　/　差异化的msAgent的GUI</span></div>
 <div class="wd-notes-first">来源　《计算工具体验洞察》原稿第 7 页</div>
-<strong>讲述　</strong>从基础对话往外看，开发者可以在通用客户端里审阅产物。要把资料、工具、硬件版本和运行中的任务对应起来，还需要专业工作区。图中的承载程度沿用原稿判断。<br><strong>演示　</strong>先读左侧从低到高的 GUI 诉求。再对照三色图例，先看从大模型与基础对话向外延伸的七条箭头，再从左上角的产物审阅开始，顺时针看用户怎样体验、理解和使用这些内容，重点看仿真沙箱、专业图表和上下游工具衔接。<br><strong>转场　</strong>有了专业工作区，哪些任务适合让 Agent 一步完成，哪些决策要留给调优专家？</aside></section>
-<section class="slide-wrap" data-wd-id="067" data-chapter="16" data-title="总结4：MindStudio 的Agent界面应聚焦「过程可控」型协作模式，辅助感知和决策" data-topic-label="Agent 协作方式" data-topic-title="体验趋势洞察">
+<strong>讲述　</strong>从基础对话往外看，开发者可以在通用客户端里审阅产物。要把资料、工具、硬件版本和运行中的任务对应起来，还需要专业工作区。图中的承载程度沿用原稿判断。<br><strong>演示　</strong>先读左侧从低到高的 GUI 诉求。对照三色图例，从左上角的产物审阅开始，顺时针看用户怎样体验、理解和使用这些内容，重点看仿真沙箱、专业图表和上下游工具衔接。<br><strong>转场　</strong>有了专业工作区，哪些任务适合让 Agent 一步完成，哪些决策要留给调优专家？</aside></section>
+<section class="slide-wrap" data-wd-id="067" data-chapter="16" data-title="总结4：MindStudio 的Agent界面应聚焦「过程掌控」型协作模式，辅助感知和决策" data-topic-label="Agent 协作方式" data-topic-title="体验趋势洞察">
 <article class="slide insights ms-delegation">
-<header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程可控」型协作模式，辅助感知和决策" aria-current="page"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div>
-<h2 class="s-title">总结4：MindStudio 的Agent界面应聚焦「过程可控」型协作模式，辅助感知和决策</h2></header>
+<header class="s-head"><div class="s-kicker"><span>03　/　体验趋势洞察</span><nav class="wd-topic-index" data-controls="" aria-label="体验趋势洞察 · 本章目录"><button type="button" data-goto="15" title="框架层：主流模型厂商25年陆续补齐GUI桌面入口"><span class="wd-topic-label">GUI客户端</span></button><button type="button" data-goto="16" title="问答层：AI 回答可交互，差异一目了然，改完条件即见结果，追问无需重述选择"><span class="wd-topic-label">主流问答可视化</span></button><button type="button" data-goto="17" title="扩展层：传统工具则通过 MCP ，把能力和界面插入主流GUI桌面端"><span class="wd-topic-label">典型案例</span></button><button type="button" data-goto="18" title="总结1：传统工具可控的 4 个 Agent 化触点"><span class="wd-topic-label">用户触点总结</span></button><button type="button" data-goto="19" title="总结2：「可视化、可观测、可解释」未消失，而是跟随模型的演进，使用价值在持续上浮"><span class="wd-topic-label">可视化价值</span></button><button type="button" data-goto="20" title="总结3：MindStudio 所需的 GUI，不是「再做一套桌面」，而是搭建中间的「内容消费层」"><span class="wd-topic-label">差异化的msAgent的GUI</span></button><button type="button" data-goto="21" title="总结4：MindStudio 的Agent界面应聚焦「过程掌控」型协作模式，辅助感知和决策" aria-current="page"><span class="wd-topic-label">Agent 协作方式</span></button></nav></div>
+<h2 class="s-title">总结4：MindStudio 的Agent界面应聚焦「过程掌控」型协作模式，辅助感知和决策</h2></header>
 <div class="s-body">
 <div class="msd-pair">
   <div class="msd-role msd-first" role="group" aria-label="一步到位">
@@ -2844,7 +2838,7 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
 <article aria-label="用 8 张昇腾卡按原配置微调，显存够吗？" data-criterion="3" class="slide ms-live ms-story"><header class="s-head"><div class="s-kicker"><span>04　/　MindStudio 概念设计</span><nav class="wd-topic-index ms-live-nav" data-controls="" aria-label="MindStudio 概念设计 · 本章目录"><button type="button" data-ms-step="brief" data-goto="22" title="故事背景 · 算法工程师林工的昇腾试点" aria-label="故事背景 · 算法工程师林工的昇腾试点"><span class="wd-topic-label">故事背景</span></button><button type="button" data-ms-step="strategy" data-goto="23" aria-current="page" title="显存试算 · 用 8 张昇腾卡按原配置微调，显存够吗？" aria-label="模型开发，显存试算 · 用 8 张昇腾卡按原配置微调，显存够吗？"><span class="wd-topic-label">模型开发</span></button><button type="button" data-ms-step="access" data-goto="24" title="采集配置 · 怎么采集性能数据？哪些配置可调，各有什么成本？" aria-label="性能采集，采集配置 · 怎么采集性能数据？哪些配置可调，各有什么成本？"><span class="wd-topic-label">性能采集</span></button><button type="button" data-ms-step="coverage" data-goto="25" title="动态采集 · 训练突然变慢，能用动态采集保留现场吗？" aria-label="动态采集 · 训练突然变慢，能用动态采集保留现场吗？"><span class="wd-topic-label">动态采集</span></button><button type="button" data-ms-step="evidence" data-goto="26" title="诊断等待 · 2 号卡等了 86 毫秒，到底在等谁？" aria-label="性能调优（诊断），诊断等待 · 2 号卡等了 86 毫秒，到底在等谁？"><span class="wd-topic-label">性能调优（诊断）</span></button><button type="button" data-ms-step="delegate" data-goto="27" title="事件追问 · 这么多段等待，怎么让 Agent 知道我指哪段？" aria-label="性能调优（追问），事件追问 · 这么多段等待，怎么让 Agent 知道我指哪段？"><span class="wd-topic-label">性能调优（追问）</span></button><button type="button" data-ms-step="summary" data-goto="28" title="调优总结 · 把这次调优经历记下来，方便下一次参考" aria-label="性能调优（总结），调优总结 · 把这次调优经历记下来，方便下一次参考"><span class="wd-topic-label">性能调优（总结）</span></button><button type="button" data-ms-step="accept" data-goto="29" title="部署寻优 · 咨询高峰时，坐席平均等多久能看到首字？" aria-label="模型部署，部署寻优 · 咨询高峰时，坐席平均等多久能看到首字？"><span class="wd-topic-label">模型部署</span></button></nav></div></header>
 <div class="s-body"><div class="ms-story-stage"><div class="ms-live-row"><div class="ms-live-side"><div class="sidenote nv-details" data-ms-context="strategy" data-source="agent" data-criterion="3" data-headline="用 8 张昇腾卡按原配置微调，显存够吗？" data-demo-title="MS Agent · 显存试算与策略寻优"><h2 class="nv-key">用 8 张昇腾卡<br>按原配置微调，<br>显存够吗？</h2><h3>Before</h3><p>先手动试算原配置。如果超出预算，<br>再逐个试方案，把峰值和每步耗时抄进表格比较。</p><p class="ms-time">≈ 30 分钟 <span>→</span> <strong>≈ 5 分钟</strong></p><div class="ms-checkpoints" data-controls="" role="group" aria-label="本组案例涉及的六项体验机会"><button type="button" data-ms-visit="strategy" data-criterion="3" data-reached="true" data-goto="23" aria-current="step" aria-label="及时干预，执行前改选方案或清空草稿"><span>及时干预</span><span class="ms-study-tip" role="tooltip"><span><strong>原声</strong>U14 “改一轮，我看一轮，我不会让他一次改太多”</span><span><strong>竞分</strong>Nsight Compute 可以停止本轮问答。计算作业是否停止，还需单独确认。</span></span></button><button type="button" data-ms-visit="access" data-criterion="0" data-reached="false" data-goto="24" aria-label="按需接入，调整采集配置并比较成本"><span>按需接入</span><span class="ms-study-tip" role="tooltip"><span><strong>原声</strong>U03 “你要大概评估一下它的执行成本”</span><span><strong>竞分</strong>Nsight Systems 通过技能调用本机分析工具，先检查工具和依赖是否可用。</span></span></button><button type="button" data-ms-visit="coverage" data-criterion="2" data-reached="false" data-goto="25" aria-label="看懂进度，跟踪训练慢步和补采进度"><span>看懂进度</span><span class="ms-study-tip" role="tooltip"><span><strong>原声</strong>U06 “就不知道后面应该怎么弄，就没有特别具体的指导了”</span><span><strong>竞分</strong>Nsight Compute 可以展开排查步骤。Systems 的分析技能先核对采集内容。</span></span></button><button type="button" data-ms-visit="evidence" data-criterion="4" data-reached="false" data-goto="26" aria-label="核验证据，回查等待事件"><span>核验证据</span><span class="ms-study-tip" role="tooltip"><span><strong>原声</strong>U02 “最重要一个点就是能直接定位到这个timeline”</span><span><strong>竞分</strong>Nsight Compute 的回答附有指标或源码链接时，可以直接回查原始依据。</span></span></button><button type="button" data-ms-visit="delegate" data-criterion="1" data-reached="false" data-goto="27" aria-label="明确委派，选中事件并核对提问范围"><span>明确委派</span><span class="ms-study-tip" role="tooltip"><span><strong>原声</strong>U01 “我不知道怎么给他描述这个地方在哪。”</span><span><strong>竞分</strong>Nsight Compute 把选中的报告带入提问，用户可以暂停或恢复引用。</span></span></button><button type="button" data-ms-visit="accept" data-criterion="5" data-reached="false" data-goto="29" aria-label="验收结果，按首字时间选方案"><span>验收结果</span><span class="ms-study-tip" role="tooltip"><span><strong>原声</strong>U01 “让他把修改前后的测试数据展示出来。”</span><span><strong>竞分</strong>Nsight 的迁移技能会用原程序的结果做校验。比较方案要先对齐验收条件。</span></span></button></div></div></div>
 <div class="ms-live-shell" data-scene="strategy" data-wd-visual="MS Agent · 显存试算与策略寻优" data-controls="" data-url="https://lovebearanddonkey.github.io/InsightChat/demo/"><iframe class="ms-live-frame" data-ms-scene="strategy" data-url="https://lovebearanddonkey.github.io/InsightChat/demo/" title="MS Agent · 显存试算与策略寻优" scrolling="no" referrerpolicy="no-referrer"></iframe><div class="ms-live-alert" role="status">原型未能加载<button type="button" data-ms-retry="">重试</button><a data-ms-external="" href="https://lovebearanddonkey.github.io/InsightChat/demo/" target="_blank" rel="noopener noreferrer">打开原页 ↗</a></div></div></div></div></div><footer class="s-foot"><b>22　/　33</b></footer></article>
-<aside class="notes"><div class="notes-label"><span>22　MindStudio 概念设计　/　显存试算</span></div><div class="wd-notes-first"><div><button type="button" class="jump" data-goto="4">六项标准 ↗</button>　<button type="button" class="jump" data-goto="14">竞分与机会点 ↗</button>　<a href="https://lovebearanddonkey.github.io/InsightChat/demo/" target="_blank" rel="noopener noreferrer">MS Agent 原型 ↗</a>　<a href="../FSDP%20Turbo/01-策略地图.html#memory-modeling" target="_blank" rel="noopener noreferrer">策略地图 ↗</a>　<a href="../msProf/性能采集实验台.html" target="_blank" rel="noopener noreferrer">采集实验台 ↗</a>　<a href="https://lovebearanddonkey.github.io/InsightChat/app/pages/chat.html" target="_blank" rel="noopener noreferrer">Insight ↗</a></div></div><div class="notes-extra"><div class="ms-talk"><div data-ms-note="strategy"><p><b>After</b>Agent 预计原配置超出显存预算 7.38 GiB。林工改选局部重计算，留出 0.88 GiB 余量。人工操作约需 5 分钟。</p><p><b>显存试算　·　及时干预</b>林工想沿用现有 GPU 微调任务的模型、批量和序列长度，先在昇腾上估算显存。试点机有 8 张卡，每卡 64 GiB，留出 4 GiB 应对波动，可用 60 GiB。林工让 Agent 先估峰值，超预算才考虑改策略。</p><p><b>从桌面开始</b>点桌面上的 MindStudio Agent，再点欢迎页的「训练加速和访存寻优」。先给听众看输入框里的问题。林工还不知道在哪里试算，点「发送」后，Agent 边打字边解释，随后在右侧打开「模型配置」和结构画布。</p><p><b>再给出训练数据</b>核对输入框里的第二问。林工有一个 24 层 MoE 任务，要保留原来的模型、批量和序列长度。点第二次「发送」，画布亮起激活热力，右侧展开「内存仿真」。8 张卡里，Rank 3 的预计峰值最高，达到 67.38 GiB，比预算多 7.38 GiB。还没占用真机，林工就知道了哪张卡最吃紧、至少要省下多少显存。</p><p><b>再比三种方案</b>点「一键寻优」，看推荐的「局部 Swap」。峰值预计降到 59.76 GiB，每步 110.70 毫秒，是三个方案中最快的，但只剩 0.24 GiB 余量。依次点混合方案和「局部重计算」，对照图中标出的模块、显存曲线和每步耗时。</p><p><b>林工怎么选</b>局部重计算少存一些中间结果，用到时再算。预计峰值 59.12 GiB，每步 112.59 毫秒。比起局部 Swap，每步多花约 1.89 毫秒，换来 0.64 GiB 额外余量。林工想多留点空间，改选局部重计算。点「应用方案」，请听众看左侧输入框。方案只写入草稿，林工可以修改或清空，训练尚未启动。</p><p><b>验证边界</b>显存试算使用 24 层、8 卡的合成数据。原配置每步预计 100 毫秒，局部重计算比它多用 12.59 毫秒。真机试跑还要核对显存、主机内存、每步耗时和训练损失。</p><p><b>用时估算</b>手动配置三种方案，每种按 5–8 分钟计，汇总比较再用 5–6 分钟。交给 Agent 后，说明约束用 1–2 分钟，核对结果和选择方案用 2–3 分钟。这里只估算工程师的操作时间，未做计时实测。排队、计算和等待结果的时间另计。</p><p><b>用户研究与竞分</b><button type="button" class="jump" data-lens="sample230">调研原声 · 第 230 行 ↗</button>　Nsight Compute 可以停止本轮问答。计算作业是否停止，还需单独确认。</p></div></div><p><b>讲述顺序</b><button type="button" class="jump" data-ms-visit="brief" data-goto="22">故事背景</button>　<button type="button" class="jump" data-ms-visit="strategy" data-goto="23">显存试算</button>　<button type="button" class="jump" data-ms-visit="access" data-goto="24">采集配置</button>　<button type="button" class="jump" data-ms-visit="coverage" data-goto="25">动态采集</button>　<button type="button" class="jump" data-ms-visit="evidence" data-goto="26">诊断等待</button>　<button type="button" class="jump" data-ms-visit="delegate" data-goto="27">事件追问</button>　<button type="button" class="jump" data-ms-visit="summary" data-goto="28">调优总结</button>　<button type="button" class="jump" data-ms-visit="accept" data-goto="29">部署寻优</button></p><details class="ms-background"><summary>展开演示依据、原型边界和调研原声</summary><div class="ms-story-sources"><div><a href="https://lovebearanddonkey.github.io/InsightChat/app/pages/chat.html" target="_blank" rel="noopener noreferrer">InsightChat 原页 ↗</a>　·　<a href="https://lovebearanddonkey.github.io/InsightChat/demo/?app=msagent" target="_blank" rel="noopener noreferrer">MS Agent 采集试配 ↗</a>　·　<a target="_blank" rel="noreferrer" href="https://mindstudio-profiler-docs.readthedocs.io/zh-cn/latest/msagent/source/user_guide/acp-server-guide/">M1　Insight 2.0 接入 ↗</a>　 · 　<a target="_blank" rel="noreferrer" href="https://mindstudio-profiler-docs.readthedocs.io/zh-cn/latest/msagent/source/agent_guide/profiler/">M2　Profiler 指南 ↗</a>　 · 　<a target="_blank" rel="noreferrer" href="https://mindstudio-profiler-docs.readthedocs.io/zh-cn/latest/msagent/source/user_guide/integration-guide/">M3　Skills 与 MCP ↗</a>　·　<a href="https://lovebearanddonkey.github.io/InsightChat/timeline-kit/index.html" target="_blank" rel="noopener noreferrer">四卡时间线原页 ↗</a></div></div><div class="ms-story-records"><p><b>及时干预</b>在「显存试算」中先看推荐的局部 Swap，再改选局部重计算。点「应用方案」后，方案填入聊天草稿，开发者可以修改或清空。这个示例只演示提交前的选择，不会启动训练。<button type="button" class="jump" data-lens="sample230">逐轮检查 · U14 · 第 230 行 ↗</button></p><p><b>核验证据</b>在 level2 点「智能诊断」，结果默认选中 Rank 2 的通信等待。点「定位原始细节」查看 Notify_Wait。诊断视图是 610.289 至 696.654 毫秒。原始记录的起止时间戳为 610657820 和 697022400 纳秒，差值为 86364580 纳秒。两个视图的时间基准不同，按 Rank、事件名和持续时间核对。</p><p><b>按需接入</b>在 MS Agent 欢迎页点「性能采集方案拟定」，发送第一问。在「采集配置」把「均衡」调到「轻量」，比较成本。再发送预填的第二问，在右侧「可选采集方案」核对 collect.sh。同样采 1 个 Rank、10 秒，预计耗时增幅从 3.2% 降到 0.5%，原始数据量从 288 MB 降到 118 MB，完整目录下载量从 749 MB 降到 307 MB。试配不会启动训练，实际开销需在目标环境验证。<button type="button" class="jump" data-lens="range78">结合任务上手 · U05 · 第 78 行摘要 ↗</button></p><p><b>明确委派</b>切到任务 profile_dir 后，时间线默认选中 Stream 2 的 EVENT_WAIT。右键点击高亮事件，选择「置入智能对话」，右侧对话框会展开并带入任务、事件和耗时。这次操作使用另一份示例数据。</p><p><b>看懂进度</b>训练大盘将每批性能和训练步对齐。第 4 批变慢后，林工在回答里核对 PID、采集项和时长。动态采集只记录接下来的窗口。每批分片落盘后更新进度，全部解析完才给出初判。</p><p><b>接入边界</b>Insight 演示诊断与事件引用，msProf 演示按问题生成采集方案。msAgent 26.1.3 支持通过 ACP 接入 Insight 2.0。真实会话能否收到同一选区、调用对应技能并跳回事件，仍需联调。</p><p><b>原声索引</b>「用户心声」为情境概括，原声见调研清单 V2.3。<button type="button" class="jump" data-lens="sample161">回查事件 · U02 · 第 161 行 ↗</button>　<button type="button" class="jump" data-lens="sample15">采集成本 · U03 · 第 15 行 ↗</button>　<button type="button" class="jump" data-lens="sample141">分析范围 · U05 · 第 141 行 ↗</button></p></div></details></div></aside></section>
+<aside class="notes"><div class="notes-label"><span>22　MindStudio 概念设计　/　显存试算</span></div><div class="wd-notes-first"><div><button type="button" class="jump" data-goto="4">六项标准 ↗</button>　<button type="button" class="jump" data-goto="14">竞分与机会点 ↗</button>　<a href="https://lovebearanddonkey.github.io/InsightChat/demo/" target="_blank" rel="noopener noreferrer">MS Agent 原型 ↗</a>　<a href="../FSDP%20Turbo/01-策略地图.html#memory-modeling" target="_blank" rel="noopener noreferrer">策略地图 ↗</a>　<a href="../msProf/性能采集实验台.html" target="_blank" rel="noopener noreferrer">采集实验台 ↗</a>　<a href="https://lovebearanddonkey.github.io/InsightChat/app/pages/chat.html" target="_blank" rel="noopener noreferrer">Insight ↗</a></div></div><div class="notes-extra"><div class="ms-talk"><div data-ms-note="strategy"><p><b>After</b>Agent 预计原配置超出显存预算 7.38 GiB。林工改选局部重计算，留出 0.88 GiB 余量。人工操作约需 5 分钟。</p><p><b>显存试算　·　及时干预</b>林工想沿用现有 GPU 微调任务的模型、批量和序列长度，先在昇腾上估算显存。试点机有 8 张卡，每卡 64 GiB，留出 4 GiB 应对波动，可用 60 GiB。林工让 Agent 先估峰值，超预算才考虑改策略。</p><p><b>从桌面开始</b>双击桌面上的 MindStudio Agent，再点欢迎页的「训练加速和访存寻优」。先给听众看输入框里的问题。林工还不知道在哪里试算，点「发送」后，Agent 边打字边解释，随后在右侧打开「模型配置」和结构画布。</p><p><b>再给出训练数据</b>核对输入框里的第二问。林工有一个 24 层 MoE 任务，要保留原来的模型、批量和序列长度。点第二次「发送」，画布亮起激活热力，右侧展开「内存仿真」。8 张卡里，Rank 3 的预计峰值最高，达到 67.38 GiB，比预算多 7.38 GiB。还没占用真机，林工就知道了哪张卡最吃紧、至少要省下多少显存。</p><p><b>再比三种方案</b>点「一键寻优」，看推荐的「局部 Swap」。峰值预计降到 59.76 GiB，每步 110.70 毫秒，是三个方案中最快的，但只剩 0.24 GiB 余量。依次点混合方案和「局部重计算」，对照图中标出的模块、显存曲线和每步耗时。</p><p><b>林工怎么选</b>局部重计算少存一些中间结果，用到时再算。预计峰值 59.12 GiB，每步 112.59 毫秒。比起局部 Swap，每步多花约 1.89 毫秒，换来 0.64 GiB 额外余量。林工想多留点空间，改选局部重计算。点「应用方案」，请听众看左侧输入框。方案只写入草稿，林工可以修改或清空，训练尚未启动。</p><p><b>验证边界</b>显存试算使用 24 层、8 卡的合成数据。原配置每步预计 100 毫秒，局部重计算比它多用 12.59 毫秒。真机试跑还要核对显存、主机内存、每步耗时和训练损失。</p><p><b>用时估算</b>手动配置三种方案，每种按 5–8 分钟计，汇总比较再用 5–6 分钟。交给 Agent 后，说明约束用 1–2 分钟，核对结果和选择方案用 2–3 分钟。这里只估算工程师的操作时间，未做计时实测。排队、计算和等待结果的时间另计。</p><p><b>用户研究与竞分</b><button type="button" class="jump" data-lens="sample230">调研原声 · 第 230 行 ↗</button>　Nsight Compute 可以停止本轮问答。计算作业是否停止，还需单独确认。</p></div></div><p><b>讲述顺序</b><button type="button" class="jump" data-ms-visit="brief" data-goto="22">故事背景</button>　<button type="button" class="jump" data-ms-visit="strategy" data-goto="23">显存试算</button>　<button type="button" class="jump" data-ms-visit="access" data-goto="24">采集配置</button>　<button type="button" class="jump" data-ms-visit="coverage" data-goto="25">动态采集</button>　<button type="button" class="jump" data-ms-visit="evidence" data-goto="26">诊断等待</button>　<button type="button" class="jump" data-ms-visit="delegate" data-goto="27">事件追问</button>　<button type="button" class="jump" data-ms-visit="summary" data-goto="28">调优总结</button>　<button type="button" class="jump" data-ms-visit="accept" data-goto="29">部署寻优</button></p><details class="ms-background"><summary>展开演示依据、原型边界和调研原声</summary><div class="ms-story-sources"><div><a href="https://lovebearanddonkey.github.io/InsightChat/app/pages/chat.html" target="_blank" rel="noopener noreferrer">InsightChat 原页 ↗</a>　·　<a href="https://lovebearanddonkey.github.io/InsightChat/demo/?app=msagent" target="_blank" rel="noopener noreferrer">MS Agent 采集试配 ↗</a>　·　<a target="_blank" rel="noreferrer" href="https://mindstudio-profiler-docs.readthedocs.io/zh-cn/latest/msagent/source/user_guide/acp-server-guide/">M1　Insight 2.0 接入 ↗</a>　 · 　<a target="_blank" rel="noreferrer" href="https://mindstudio-profiler-docs.readthedocs.io/zh-cn/latest/msagent/source/agent_guide/profiler/">M2　Profiler 指南 ↗</a>　 · 　<a target="_blank" rel="noreferrer" href="https://mindstudio-profiler-docs.readthedocs.io/zh-cn/latest/msagent/source/user_guide/integration-guide/">M3　Skills 与 MCP ↗</a>　·　<a href="https://lovebearanddonkey.github.io/InsightChat/timeline-kit/index.html" target="_blank" rel="noopener noreferrer">四卡时间线原页 ↗</a></div></div><div class="ms-story-records"><p><b>及时干预</b>在「显存试算」中先看推荐的局部 Swap，再改选局部重计算。点「应用方案」后，方案填入聊天草稿，开发者可以修改或清空。这个示例只演示提交前的选择，不会启动训练。<button type="button" class="jump" data-lens="sample230">逐轮检查 · U14 · 第 230 行 ↗</button></p><p><b>核验证据</b>在 level2 点「智能诊断」，结果默认选中 Rank 2 的通信等待。点「定位原始细节」查看 Notify_Wait。诊断视图是 610.289 至 696.654 毫秒。原始记录的起止时间戳为 610657820 和 697022400 纳秒，差值为 86364580 纳秒。两个视图的时间基准不同，按 Rank、事件名和持续时间核对。</p><p><b>按需接入</b>在 MS Agent 欢迎页点「性能采集方案拟定」，发送第一问。在「采集配置」把「均衡」调到「轻量」，比较成本。再发送预填的第二问，在右侧「可选采集方案」核对 collect.sh。同样采 1 个 Rank、10 秒，预计耗时增幅从 3.2% 降到 0.5%，原始数据量从 288 MB 降到 118 MB，完整目录下载量从 749 MB 降到 307 MB。试配不会启动训练，实际开销需在目标环境验证。<button type="button" class="jump" data-lens="range78">结合任务上手 · U05 · 第 78 行摘要 ↗</button></p><p><b>明确委派</b>切到任务 profile_dir 后，时间线默认选中 Stream 2 的 EVENT_WAIT。右键点击高亮事件，选择「置入智能对话」，右侧对话框会展开并带入任务、事件和耗时。这次操作使用另一份示例数据。</p><p><b>看懂进度</b>训练大盘将每批性能和训练步对齐。第 4 批变慢后，林工在回答里核对 PID、采集项和时长。动态采集只记录接下来的窗口。每批分片落盘后更新进度，全部解析完才给出初判。</p><p><b>接入边界</b>Insight 演示诊断与事件引用，msProf 演示按问题生成采集方案。msAgent 26.1.3 支持通过 ACP 接入 Insight 2.0。真实会话能否收到同一选区、调用对应技能并跳回事件，仍需联调。</p><p><b>原声索引</b>「用户心声」为情境概括，原声见调研清单 V2.3。<button type="button" class="jump" data-lens="sample161">回查事件 · U02 · 第 161 行 ↗</button>　<button type="button" class="jump" data-lens="sample15">采集成本 · U03 · 第 15 行 ↗</button>　<button type="button" class="jump" data-lens="sample141">分析范围 · U05 · 第 141 行 ↗</button></p></div></details></div></aside></section>
 <section class="slide-wrap" data-wd-id="060" data-chapter="22" data-title="采集配置 · 怎么采集性能数据？哪些配置可调，各有什么成本？" data-topic-label="性能采集" data-topic-title="MindStudio 概念设计">
 <article aria-label="怎么采集性能数据？哪些配置可调，各有什么成本？" data-criterion="0" class="slide ms-live ms-story"><header class="s-head"><div class="s-kicker"><span>04　/　MindStudio 概念设计</span><nav class="wd-topic-index ms-live-nav" data-controls="" aria-label="MindStudio 概念设计 · 本章目录"><button type="button" data-ms-step="brief" data-goto="22" title="故事背景 · 算法工程师林工的昇腾试点" aria-label="故事背景 · 算法工程师林工的昇腾试点"><span class="wd-topic-label">故事背景</span></button><button type="button" data-ms-step="strategy" data-goto="23" title="显存试算 · 用 8 张昇腾卡按原配置微调，显存够吗？" aria-label="模型开发，显存试算 · 用 8 张昇腾卡按原配置微调，显存够吗？"><span class="wd-topic-label">模型开发</span></button><button type="button" data-ms-step="access" data-goto="24" aria-current="page" title="采集配置 · 怎么采集性能数据？哪些配置可调，各有什么成本？" aria-label="性能采集，采集配置 · 怎么采集性能数据？哪些配置可调，各有什么成本？"><span class="wd-topic-label">性能采集</span></button><button type="button" data-ms-step="coverage" data-goto="25" title="动态采集 · 训练突然变慢，能用动态采集保留现场吗？" aria-label="动态采集 · 训练突然变慢，能用动态采集保留现场吗？"><span class="wd-topic-label">动态采集</span></button><button type="button" data-ms-step="evidence" data-goto="26" title="诊断等待 · 2 号卡等了 86 毫秒，到底在等谁？" aria-label="性能调优（诊断），诊断等待 · 2 号卡等了 86 毫秒，到底在等谁？"><span class="wd-topic-label">性能调优（诊断）</span></button><button type="button" data-ms-step="delegate" data-goto="27" title="事件追问 · 这么多段等待，怎么让 Agent 知道我指哪段？" aria-label="性能调优（追问），事件追问 · 这么多段等待，怎么让 Agent 知道我指哪段？"><span class="wd-topic-label">性能调优（追问）</span></button><button type="button" data-ms-step="summary" data-goto="28" title="调优总结 · 把这次调优经历记下来，方便下一次参考" aria-label="性能调优（总结），调优总结 · 把这次调优经历记下来，方便下一次参考"><span class="wd-topic-label">性能调优（总结）</span></button><button type="button" data-ms-step="accept" data-goto="29" title="部署寻优 · 咨询高峰时，坐席平均等多久能看到首字？" aria-label="模型部署，部署寻优 · 咨询高峰时，坐席平均等多久能看到首字？"><span class="wd-topic-label">模型部署</span></button></nav></div></header>
 <div class="s-body"><div class="ms-story-stage"><div class="ms-live-row"><div class="ms-live-side"><div class="sidenote nv-details" data-ms-context="access" data-source="agent" data-criterion="0" data-headline="怎么采集性能数据？哪些配置可调，各有什么成本？" data-demo-title="MS Agent · 性能采集方案拟定"><h2 class="nv-key">怎么采集性能数据？<br>哪些配置可调，<br>各有什么成本？</h2><h3>Before</h3><p>查文档、改采集脚本，试跑后才知道<br>训练多花了多少时间，数据占了多少空间。</p><p class="ms-time">≈ 25 分钟 <span>→</span> <strong>≈ 4 分钟</strong></p><div class="ms-checkpoints" data-controls="" role="group" aria-label="本组案例涉及的六项体验机会"><button type="button" data-ms-visit="strategy" data-criterion="3" data-reached="true" data-goto="23" aria-label="及时干预，执行前改选方案或清空草稿，已展示"><span>及时干预</span><span class="ms-study-tip" role="tooltip"><span><strong>原声</strong>U14 “改一轮，我看一轮，我不会让他一次改太多”</span><span><strong>竞分</strong>Nsight Compute 可以停止本轮问答。计算作业是否停止，还需单独确认。</span></span></button><button type="button" data-ms-visit="access" data-criterion="0" data-reached="true" data-goto="24" aria-current="step" aria-label="按需接入，调整采集配置并比较成本"><span>按需接入</span><span class="ms-study-tip" role="tooltip"><span><strong>原声</strong>U03 “你要大概评估一下它的执行成本”</span><span><strong>竞分</strong>Nsight Systems 通过技能调用本机分析工具，先检查工具和依赖是否可用。</span></span></button><button type="button" data-ms-visit="coverage" data-criterion="2" data-reached="false" data-goto="25" aria-label="看懂进度，跟踪训练慢步和补采进度"><span>看懂进度</span><span class="ms-study-tip" role="tooltip"><span><strong>原声</strong>U06 “就不知道后面应该怎么弄，就没有特别具体的指导了”</span><span><strong>竞分</strong>Nsight Compute 可以展开排查步骤。Systems 的分析技能先核对采集内容。</span></span></button><button type="button" data-ms-visit="evidence" data-criterion="4" data-reached="false" data-goto="26" aria-label="核验证据，回查等待事件"><span>核验证据</span><span class="ms-study-tip" role="tooltip"><span><strong>原声</strong>U02 “最重要一个点就是能直接定位到这个timeline”</span><span><strong>竞分</strong>Nsight Compute 的回答附有指标或源码链接时，可以直接回查原始依据。</span></span></button><button type="button" data-ms-visit="delegate" data-criterion="1" data-reached="false" data-goto="27" aria-label="明确委派，选中事件并核对提问范围"><span>明确委派</span><span class="ms-study-tip" role="tooltip"><span><strong>原声</strong>U01 “我不知道怎么给他描述这个地方在哪。”</span><span><strong>竞分</strong>Nsight Compute 把选中的报告带入提问，用户可以暂停或恢复引用。</span></span></button><button type="button" data-ms-visit="accept" data-criterion="5" data-reached="false" data-goto="29" aria-label="验收结果，按首字时间选方案"><span>验收结果</span><span class="ms-study-tip" role="tooltip"><span><strong>原声</strong>U01 “让他把修改前后的测试数据展示出来。”</span><span><strong>竞分</strong>Nsight 的迁移技能会用原程序的结果做校验。比较方案要先对齐验收条件。</span></span></button></div></div></div>
@@ -2920,12 +2914,7 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
 <section class="slide-wrap" data-wd-id="040" data-chapter="32" data-title="UX 方向2：五层 UX 体系沉淀，让 MindStudio 成为所有开发者的“Agent时代工具工厂”" data-topic-label="开发套件" data-topic-title="2027 体验规划" data-source-page="14">
 <article class="slide insights">
 <header class="s-head"><div class="s-kicker"><span>05　/　2027 体验规划</span><nav class="wd-topic-index" data-controls="" aria-label="2027 体验规划 · 本章目录"><button type="button" data-goto="30" title="UX 方向 1：在 2027 年版本迭代中，拉齐 MS 工具链的视觉、交互、结构、信息一致性"><span class="wd-topic-label">一致性</span></button><button type="button" data-goto="31" title="UX 方向2：五层 UX 体系沉淀，让 MindStudio 成为所有开发者的“Agent时代工具工厂”" aria-current="page"><span class="wd-topic-label">开发套件</span></button><button type="button" data-goto="32" title="UX 方向 3：探索“可托管运行”的工具平台，让好工具成为昇腾生态的公共资产"><span class="wd-topic-label">托管平台</span></button><button type="button" data-goto="33" title="面向万卡任务，Agent 要能解释故障、验证方案并接受人工审查"><span class="wd-topic-label">综合规划</span></button></nav></div>
-<div class="kit-heading">
-  <h2 class="s-title">UX 方向2：五层 UX 体系沉淀，让 MindStudio 成为所有开发者的“Agent时代工具工厂”</h2>
-  <span data-kit-part="1" hidden class="s-tag tag-blue">五层沉淀 · P35–P39</span>
-  <a data-kit-part="3" hidden class="s-tag tag-blue" style="text-decoration:none;" href="https://yuanfeng219-arch.github.io/PyPTO3/vendor/pto-design-system/design-system-preview.html" target="_blank" rel="noopener noreferrer">打开 PTO 设计系统 ↗</a>
-</div>
-</header>
+<h2 class="s-title">UX 方向2：五层 UX 体系沉淀，让 MindStudio 成为所有开发者的“Agent时代工具工厂”</h2></header>
 <div class="s-body">
 <div class="gallery kit-gallery">
 <div class="tabs" data-wd-tabs role="group" aria-label="UX 方向 2 · 开发套件">
@@ -2934,6 +2923,8 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
 <button type="button" data-tab="2" aria-pressed="false" aria-controls="kit-pane-2">AI Infra 可视化语言</button>
 <button type="button" data-tab="3" aria-pressed="false" aria-controls="kit-pane-3">19 类可视化 Pattern</button>
 <button type="button" data-tab="4" aria-pressed="false" aria-controls="kit-pane-4">6 个 Agent Skill</button>
+  <span data-kit-part="1" hidden class="s-tag tag-blue">五层沉淀 · P35–P39</span>
+  <a data-kit-part="3" hidden class="s-tag tag-blue" style="text-decoration:none;" href="https://yuanfeng219-arch.github.io/PyPTO3/vendor/pto-design-system/design-system-preview.html" target="_blank" rel="noopener noreferrer">打开 PTO 设计系统 ↗</a>
 </div>
 <div class="kit-layout" data-pane="0" id="kit-pane-0">
   <div class="kit-panel">
@@ -3434,7 +3425,7 @@ MindStudio 很难包办所有细分场景。我们可以把设计规范、专业
 </div>
 </aside></section>
 <section class="slide-wrap" data-wd-id="041" data-chapter="32" data-title="UX 方向 3：探索“可托管运行”的工具平台，让好工具成为昇腾生态的公共资产" data-topic-label="托管平台" data-topic-title="2027 体验规划" data-source-page="15">
-<article class="slide insights ms-live hosting-slide">
+<article class="slide insights hosting-slide">
 <header class="s-head"><div class="s-kicker"><span>05　/　2027 体验规划</span><nav class="wd-topic-index" data-controls="" aria-label="2027 体验规划 · 本章目录"><button type="button" data-goto="30" title="UX 方向 1：在 2027 年版本迭代中，拉齐 MS 工具链的视觉、交互、结构、信息一致性"><span class="wd-topic-label">一致性</span></button><button type="button" data-goto="31" title="UX 方向2：五层 UX 体系沉淀，让 MindStudio 成为所有开发者的“Agent时代工具工厂”"><span class="wd-topic-label">开发套件</span></button><button type="button" data-goto="32" title="UX 方向 3：探索“可托管运行”的工具平台，让好工具成为昇腾生态的公共资产" aria-current="page"><span class="wd-topic-label">托管平台</span></button><button type="button" data-goto="33" title="面向万卡任务，Agent 要能解释故障、验证方案并接受人工审查"><span class="wd-topic-label">综合规划</span></button></nav></div>
 <h2 class="s-title"><span>UX 方向 3：探索“可托管运行”的工具平台，<strong>让好工具成为昇腾生态的公共资产</strong></span></h2></header>
 <div class="s-body">
@@ -3448,33 +3439,47 @@ MindStudio 很难包办所有细分场景。我们可以把设计规范、专业
   </div>
   <div id="hosting-spaces" class="hosting-panel" role="tabpanel" aria-labelledby="hosting-tab-spaces">
     <div class="hosting-info">
-      <p>开发者分享显存估算器，帮同行判断训练时显存够不够用。</p>
+      <img data-wd-logo data-media="../pic/huggingface.svg" width="48" height="48" alt="Hugging Face">
+      <p>开发者分享显存估算器，<br>帮同行判断训练时<br>显存够不够用。</p>
     </div>
-    <div class="hosting-screen"><iframe title="Hugging Face Spaces · Megatron Memory Estimator" src="https://huggingface.co/spaces/ISEEKYAN/megatron_memory_estimator" loading="lazy"></iframe></div>
+    <button type="button" class="shot wd-image-frame hosting-screen" data-wd-frame="wide" aria-label="放大查看 · Hugging Face Spaces · Megatron 显存估算器"><img data-media="../pic/huggingface.spaces.png" alt="Hugging Face Spaces · Megatron 显存估算器"></button>
   </div>
   <div id="hosting-radar" class="hosting-panel" role="tabpanel" aria-labelledby="hosting-tab-radar" hidden>
     <div class="hosting-info">
-      <p>AI 动态雷达分析模型变更，给研发和产品团队提供建议。</p>
+      <img data-wd-logo data-media="../pic/modelscope.webp" width="48" height="48" alt="魔搭 ModelScope">
+      <p>AI 动态雷达<br>分析模型变更，<br>给研发和产品团队<br>提供建议。</p>
     </div>
-    <div class="hosting-screen"><iframe title="魔搭创空间 · AI 生态异动雷达" src="https://www.modelscope.cn/studios/huilinlv/ai-ecosystem-radar" loading="lazy"></iframe></div>
+    <button type="button" class="shot wd-image-frame hosting-screen" data-wd-frame="wide" aria-label="放大查看 · 魔搭创空间 · AI 动态雷达的去噪与归因沙盒"><img data-media="../pic/摩搭.png" alt="魔搭创空间 · AI 动态雷达的去噪与归因沙盒"></button>
   </div>
   <div id="hosting-artifacts" class="hosting-panel" role="tabpanel" aria-labelledby="hosting-tab-artifacts" hidden>
     <div class="hosting-info">
-      <p>生成网页、应用、文稿并分享</p>
+      <img data-wd-logo data-media="../pic/claude-32.svg" width="48" height="48" alt="Claude">
+      <p>生成网页、应用、<br>文稿并分享</p>
     </div>
-    <div class="hosting-screen"><iframe title="Claude Artifacts · Explore" src="https://claude.ai/explore" loading="lazy"></iframe></div>
+    <button type="button" class="shot wd-image-frame hosting-screen" data-wd-frame="wide" aria-label="放大查看 · Claude Artifacts · Same Sky 跨时区日程看板"><img data-media="../pic/claude.artifact_explore.png" alt="Claude Artifacts · Same Sky 跨时区日程看板"></button>
   </div>
   <div id="hosting-make" class="hosting-panel" role="tabpanel" aria-labelledby="hosting-tab-make" hidden>
     <div class="hosting-info">
+      <img data-wd-logo data-media="../pic/figma.png" width="48" height="48" alt="Figma">
       <p>设计师想法转化为应用（<strong>Prompt-to-App</strong>）</p>
     </div>
-    <div class="hosting-screen"><iframe title="Figma Make · Climate Dashboard" src="https://www.figma.com/community/file/1650930561067592795/climate-dashboard?q_id=323e6971-7ca3-48d2-a521-e895eea70a04" loading="lazy"></iframe></div>
+    <button type="button" class="shot wd-image-frame hosting-screen" data-wd-frame="wide" aria-label="放大查看 · Figma Make · Climate Dashboard 花粉分布地图"><img data-media="../pic/figmamake.png" alt="Figma Make · Climate Dashboard 花粉分布地图"></button>
   </div>
   <div id="hosting-platform" class="hosting-panel" role="tabpanel" aria-labelledby="hosting-tab-platform" hidden>
     <div class="hosting-platform">
       <h3>开放的 AI 工具链体验框架</h3>
-      <button type="button" class="shot" aria-label="放大查看开放的 AI 工具链体验框架"><span><img data-media="agent-deck/media/041-image-05.webp" alt="开放的 AI 工具链体验框架，紫色区域标出应用可接入的位置"></span></button>
-      <strong>多种工具可选触点</strong>
+      <figure>
+        <button type="button" class="shot" aria-label="放大查看问答层"><span><img data-media="agent-deck/media/041-qa.png" width="1200" height="675" alt="问答层"></span></button>
+        <figcaption>问答层</figcaption>
+      </figure>
+      <figure>
+        <button type="button" class="shot" aria-label="放大查看项目层"><span><img data-media="agent-deck/media/041-project.webp" width="1200" height="675" alt="项目层"></span></button>
+        <figcaption>项目层</figcaption>
+      </figure>
+      <figure>
+        <button type="button" class="shot" aria-label="放大查看跨项目与生态"><span><img data-media="agent-deck/media/041-ecosystem.webp" width="1200" height="675" alt="跨项目与生态"></span></button>
+        <figcaption>跨项目与生态</figcaption>
+      </figure>
     </div>
   </div>
 </div>
@@ -3483,11 +3488,11 @@ MindStudio 很难包办所有细分场景。我们可以把设计规范、专业
 <aside class="notes"><div class="notes-label"><span>31　2027 体验规划　/　托管平台</span></div>
 <div class="wd-notes-first">
   <div>打开原页　<a href="https://huggingface.co/spaces/ISEEKYAN/megatron_memory_estimator" target="_blank" rel="noopener noreferrer" aria-label="打开 Hugging Face Spaces 原页">Hugging Face Spaces ↗</a><a href="https://www.modelscope.cn/studios/huilinlv/ai-ecosystem-radar" target="_blank" rel="noopener noreferrer" aria-label="打开 魔搭创空间 原页">魔搭创空间 ↗</a><a href="https://claude.ai/explore" target="_blank" rel="noopener noreferrer" aria-label="打开 Claude Artifacts 原页">Claude Artifacts ↗</a><a href="https://www.figma.com/community/file/1650930561067592795/climate-dashboard?q_id=323e6971-7ca3-48d2-a521-e895eea70a04" target="_blank" rel="noopener noreferrer" aria-label="打开 Figma Make 原页">Figma Make ↗</a></div>
-  <div>来源　《计算工具体验洞察》原稿第 15 页　·　<a href="./2027年MS体验规划.html#p15" target="_blank" rel="noopener noreferrer">查看原稿 ↗</a></div>
+  <div>来源　《计算工具体验洞察》原稿第 15 页　·　<a href="./2027年MS体验规划.html#p15" target="_blank" rel="noopener noreferrer">查看原稿 ↗</a>　·　<a href="./2027年MS体验规划.html#p16" target="_blank" rel="noopener noreferrer">体验框架配图（037）↗</a></div>
 </div>
 <strong>讲述　</strong>有了开发套件，越来越多人能自己“搓”一个工具。可让它长期跑起来、让别人找得到、出了问题有人维护，这些事没必要让每位作者都从头做一遍。<br>
 <strong>演示　</strong>先看 Hugging Face Spaces 上的显存估算器和魔搭创空间的 AI 动态雷达。开发者分享一个链接，同行就能打开工具、调整参数。再看 Claude Artifacts 和 Figma Make，文稿、网页和应用也可以这样分享。<br>
-<strong>设想　</strong>切到“体验框架”，图中紫色区域标出了工具可以接入的位置。MindStudio 把官方工具和专家自建工具放在一起，提供托管、发布和维护支持。作者专注解决最熟悉的问题，用户按任务选用，真正有价值的工具就能留下来。这样，“我”的工具也有机会服务 460 多万昇腾开发者。<br>
+<strong>设想　</strong>切到“体验框架”，从左到右看蓝色区域。同一个工具可以在问答中直接给出结果，在项目中展开分析，还能分享给其他团队跨项目使用。MindStudio 把官方工具和专家自建工具放在一起，提供托管、发布和维护支持。作者专注解决最熟悉的问题，用户按任务选用，真正有价值的工具就能留下来。这样，“我”的工具也有机会服务 460 多万昇腾开发者。<br>
 <strong>转场　</strong>当这些工具用在万卡任务中，Agent 怎样帮助开发者判断故障、验证方案？</aside></section>
 <section class="slide-wrap" data-wd-id="051" data-chapter="32" data-title="面向万卡任务，Agent 要能解释故障、验证方案并接受人工审查" data-topic-label="综合规划" data-topic-title="2027 体验规划" data-source-page="25" data-presentation="hidden">
 <article class="slide insights">
@@ -3801,7 +3806,7 @@ claude mcp get msagent-profiler</code></pre><h4>验证接入</h4><p>重新进入
    if(b.dataset.tab!==undefined)tab(b.closest('.gallery'),+b.dataset.tab);
    if(b.matches('.shot')){
      const pic=b.querySelector('img');
-     photos=[...b.closest('.kit-reference, #comparison-findings')?.querySelectorAll('.kit-photo img, .conclusion .shot img')||[]];
+     photos=[...b.closest('.kit-reference, #comparison-findings, .hosting-platform')?.querySelectorAll('.kit-photo img, .conclusion .shot img, .hosting-platform .shot img')||[]];
      photoIndex=photos.indexOf(pic);
      $('kit-prev-photo').hidden=$('kit-next-photo').hidden=photos.length<2;
      showPicture(pic);
@@ -3810,6 +3815,7 @@ claude mcp get msagent-profiler</code></pre><h4>验证接入</h4><p>重新进入
  });
  let photos=[],photoIndex=-1;
  function showPicture(pic){
+   zoom.classList.toggle('platform-preview',!!pic.closest('.hosting-platform'));
    $('lightpic').toggleAttribute('data-source-marker',pic.hasAttribute('data-source-marker'));
    $('lightpic').src=pic.src||pic.dataset.media;
    $('lightpic').alt=$('lighttitle').textContent=pic.alt;
@@ -5417,7 +5423,7 @@ deckWarmup.bundle('wd-embed-data','[data-wd-embed]',startEmbeds);
 <!-- wd-embeds:end -->
 <script id="insight-pack-desktop" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-desktop.bin?v=94857352b8"></script>
 <script id="insight-pack-strategy" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-strategy.bin"></script>
-<script id="insight-pack-agent" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-agent.bin?v=f543e62918"></script>
+<script id="insight-pack-agent" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-agent.bin?v=228b99feec"></script>
 <script id="insight-pack-profiler-home" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-profiler-home.bin"></script>
 <script id="insight-pack-prof" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-prof.bin?v=b38498ef4a"></script>
 <script id="insight-pack-chat" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-chat.bin?v=ba63b90804"></script>
@@ -5895,7 +5901,6 @@ function bindCaptureDemo(scene,nonce){
      window.MS_AGENT.open();
      if(q('#agentSidebarToggle').getAttribute('aria-expanded')==='true')q('#agentSidebarToggle').click();
      if(scene==='coverage'){
-       if(q('#agentMaximize').getAttribute('aria-pressed')!=='true')q('#agentMaximize').click();
        window.MS_DYNAMIC_CAPTURE.openDashboard();
      }
      q('#agentChatInput').blur();
