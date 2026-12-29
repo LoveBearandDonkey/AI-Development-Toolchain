@@ -44,8 +44,17 @@ function sharedPacks() {
   chat.assets['../desktop-launcher.js']=agent.assets['../app/desktop-launcher.js']=agent.browser.assets['../app/desktop-launcher.js']=launcher;
   chat.assets['../desktop.js']=script(read('../app/desktop.js'));
   agent.browser.app=read('index.html');
-  for (const name of ['msprof-demo.js','dynamic-capture.js']) {
+  for (const name of ['msprof-demo.js','training-monitor-source.js','training-monitor.js']) {
     if (agent.browser.app.includes('src="'+name+'"')) agent.assets[name]=script(read(name));
+  }
+  // Keep the dashboard and the project brief in sync without changing the standalone demo.
+  if (agent.browser.app.includes('src="dynamic-capture.js"')) {
+    const deck = fs.readFileSync(path.join(root,'Agent时代的计算工具体验.html'),'utf8');
+    const model = deck.match(/<strong data-ms-pilot-model>([\w.-]+)<\/strong>/)?.[1];
+    const source = read('dynamic-capture.js');
+    const declaration = source.match(/const model = '[\w.-]+';/)?.[0];
+    if (!model || !declaration) throw Error('Missing MindStudio pilot model in deck or dashboard');
+    agent.assets['dynamic-capture.js']=script(replaceOnce(source,declaration,"const model = '"+model+"';"));
   }
   for (const name of ['vendor/desktop.js','../app/desktop-window.js','fsdp-strategy-demo.js','fsdp-webview-source.js','webview-theme.js','mindspeed-demo.js'])
     agent.assets[name]=script(read(name));
@@ -58,7 +67,7 @@ function sharedPacks() {
   const svg = ref => uri('image/svg+xml',fs.readFileSync(path.resolve(demo,ref)));
   agent.assets['agent-client.js']=script(read('agent-client.js').replace(/src="((?:assets|\.\.\/src)\/[^"]+\.svg)"/g,
     (_,ref)=>'src="'+svg(ref)+'"'));
-  for (const name of ['agent-client.css','agent-conversation.css','dynamic-capture.css','agent-themes.css','agent-history.css','../app/code-change.css']) {
+  for (const name of ['agent-client.css','agent-conversation.css','dynamic-capture.css','training-monitor.css','agent-themes.css','agent-history.css','../app/code-change.css']) {
     agent.assets[name]='<style>'+read(name).replace(/url\('([^']+\.svg)'\)/g,
       (_,ref)=>'url("'+svg(ref)+'")')+'</style>';
   }
