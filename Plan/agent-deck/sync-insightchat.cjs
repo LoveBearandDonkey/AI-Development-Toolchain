@@ -44,7 +44,7 @@ function sharedPacks() {
   chat.assets['../desktop-launcher.js']=agent.assets['../app/desktop-launcher.js']=agent.browser.assets['../app/desktop-launcher.js']=launcher;
   chat.assets['../desktop.js']=script(read('../app/desktop.js'));
   agent.browser.app=read('index.html');
-  for (const name of ['msprof-demo.js','training-monitor-source.js','training-monitor.js']) {
+  for (const name of ['msprof-demo.js','training-monitor-source.js','training-monitor.js','vendor/msds/slider-input.js']) {
     if (agent.browser.app.includes('src="'+name+'"')) agent.assets[name]=script(read(name));
   }
   // Keep the dashboard and the project brief in sync without changing the standalone demo.
@@ -67,7 +67,7 @@ function sharedPacks() {
   const svg = ref => uri('image/svg+xml',fs.readFileSync(path.resolve(demo,ref)));
   agent.assets['agent-client.js']=script(read('agent-client.js').replace(/src="((?:assets|\.\.\/src)\/[^"]+\.svg)"/g,
     (_,ref)=>'src="'+svg(ref)+'"'));
-  for (const name of ['agent-client.css','agent-conversation.css','dynamic-capture.css','training-monitor.css','agent-themes.css','agent-history.css','../app/code-change.css']) {
+  for (const name of ['agent-client.css','agent-conversation.css','vendor/msds/slider-input.css','vendor/msds/choices.css','dynamic-capture.css','training-monitor.css','agent-themes.css','agent-history.css','../app/code-change.css']) {
     agent.assets[name]='<style>'+read(name).replace(/url\('([^']+\.svg)'\)/g,
       (_,ref)=>'url("'+svg(ref)+'")')+'</style>';
   }
