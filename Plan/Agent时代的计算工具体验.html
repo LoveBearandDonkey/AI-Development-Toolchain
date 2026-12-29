@@ -5417,11 +5417,11 @@ deckWarmup.bundle('wd-embed-data','[data-wd-embed]',startEmbeds);
 <!-- wd-embeds:end -->
 <script id="insight-pack-desktop" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-desktop.bin?v=94857352b8"></script>
 <script id="insight-pack-strategy" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-strategy.bin"></script>
-<script id="insight-pack-agent" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-agent.bin?v=b75dd23904"></script>
+<script id="insight-pack-agent" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-agent.bin?v=f543e62918"></script>
 <script id="insight-pack-profiler-home" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-profiler-home.bin"></script>
 <script id="insight-pack-prof" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-prof.bin?v=b38498ef4a"></script>
-<script id="insight-pack-chat" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-chat.bin?v=610ef583ff"></script>
-<script id="insight-pack-trace" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-trace.bin"></script>
+<script id="insight-pack-chat" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-chat.bin?v=ba63b90804"></script>
+<script id="insight-pack-trace" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-trace.bin?v=0213f594c8"></script>
 <script id="insight-chat-demo">
 (()=>{
 // Chrome DevTools can miss input in an isolated srcdoc at reduced device scales.
@@ -5896,7 +5896,7 @@ function bindCaptureDemo(scene,nonce){
      if(q('#agentSidebarToggle').getAttribute('aria-expanded')==='true')q('#agentSidebarToggle').click();
      if(scene==='coverage'){
        if(q('#agentMaximize').getAttribute('aria-pressed')!=='true')q('#agentMaximize').click();
-       window.MS_DEMO.selectChatHistory(window.MS_DYNAMIC_CAPTURE.history.id);
+       window.MS_DYNAMIC_CAPTURE.openDashboard();
      }
      q('#agentChatInput').blur();
      send('active');
