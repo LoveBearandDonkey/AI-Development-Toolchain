@@ -92,6 +92,8 @@ function sharedPacks() {
   agent.assets['agent-conversation.js']=script(replaceOnce(read('agent-conversation.js'),
     'src="assets/insight-chat/${name}"','src="${window.__msIcons[name]||name}"'));
   const svg = ref => uri('image/svg+xml',fs.readFileSync(path.resolve(demo,ref)));
+  const favicon = agent.browser.app.match(/<link rel="icon" href="([^"]+\.svg)"[^>]*>/);
+  if (favicon) agent.assets[favicon[1]]=favicon[0].replace(favicon[1],svg(favicon[1]));
   agent.assets['agent-client.js']=script(read('agent-client.js').replace(/src="((?:assets|\.\.\/src)\/[^"]+\.svg)"/g,
     (_,ref)=>'src="'+svg(ref)+'"'));
   for (const name of ['agent-client.css','agent-conversation.css','vendor/msds/slider-input.css','vendor/msds/choices.css','dynamic-capture.css','training-monitor.css','agent-themes.css','agent-history.css','../app/code-change.css']) {
@@ -126,7 +128,14 @@ function sharedPacks() {
   if (!captureApp.includes('msprof-webview.js') || !captureApp.includes('msprof-webview.css'))
     throw Error('Missing msProf WebView adapter. Run npm run sync:demo-assets in InsightChat.');
   prof.webview={app:captureApp,assets:captureAssets};
-  const launcherCSS=Buffer.from(chat.assets['../desktop-launcher.css'].split(',')[1],'base64').toString();
+  // The launcher is shared by Insight and the Agent. Read its icons from the
+  // same checkout as the launcher script, including when the branding changes.
+  const launcherCSS=read('../app/desktop-launcher.css').replace(
+    /url\(['"]?(\.\.?\/[^'")]+\.(svg|ico|png))['"]?\)/g,(_,ref,ext)=>{
+      const type={svg:'image/svg+xml',ico:'image/x-icon',png:'image/png'}[ext];
+      return 'url("'+uri(type,fs.readFileSync(path.resolve(demo,'../app',ref)))+'")';
+    });
+  chat.assets['../desktop-launcher.css']=uri('text/css;charset=utf-8',launcherCSS);
   agent.assets['../app/desktop-launcher.css']=agent.browser.assets['../app/desktop-launcher.css']='<style>'+launcherCSS+'</style>';
   return {desktop,agent,prof};
 }
