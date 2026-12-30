@@ -1710,7 +1710,7 @@ html[data-theme=dark] .gui-scope .gui-structure {--gui-line:#666d78}
 .gui-structure .gui-links {position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
 .gui-structure .gui-orbit,.gui-structure .gui-center,.gui-structure .gui-node {position:absolute;left:var(--x);top:var(--y);width:var(--w);height:var(--h);border-radius:50%}
 .gui-structure .gui-orbit {background:var(--surface-2);opacity:.68}
-.gui-structure .gui-orbit+.gui-orbit {background:var(--plot-line);opacity:.82}
+.gui-structure .gui-orbit+.gui-orbit {background:#fff;opacity:1}
 .gui-structure .gui-center,.gui-structure .gui-node {display:grid;place-items:center;text-align:center;white-space:nowrap}
 .gui-structure .gui-center {background:#090b10;color:#fff;border-radius:100px;font-size:20px;line-height:26px;font-weight:600}
 .gui-structure .gui-node {background:var(--tone);font-size:16px;line-height:21px;font-weight:650;color:#111827}
@@ -2753,7 +2753,7 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
   </div>
   <figure class="gui-structure" data-wd-visual="大模型与基础对话及外围七项能力" aria-label="中心是大模型与基础对话，外围是七项能力。由左上方的历史对话与产物审阅开始，沿顺时针箭头依次连接各项能力，形成闭环。">
     <div class="gui-orbit" style="--x:90px;--y:4px;--w:600px;--h:596px"></div>
-    <div class="gui-orbit" style="--x:261px;--y:173px;--w:258px;--h:258px"></div>
+    <div class="gui-orbit" style="--x:210.59px;--y:136.59px;--w:358.82px;--h:330.82px"></div>
     <svg class="gui-links" viewBox="0 0 780 626" width="780" height="626" fill="none" stroke-linecap="butt" aria-hidden="true" focusable="false">
     <defs><marker id="gui011-tip" markerUnits="userSpaceOnUse" markerWidth="6.5" markerHeight="6" refX="0" refY="3" orient="auto" viewBox="0 0 6.5 6"><path d="M0 0L6.5 3L0 6Z" fill="var(--gui-line)" stroke="none"/></marker></defs>
     <g class="gui-cycle" stroke="var(--gui-line)" stroke-width="1" marker-end="url(#gui011-tip)">
@@ -2838,12 +2838,12 @@ html[data-theme=dark] .competition :is(.mark-nv,.mark-as,.mark-hw){filter:bright
 <strong>依据　</strong>训推访谈中，U02 希望助手在后台分析，也希望能回到时间线核对。U03 会根据复现难度和重跑成本决定是否自动排查。Anthropic 的研究也观察到，熟练用户更常开启自动批准，也更常打断助手。以上材料支持这项设计建议，无法据此估算两类 MindStudio 用户的比例。<br>
 <strong>转场　</strong>接下来，通信设备商的林工要验证新增算力能否用昇腾。大家可以留意，他在哪一步改掉了 Agent 的推荐，又凭什么做这个决定。</aside></section>
 <section class="slide-wrap" data-wd-id="027" data-chapter="22" data-title="故事背景 · 网络运维模型能上昇腾吗？" data-topic-label="故事背景" data-topic-title="MindStudio 概念设计">
-<article aria-label="林工负责微调网络运维模型 Orion-NetOps-32B，帮值班员判断先查哪段线路。部分英伟达高端 GPU 对华出口受限，团队保留现网 GPU，借来一台 8 卡昇腾服务器验证扩容方案。团队用 MindSpeed 适配原有训练代码，已在昇腾上用 4K 序列跑通几步 LoRA 微调。正式微调要恢复原来的 16K 序列长度。" data-criterion="1" class="slide ms-live ms-story"><header class="s-head"><div class="s-kicker"><span>04　/　MindStudio 概念设计</span><nav class="wd-topic-index ms-live-nav" data-controls="" aria-label="MindStudio 概念设计 · 本章目录"><button type="button" data-ms-step="brief" data-goto="22" aria-current="page" title="故事背景 · 网络运维模型能上昇腾吗？" aria-label="故事背景 · 网络运维模型能上昇腾吗？"><span class="wd-topic-label">故事背景</span></button><button type="button" data-ms-step="strategy" data-goto="23" title="显存试算 · 序列长度从 4K 恢复到 16K，显存还够吗？" aria-label="模型开发，显存试算 · 序列长度从 4K 恢复到 16K，显存还够吗？"><span class="wd-topic-label">模型开发</span></button><button type="button" data-ms-step="access" data-goto="24" title="采集配置 · 看不懂 aic_metrics，只想看算子耗时，且开销不超 10%" aria-label="性能采集，采集配置 · 看不懂 aic_metrics，只想看算子耗时，且开销不超 10%"><span class="wd-topic-label">性能采集</span></button><button type="button" data-ms-step="coverage" data-goto="25" title="动态采集 · 训练突然变慢，能不停训补采数据吗？" aria-label="动态采集 · 训练突然变慢，能不停训补采数据吗？"><span class="wd-topic-label">动态采集</span></button><button type="button" data-ms-step="evidence" data-goto="26" title="诊断等待 · 2 号卡等了 86 毫秒，就能说它慢吗？" aria-label="性能调优（诊断），诊断等待 · 2 号卡等了 86 毫秒，就能说它慢吗？"><span class="wd-topic-label">性能调优（诊断）</span></button><button type="button" data-ms-step="delegate" data-goto="27" title="事件追问 · 这么多段等待，怎么让 Agent 知道我指哪段？" aria-label="性能调优（追问），事件追问 · 这么多段等待，怎么让 Agent 知道我指哪段？"><span class="wd-topic-label">性能调优（追问）</span></button><button type="button" data-ms-step="summary" data-goto="28" title="调优总结 · 27 轮调优对话，接手的人能用上什么？" aria-label="性能调优（总结），调优总结 · 27 轮调优对话，接手的人能用上什么？"><span class="wd-topic-label">性能调优（总结）</span></button><button type="button" data-ms-step="accept" data-goto="29" title="部署寻优 · 告警集中时，哪套推理方案值得上机压测？" aria-label="模型部署，部署寻优 · 告警集中时，哪套推理方案值得上机压测？"><span class="wd-topic-label">模型部署</span></button></nav></div></header>
-<div class="s-body"><div class="ms-story-stage"><div class="ms-story-panel" data-ms-context="brief" data-source="story" data-criterion="1" data-headline="林工负责微调网络运维模型 Orion-NetOps-32B，帮值班员判断先查哪段线路。部分英伟达高端 GPU 对华出口受限，团队保留现网 GPU，借来一台 8 卡昇腾服务器验证扩容方案。团队用 MindSpeed 适配原有训练代码，已在昇腾上用 4K 序列跑通几步 LoRA 微调。正式微调要恢复原来的 16K 序列长度。" data-demo-title="网络运维模型的昇腾适配试点"><div class="ms-story-opening">
+<article aria-label="林工是某通信设备商的算法工程师。他基于 Qwen3-32B 微调 Orion-NetOps-32B 模型，用于光缆告警排障。当前国际局势下，部分高端 GPU 对华出口受限。林工目前需要一台 8 卡昇腾服务器，储备扩容方案。团队用 MindSpeed 适配原有训练代码，已在昇腾上用 4K 序列跑通几步 LoRA 微调。正式微调要恢复原来的 16K 序列长度。" data-criterion="1" class="slide ms-live ms-story"><header class="s-head"><div class="s-kicker"><span>04　/　MindStudio 概念设计</span><nav class="wd-topic-index ms-live-nav" data-controls="" aria-label="MindStudio 概念设计 · 本章目录"><button type="button" data-ms-step="brief" data-goto="22" aria-current="page" title="故事背景 · 网络运维模型能上昇腾吗？" aria-label="故事背景 · 网络运维模型能上昇腾吗？"><span class="wd-topic-label">故事背景</span></button><button type="button" data-ms-step="strategy" data-goto="23" title="显存试算 · 序列长度从 4K 恢复到 16K，显存还够吗？" aria-label="模型开发，显存试算 · 序列长度从 4K 恢复到 16K，显存还够吗？"><span class="wd-topic-label">模型开发</span></button><button type="button" data-ms-step="access" data-goto="24" title="采集配置 · 看不懂 aic_metrics，只想看算子耗时，且开销不超 10%" aria-label="性能采集，采集配置 · 看不懂 aic_metrics，只想看算子耗时，且开销不超 10%"><span class="wd-topic-label">性能采集</span></button><button type="button" data-ms-step="coverage" data-goto="25" title="动态采集 · 训练突然变慢，能不停训补采数据吗？" aria-label="动态采集 · 训练突然变慢，能不停训补采数据吗？"><span class="wd-topic-label">动态采集</span></button><button type="button" data-ms-step="evidence" data-goto="26" title="诊断等待 · 2 号卡等了 86 毫秒，就能说它慢吗？" aria-label="性能调优（诊断），诊断等待 · 2 号卡等了 86 毫秒，就能说它慢吗？"><span class="wd-topic-label">性能调优（诊断）</span></button><button type="button" data-ms-step="delegate" data-goto="27" title="事件追问 · 这么多段等待，怎么让 Agent 知道我指哪段？" aria-label="性能调优（追问），事件追问 · 这么多段等待，怎么让 Agent 知道我指哪段？"><span class="wd-topic-label">性能调优（追问）</span></button><button type="button" data-ms-step="summary" data-goto="28" title="调优总结 · 27 轮调优对话，接手的人能用上什么？" aria-label="性能调优（总结），调优总结 · 27 轮调优对话，接手的人能用上什么？"><span class="wd-topic-label">性能调优（总结）</span></button><button type="button" data-ms-step="accept" data-goto="29" title="部署寻优 · 告警集中时，哪套推理方案值得上机压测？" aria-label="模型部署，部署寻优 · 告警集中时，哪套推理方案值得上机压测？"><span class="wd-topic-label">模型部署</span></button></nav></div></header>
+<div class="s-body"><div class="ms-story-stage"><div class="ms-story-panel" data-ms-context="brief" data-source="story" data-criterion="1" data-headline="林工是某通信设备商的算法工程师。他基于 Qwen3-32B 微调 Orion-NetOps-32B 模型，用于光缆告警排障。当前国际局势下，部分高端 GPU 对华出口受限。林工目前需要一台 8 卡昇腾服务器，储备扩容方案。团队用 MindSpeed 适配原有训练代码，已在昇腾上用 4K 序列跑通几步 LoRA 微调。正式微调要恢复原来的 16K 序列长度。" data-demo-title="网络运维模型的昇腾适配试点"><div class="ms-story-opening">
  <div class="story-intro-text">
   <h1>网络运维模型能上<em>昇腾</em>吗？</h1>
-  <p>一条光缆中断，可能触发上百条告警。<strong>先查哪段线路？</strong><br>林工是通信设备商的算法工程师。他微调 <strong data-ms-pilot-model>Orion-NetOps-32B</strong>，帮值班员定位故障。</p>
-  <p>业务要扩到更多省份，部分英伟达高端 GPU 对华出口受限，新卡交期难定。<br>现网继续用 GPU。林工借来<strong>一台 8 卡昇腾服务器</strong>，验证扩容方案。</p>
+  <p>林工是某通信设备商的算法工程师。<span style="display:inline-block">他基于 Qwen3-32B 微调 <strong data-ms-pilot-model>Orion-NetOps-32B 模型</strong>，用于光缆告警排障。</span></p>
+  <p>当前国际局势下，部分高端 GPU 对华出口受限。<br>林工目前需要<strong>一台 8 卡昇腾服务器</strong>，储备扩容方案。</p>
   <div class="story-preference">
    <h3>4K 试跑已通过</h3>
    <p>团队用 <strong>MindSpeed</strong> 适配了原有的 Megatron-LM 训练代码，<br>先把序列长度从 16K 调到 4K，在昇腾上跑通了几步 LoRA 微调。</p>
@@ -4489,7 +4489,7 @@ document.querySelectorAll('#deckStage .flow-graphic').forEach(graphic=>{
   else buildTopics();
 })();
 </script>
-<script id="tool-map-bundle" type="application/json" data-asset="agent-deck/demos/tool-map-bundle.json"></script>
+<script id="tool-map-bundle" type="application/json" data-asset="agent-deck/demos/tool-map-bundle.json?v=a2ce33e935"></script>
 <script id="industry-demos">
 (() => {
   const panel = document.querySelector('.ix-modes .jpIxlW_simulator');
@@ -5529,10 +5529,10 @@ deckWarmup.bundle('wd-embed-data','[data-wd-embed]',startEmbeds);
 <!-- wd-embeds:end -->
 <script id="insight-pack-desktop" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-desktop.bin?v=94857352b8"></script>
 <script id="insight-pack-strategy" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-strategy.bin"></script>
-<script id="insight-pack-agent" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-agent.bin?v=2c63fe8b1a"></script>
+<script id="insight-pack-agent" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-agent.bin?v=d7b298cb6d"></script>
 <script id="insight-pack-profiler-home" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-profiler-home.bin"></script>
 <script id="insight-pack-prof" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-prof.bin?v=b38498ef4a"></script>
-<script id="insight-pack-chat" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-chat.bin?v=ba63b90804"></script>
+<script id="insight-pack-chat" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-chat.bin?v=30d9ffb0e7"></script>
 <script id="insight-pack-trace" type="application/octet-stream" data-asset="agent-deck/demos/insight-pack-trace.bin?v=0213f594c8"></script>
 <script id="insight-chat-demo">
 (()=>{

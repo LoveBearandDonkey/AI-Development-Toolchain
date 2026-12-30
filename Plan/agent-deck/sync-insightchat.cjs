@@ -20,6 +20,32 @@ function replaceOnce(text, marker, replacement) {
 }
 
 const chat = unpack('chat');
+// The assessment runs both inside the chat and in the simulated browser.
+// Bundle its dependencies here because the offline deck has no vendor directory.
+function assessmentPage(scrollbar) {
+  const dir='vendor/msmodeling/msModeling/';
+  const image = ref => {
+    const file=ref.startsWith('assets/') ? path.join(root,'../msModeling',ref)
+      : path.resolve(demo,dir,decodeURIComponent(ref));
+    return uri(ref.endsWith('.svg')?'image/svg+xml':'image/png',fs.readFileSync(file));
+  };
+  const icons=Object.fromEntries(['sharpicons_processor','calibration-data','simulation-template']
+    .map(name=>[name,image('assets/'+name+'.svg')]));
+  let html=read(dir+'部署方案评估.html');
+  html=replaceOnce(html,'<style>.flow-header{display:none}</style>',
+    '<style>html:not([data-present-browser]) .flow-header{display:none!important}html[data-ms-theme=calc]{color-scheme:light;background:#fff;scrollbar-color:#c8d1df #fff;scrollbar-width:thin}</style>');
+  html=replaceOnce(html,"assets/'+icon+'.svg","'+"+JSON.stringify(icons)+"[icon]+'");
+  return html.replace(/<link rel="stylesheet" href="([^"]+)">|<script src="([^"]+)"><\/script>/g,(_,css,js)=>{
+    let text=read(dir+(css||js).split('?')[0]);
+    if (css) return '<style>'+text+'</style>';
+    if (js==='simulation-demo.js') text=text.replace(/'(\.\.\/pic\/[^']+|assets\/[^']+\.svg)'/g,
+      (_,ref)=>JSON.stringify(image(ref)));
+    if (js.endsWith('/inference-webview.js')) text=replaceOnce(text,
+      "new URL('webview-scrollbar.js', document.currentScript.src).href",JSON.stringify(scrollbar));
+    return '<script>'+text.replace(/<\/script/gi,'<\\/script')+'</script>';
+  });
+}
+
 function sharedPacks() {
   const agent = unpack('agent');
   const prof = unpack('prof');
@@ -50,14 +76,15 @@ function sharedPacks() {
   // Keep the dashboard and the project brief in sync without changing the standalone demo.
   if (agent.browser.app.includes('src="dynamic-capture.js"')) {
     const deck = fs.readFileSync(path.join(root,'Agent时代的计算工具体验.html'),'utf8');
-    const model = deck.match(/<strong data-ms-pilot-model>([\w.-]+)<\/strong>/)?.[1];
+    const model = deck.match(/<strong data-ms-pilot-model>([\w.-]+)(?:\s+模型)?<\/strong>/)?.[1];
     const source = read('dynamic-capture.js');
     const declaration = source.match(/const model = '[\w.-]+';/)?.[0];
     if (!model || !declaration) throw Error('Missing MindStudio pilot model in deck or dashboard');
     agent.assets['dynamic-capture.js']=script(replaceOnce(source,declaration,"const model = '"+model+"';"));
   }
-  for (const name of ['vendor/desktop.js','../app/desktop-window.js','fsdp-strategy-demo.js','fsdp-webview-source.js','webview-theme.js','mindspeed-demo.js'])
+  for (const name of ['vendor/desktop.js','../app/desktop-window.js','fsdp-strategy-demo.js','fsdp-webview-source.js','webview-theme.js','mindspeed-demo.js','webview-scrollbar.js','inference-demo.js'])
     agent.assets[name]=script(read(name));
+  agent.report.model=assessmentPage(agent.assets['webview-scrollbar.js']);
   agent.assets['preset-webviews.js']=script(replaceOnce(read('preset-webviews.js'),
     'document.currentScript.src','document.baseURI'));
   agent.assets['styles.css']='<style>'+replaceOnce(read('styles.css'),'vendor/seti/seti.woff',
