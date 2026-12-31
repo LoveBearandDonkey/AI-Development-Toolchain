@@ -8,7 +8,7 @@ const syncTimeline = require('./sync-insight-timeline.cjs');
 const root = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const demo = path.resolve(args.find(arg => !arg.startsWith('--')) || path.join(root, '../../InsightChat'), 'demo');
-const read = name => fs.readFileSync(path.join(demo,name),'utf8').replace(/\r\n/g,'\n');
+const read = name => fs.readFileSync(path.resolve(demo,name),'utf8').replace(/\r\n/g,'\n');
 const file = name => path.join(__dirname,'demos','insight-pack-'+name+'.bin');
 const unpack = name => JSON.parse(gunzipSync(fs.readFileSync(file(name))));
 const uri = (type, data) => 'data:'+type+';base64,'+Buffer.from(data).toString('base64');
@@ -48,7 +48,6 @@ function assessmentPage(scrollbar) {
 
 function sharedPacks() {
   const agent = unpack('agent');
-  const prof = unpack('prof');
   const css = new Map();
   function desktopStyles(name) {
     return read(name).replace(/background-image: url\('([^']+\/wallpaper(?:-(\w+))?\.(png|jpg))'\);/g,(_,ref,color,ext)=>{
@@ -106,28 +105,11 @@ function sharedPacks() {
   // The presentation has no snapshots of the other editor tabs.
   agent.assets['app.js']=script(replaceOnce(read('app.js'),'tabs.push(...presetWebviews.keys());',''));
 
-  // Package InsightChat's adapted lab and reuse identical resources from the standalone
-  // profiler snapshot. Keep its coverage page and the WebView's panel layout independent.
-  const captureAssets = {};
-  const captureApp = read('vendor/msprof/性能采集实验台.html').replace(
-    /<(link|script|img)\b[^>]*?\b(?:href|src)="([^"]+)"[^>]*>/gi,(tag,kind,ref)=>{
-      const file = 'vendor/msprof/'+ref.split('?')[0];
-      let value;
-      if (kind==='img') value=uri('image/png',fs.readFileSync(path.resolve(demo,file)));
-      if (kind==='script') value=script(read(file));
-      if (kind==='link') {
-        const css=read(file).replace(/@import url\("([^"]+)"\);/g,
-          (_,name)=>read(path.join(path.dirname(file),name)));
-        value='<style>'+css+'</style>';
-      }
-      const shared=Object.keys(prof.assets).find(key=>prof.assets[key]===value);
-      if (shared) return tag.replace(ref,shared);
-      captureAssets[ref]=value;
-      return tag;
-    });
-  if (!captureApp.includes('msprof-webview.js') || !captureApp.includes('msprof-webview.css'))
+  // Refresh both capture entry points, sharing only identical resources.
+  const prof=capturePage(path.resolve(root,'../msProf'));
+  prof.webview=capturePage('vendor/msprof',prof.assets);
+  if (!prof.webview.app.includes('msprof-webview.js') || !prof.webview.app.includes('msprof-webview.css'))
     throw Error('Missing msProf WebView adapter. Run npm run sync:demo-assets in InsightChat.');
-  prof.webview={app:captureApp,assets:captureAssets};
   // The launcher is shared by Insight and the Agent. Read its icons from the
   // same checkout as the launcher script, including when the branding changes.
   const launcherCSS=read('../app/desktop-launcher.css').replace(
@@ -138,6 +120,27 @@ function sharedPacks() {
   chat.assets['../desktop-launcher.css']=uri('text/css;charset=utf-8',launcherCSS);
   agent.assets['../app/desktop-launcher.css']=agent.browser.assets['../app/desktop-launcher.css']='<style>'+launcherCSS+'</style>';
   return {desktop,agent,prof};
+}
+
+function capturePage(dir, sharedAssets = {}) {
+  const assets = {};
+  const app = read(path.join(dir,'性能采集实验台.html')).replace(
+    /<(link|script|img)\b[^>]*?\b(?:href|src)="([^"]+)"[^>]*>/gi,(tag,kind,ref)=>{
+      const file = path.join(dir,ref.split('?')[0]);
+      let value;
+      if (kind==='img') value=uri('image/png',fs.readFileSync(path.resolve(demo,file)));
+      if (kind==='script') value=script(read(file));
+      if (kind==='link') {
+        const css=read(file).replace(/@import url\("([^"]+)"\);/g,
+          (_,name)=>read(path.join(path.dirname(file),name)));
+        value='<style>'+css+'</style>';
+      }
+      const shared=Object.keys(sharedAssets).find(key=>sharedAssets[key]===value);
+      if (shared) return tag.replace(ref,shared);
+      assets[ref]=value;
+      return tag;
+    });
+  return {app,assets};
 }
 
 async function main() {

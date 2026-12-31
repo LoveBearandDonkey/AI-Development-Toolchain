@@ -108,7 +108,7 @@ body[data-page=sandbox] .lab-page{display:flex;flex-direction:column;height:100d
 .choice-pills{display:grid;grid-template-columns:repeat(var(--choice-count),minmax(0,1fr));width:100%;gap:3px}.choice-pills .pill{min-width:0;min-height:32px;padding:6px 7px;white-space:normal;line-height:1.5;text-align:center}.choice-pills .pill[aria-checked=true]{background:var(--surface-1);color:var(--lab-link);box-shadow:0 1px 3px var(--lab-shadow)}.choice-pills[aria-disabled=true]{opacity:.45}.choice-pills .pill:disabled{opacity:1}
 .estimate-head[data-risk=low]{--risk-color:var(--lab-success-ink)}.estimate-head[data-risk=medium]{--risk-color:var(--lab-warning-ink)}.estimate-head[data-risk=high]{--risk-color:var(--lab-danger-ink)}.risk[data-risk=low]{background:var(--lab-success-bg)}.risk[data-risk=medium]{background:var(--lab-warning-bg)}.risk[data-risk=high]{background:var(--lab-danger-bg)}
 .controls{padding-top:0}.controls-header{position:sticky;top:0;z-index:9;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:55px;padding:14px 16px;margin:0 -16px 18px;border-bottom:0;border-radius:11px 11px 0 0;background:var(--surface-1)}.controls-title{font-size:16px;font-weight:650;color:var(--foreground)}.toolbar-actions #reset{flex:none}
-.controls-header{gap:8px}.controls-title{flex:none}.toolbar-actions #reset{display:inline-flex;align-items:center;gap:5px}.toolbar-actions #reset svg{width:11px;height:11px;flex:none}.parameter-search{position:relative;flex:1;min-width:100px;max-width:146.667px;margin-left:auto}.parameter-search input{display:block;width:100%;height:29px;border:1px solid var(--border-line);border-radius:6px;background:var(--surface-1);padding:0 7px 0 27px;font-size:11px}.parameter-search-icon{position:absolute;left:8px;top:8px;width:13px;height:13px;color:var(--sub);pointer-events:none}.parameter-search-results{position:absolute;right:0;top:35px;width:min(370px,calc(100vw - 48px));max-height:300px;overflow:auto;padding:5px;background:var(--surface-1);border:1px solid var(--divider-strong);border-radius:8px;box-shadow:0 8px 25px var(--lab-shadow);z-index:10}.parameter-search-result{display:block;width:100%;padding:8px;border:0;border-radius:5px;background:transparent;text-align:left;font-size:11px}.parameter-search-result:hover,.parameter-search-result:focus-visible{background:var(--brand-soft);color:var(--lab-link)}.parameter-search-result small{display:block;font-size:9px;color:var(--sub);line-height:1.7;margin-top:3px}.parameter-search-empty{font-size:10px;color:var(--sub);padding:10px}.parameter-search-status{font-size:10px;color:var(--sub);margin:5px 8px}.parameter-search-message{font-size:10px;color:var(--lab-link);margin:0 0 12px;line-height:1.8;padding:9px 10px;border-radius:6px;background:var(--brand-soft)}[data-search-highlight=true]{outline:2px solid var(--brand-blue);outline-offset:3px;box-shadow:0 0 0 4px color-mix(in srgb,var(--brand-blue) 7%,transparent)}.rank-setting{margin-top:14px}.rank-setting .field{margin:0;padding:12px}.rank-setting .control-desc{margin:7px 0 0}.volume-breakdown{margin-top:15px;padding-top:12px;border-top:0}.volume-breakdown h3{font-size:11px;margin:0 0 5px;font-weight:600}.volume-breakdown-list{display:grid;gap:10px}.volume-contribution{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 6px;align-items:center;font-size:10px}.volume-contribution-name{min-width:0;overflow-wrap:anywhere;color:var(--sub)}.volume-contribution-value{text-align:right;font-size:10px;font-weight:500;line-height:1.5}.volume-contribution-value small{display:inline;margin-left:5px;font-size:9px;color:var(--sub);font-weight:400}.volume-contribution .track{height:5px}.volume-contribution .track i{background:var(--lab-link)}
+.controls-header{gap:8px}.controls-title{flex:none}.toolbar-actions #reset{display:inline-flex;align-items:center;gap:5px}.toolbar-actions #reset svg{width:11px;height:11px;flex:none}.parameter-search{position:relative;flex:1;min-width:100px;max-width:146.667px;margin-left:auto}.parameter-search input{display:block;width:100%;height:29px;border:1px solid var(--border-line);border-radius:6px;background:var(--surface-1);padding:0 7px 0 27px;font-size:11px}.parameter-search-icon{position:absolute;left:8px;top:8px;width:13px;height:13px;color:var(--sub);pointer-events:none}.parameter-search-results{position:absolute;right:0;top:35px;width:min(370px,calc(100vw - 48px));max-height:300px;overflow:auto;padding:5px;background:var(--surface-1);border:1px solid var(--divider-strong);border-radius:8px;box-shadow:0 8px 25px var(--lab-shadow);z-index:10}.parameter-search-result{display:block;width:100%;padding:8px;border:0;border-radius:5px;background:transparent;text-align:left;font-size:11px}.parameter-search-result:hover,.parameter-search-result:focus-visible{background:var(--brand-soft);color:var(--lab-link)}.parameter-search-result small{display:block;font-size:9px;color:var(--sub);line-height:1.7;margin-top:3px}.parameter-search-empty{font-size:10px;color:var(--sub);padding:10px}.parameter-search-status{font-size:10px;color:var(--sub);margin:5px 8px}.parameter-search-message{font-size:10px;color:var(--lab-link);margin:0 0 12px;line-height:1.8;padding:9px 10px;border-radius:6px;background:var(--brand-soft)}[data-search-highlight=true]{outline:2px solid var(--brand-blue);outline-offset:3px;box-shadow:0 0 0 4px color-mix(in srgb,var(--brand-blue) 7%,transparent)}.rank-setting{margin-top:14px}.rank-setting .field{margin:0;padding:12px}.rank-setting .control-desc{margin:7px 0 0}.volume-breakdown{margin-top:15px;padding-top:12px;border-top:0}.volume-breakdown h3{font-size:11px;margin:0 0 5px;font-weight:600}.volume-breakdown-list{display:grid;gap:10px}.volume-contribution{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 6px;align-items:center;font-size:10px}.volume-contribution-name{min-width:0;overflow-wrap:anywhere;color:var(--sub)}.volume-contribution-value{text-align:right;font-size:10px;font-weight:500;line-height:1.5}.volume-contribution-value small{display:inline;margin-left:5px;font-size:9px;color:var(--sub);font-weight:400}.volume-contribution .track{height:5px}.volume-contribution .track i{background:linear-gradient(to right,color-mix(in srgb,var(--brand-blue) 80%,transparent),var(--brand-blue))}
 .artifact-preview{flex:none;min-width:0;border-top:0;padding-top:16px}.artifact-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.artifact-heading h3{font-size:11px;font-weight:600;margin:0}.artifact-path{display:block;font:10px/1.8 Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap;color:var(--ink)}.artifact-tree{margin:10px 0;padding:10px 8px;background:var(--divider-weak);border-radius:6px;font:9px/1.9 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}.artifact-note{font-size:9px;line-height:1.9;color:var(--sub);margin:8px 0 0}
 
 .capture-view-preview{flex:none;min-width:0;padding-top:16px}
@@ -116,8 +116,8 @@ body[data-page=sandbox] .lab-page{display:flex;flex-direction:column;height:100d
 .capture-view-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0;padding:0;list-style:none}
 .capture-view-card{min-width:0;margin:0;padding:4px;border:1px solid transparent;border-radius:var(--button-radius);background:var(--surface-2)}
 .capture-view-card[data-available=true]{border-color:var(--brand-blue);background:var(--brand-soft)}
-.capture-view-media{aspect-ratio:16/10;overflow:hidden;border-radius:4px;background:var(--surface-1)}
-.capture-view-media img{display:block;width:100%;height:100%;object-fit:contain}
+.capture-view-media{display:flex;align-items:center;justify-content:center;aspect-ratio:16/10;overflow:hidden}
+.capture-view-media img{display:block;max-width:100%;max-height:100%;border-radius:4px}
 .capture-view-card[data-available=false] img{filter:grayscale(1);opacity:.55}
 .capture-view-card figcaption{margin-top:4px;color:var(--foreground-secondary);text-align:center;font-size:12px;line-height:1.4;overflow-wrap:anywhere}
 
@@ -398,9 +398,8 @@ body[data-page=evidence] .lab-page,body[data-page=evidence] .evidence-toolbar-ba
 .preview .estimate-label{display:flex;align-items:center;justify-content:flex-start;gap:6px;flex-wrap:wrap}
 .preview .estimate-label>.help{margin-left:0}
 .preview .estimate-label .risk{font-weight:400;line-height:1.5}
-.bellows-stage{position:absolute;bottom:0;left:50%;transform:translateX(-50%);z-index:0;width:100%;aspect-ratio:168/104.5;touch-action:pan-x;cursor:ns-resize;outline-offset:-4px;border-radius:8px}
-.bellows-stage:focus-visible{outline:2px solid var(--brand-blue)}
-.bellows-stage svg{display:block;width:100%;height:100%;overflow:visible;user-select:none}
+.bellows-stage{position:absolute;bottom:0;left:50%;transform:translateX(-50%);z-index:0;width:100%;aspect-ratio:168/104.5;pointer-events:none}
+.bellows-stage svg{display:block;width:100%;height:100%;overflow:visible;user-select:none;opacity:.75}
 @media(max-width:760px){.bellows-stage{max-width:320px}}
 </style>
 <link rel="stylesheet" href="launch-script-workbench.css">
@@ -645,23 +644,12 @@ body[data-page=evidence] .lab-page,body[data-page=evidence] .evidence-toolbar-ba
    <section class="estimate">
     <div class="estimate-label"><span id="overhead-title">性能膨胀示意</span><span class="risk" id="risk" data-risk="medium">需关注</span></div>
     <div class="estimate-head" data-risk="medium"><div class="big-number"><span id="overhead">≈3.2</span><span class="unit" id="overhead-unit">%</span></div>
-     <div class="bellows-stage" id="bellows-stage" role="slider" tabindex="0" aria-label="风琴压缩泵，拖动或方向键试压，Escape 恢复预估联动；0% 完全压扁，30% 完全展开" aria-valuemin="0" aria-valuemax="30" aria-valuenow="0">
-      <svg id="bellows-svg" viewBox="0 85 168 155" role="img" aria-label="由四组圆环和折叠面组成的立体伸缩泵，0% 压扁至底座和压面，30% 达到最高高度">
+     <div class="bellows-stage" id="bellows-stage">
+      <svg id="bellows-svg" viewBox="0 85 168 155" role="img" aria-label="压缩泵随性能膨胀预估升高，30% 时完全展开">
        <defs>
         <radialGradient id="bellows-number-shadow"><stop stop-color="var(--lab-bellows-shadow)" stop-opacity=".12"/><stop offset=".45" stop-color="var(--lab-bellows-shadow)" stop-opacity=".08"/><stop offset="1" stop-color="var(--lab-bellows-shadow)" stop-opacity="0"/></radialGradient>
-        <linearGradient id="bellows-fill" gradientUnits="userSpaceOnUse" x1="0" y1="115" x2="0" y2="216"><stop stop-color="var(--lab-bellows-warm)"/><stop offset=".45" stop-color="var(--lab-bellows-neutral)"/><stop offset="1" stop-color="var(--lab-bellows-cool)"/></linearGradient>
-        <!-- Outline the assembled silhouette only: 0.65 inward + 0.65 outward = 1.3,
-             slightly stronger than the 0.8 internal strokes, following every pose. -->
-        <filter id="bellows-contour" filterUnits="userSpaceOnUse" x="0" y="0" width="168" height="250" color-interpolation-filters="sRGB">
-         <feMorphology in="SourceAlpha" operator="dilate" radius=".65" result="outer"/>
-         <feMorphology in="SourceAlpha" operator="erode" radius=".65" result="inner"/>
-         <feComposite in="outer" in2="inner" operator="out" result="edge"/>
-         <feFlood flood-color="var(--lab-bellows-rim)" result="ink"/>
-         <feComposite in="ink" in2="edge" operator="in" result="outline"/>
-         <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="outline"/></feMerge>
-        </filter>
        </defs>
-       <g filter="url(#bellows-contour)"><g id="bellows-base"></g><g id="bellows-folds"></g><g id="bellows-lid"></g></g>
+       <g id="bellows-base"></g><g id="bellows-folds"></g><g id="bellows-lid"></g>
       </svg>
      </div>
     </div>
@@ -2788,9 +2776,7 @@ window.addEventListener('load',()=>{
 },{once:true});
 </script>
 <script>
-// Four bellows cells: 30% now reaches the previous 15% height, in a fixed layout slot.
-// Warm upper faces fade into blue at the base, with a stronger assembled silhouette.
-// One stroke model drives every ring and web. The display's estimate stays authoritative.
+// The estimate drives both the travel and colour of the four bellows cells.
 (()=>{
  const stage=document.getElementById('bellows-stage');
  const svg=document.getElementById('bellows-svg');
@@ -2799,9 +2785,8 @@ window.addEventListener('load',()=>{
  // Lift the ink from the lid's centre to one quarter of its visible depth.
  const READING_LIFT=56*ROUNDNESS/2;
  const READING_RISE_PX=8,SHADOW_GAP_ADJUST_PX=4;
- const fill=document.getElementById('bellows-fill');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- let current=0,target=0,linked=true,available=true,visible=false,frame=0,last=0,drag=null;
+ let current=0,target=0,visible=false,frame=0,last=0;
  let drawingScale=1,readingOffset=0;
  const clamp=x=>Math.max(0,Math.min(30,x));
  const num=x=>Number(x.toFixed(3));
@@ -2810,53 +2795,59 @@ window.addEventListener('load',()=>{
   return `M${CX-r0},${num(y0)} A${r0},${r0*ROUNDNESS} 0 0 1 ${CX+r0},${num(y0)} L${CX+r1},${num(y1)} A${r1},${r1*ROUNDNESS} 0 0 1 ${CX-r1},${num(y1)} Z`;
  }
  function barrel(y,r,h,fill,top){return `<path d="${shell(y,r,y+h,r)}" fill="${fill}" stroke="var(--lab-bellows-rim)" stroke-width=".8"/>${ellipse(y,r,top)}`}
- // Map the colour ramp onto curved cross-sections, rather than screen-space rows.
- // Adjacent narrow patches share the same ellipse and receive soft round-body shading.
- const surfaceDefs=svg.querySelector('defs'),SURFACE_SLICES=96;
- const ramp=[[0,'var(--lab-bellows-warm)'],[.45,'var(--lab-bellows-neutral)'],[1,'var(--lab-bellows-cool)']];
- let webSerial=0;
- function surfaceColour(t,shade){
-  t=Math.max(0,Math.min(1,t));
-  const [a,b]=t<=ramp[1][0]?[ramp[0],ramp[1]]:[ramp[1],ramp[2]];
-  const f=(t-a[0])/(b[0]-a[0]);
-  const tone='color-mix(in srgb,'+b[1]+' '+num(f*100)+'%,'+a[1]+')';
-   const tint=shade>1?'white':'black';
-   return 'color-mix(in srgb,'+tone+','+tint+' '+num(Math.abs(1-shade)*100)+'%)';
+ // Sample the full 0–30% scale at each fold's elevation. A short pump only shows its green end.
+ function colourAt(y,top=false){
+  const t=Math.max(0,Math.min(1,(BASE-y)/MAX_HEIGHT));
+  const position=t*t*(3-2*t);
+  const face=top?'-top':'';
+  const [from,to]=position<.5?['green','middle']:['middle','red'];
+  const weight=num((position<.5?position:position-.5)*200);
+  return `color-mix(in oklch,var(--lab-bellows-${from}${face}),var(--lab-bellows-${to}${face}) ${weight}%)`;
  }
+ const SURFACE_SLICES=96;
+ let webSerial=0;
  function createWeb(){
   const group=document.createElementNS(svgNS,'g'),body=document.createElementNS(svgNS,'path');
-  body.setAttribute('fill','url(#bellows-fill)');group.append(body);
+  const defs=document.createElementNS(svgNS,'defs');
+  body.setAttribute('fill','var(--fold-middle)');group.append(defs,body);
   const id=webSerial++;
   const patches=Array.from({length:SURFACE_SLICES},(_,i)=>{
+   const angle=Math.PI*(1-(i+.5)/SURFACE_SLICES),u=Math.cos(angle);
+   const shade=.91+.09*Math.sin(angle)+.018*Math.exp(-Math.pow((u+.3)/.32,2));
+   const tint=shade>1?'white':'black';
    const gradient=document.createElementNS(svgNS,'linearGradient');
    gradient.id=`bellows-surface-${id}-${i}`;gradient.setAttribute('gradientUnits','userSpaceOnUse');
    gradient.setAttribute('x1','0');gradient.setAttribute('x2','0');
-   const stops=[0,.5,1].map(offset=>{const stop=document.createElementNS(svgNS,'stop');stop.setAttribute('offset',offset);gradient.append(stop);return stop});
-   surfaceDefs.append(gradient);
+   // All slices of one web share three colours, with fixed shading around the rim.
+   ['start','middle','end'].forEach((name,j)=>{
+    const stop=document.createElementNS(svgNS,'stop');stop.setAttribute('offset',j/2);
+    stop.setAttribute('stop-color',`color-mix(in srgb,var(--fold-${name}),${tint} ${num(Math.abs(1-shade)*100)}%)`);
+    gradient.append(stop);
+   });
+   defs.append(gradient);
    const path=document.createElementNS(svgNS,'path');
    path.setAttribute('fill',`url(#${gradient.id})`);path.setAttribute('stroke',`url(#${gradient.id})`);
    path.setAttribute('stroke-width','.45');path.setAttribute('stroke-linejoin','round');group.append(path);
-   const angle=Math.PI*(1-(i+.5)/SURFACE_SLICES),u=Math.cos(angle);
-   const shade=.91+.09*Math.sin(angle)+.018*Math.exp(-Math.pow((u+.3)/.32,2));
-   return {path,gradient,stops,shade,angle};
+   return {path,gradient,angle};
   });
   return {group,body,patches};
  }
- function drawWeb(web,y0,r0,y1,r1,height){
+ function drawWeb(web,y0,r0,y1,r1){
   web.body.setAttribute('d',shell(y0,r0,y1,r1));
-  const t0=(y0-(BASE-height))/Math.max(1,height),t1=(y1-(BASE-height))/Math.max(1,height);
-  web.patches.forEach(({path,gradient,stops,shade,angle},i)=>{
+  web.group.style.setProperty('--fold-start',colourAt(y0));
+  web.group.style.setProperty('--fold-middle',colourAt((y0+y1)/2));
+  web.group.style.setProperty('--fold-end',colourAt(y1));
+  web.patches.forEach(({path,gradient,angle},i)=>{
    // A tiny angular overlap prevents antialias seams without drawing facet edges.
    const a=Math.min(Math.PI,Math.PI*(1-i/SURFACE_SLICES)+.0003),b=Math.max(0,Math.PI*(1-(i+1)/SURFACE_SLICES)-.0003);
    const point=(y,r,theta,front)=>`${num(CX+r*Math.cos(theta))},${num(y+front*r*ROUNDNESS*Math.sin(theta))}`;
    path.setAttribute('d',`M${point(y0,r0,a,-1)} A${r0},${r0*ROUNDNESS} 0 0 1 ${point(y0,r0,b,-1)} L${point(y1,r1,b,1)} A${r1},${r1*ROUNDNESS} 0 0 1 ${point(y1,r1,a,1)} Z`);
    gradient.setAttribute('y1',num(y0-r0*ROUNDNESS*Math.sin(angle)));
    gradient.setAttribute('y2',num(y1+r1*ROUNDNESS*Math.sin(angle)));
-   stops.forEach((stop,j)=>stop.setAttribute('stop-color',surfaceColour(t0+(t1-t0)*j/2,shade)));
   });
  }
  document.getElementById('bellows-base').innerHTML=
-  barrel(216,61,7,'var(--lab-bellows-cool)','var(--lab-bellows-base)');
+  barrel(BASE,61,7,'var(--lab-bellows-green)','var(--lab-bellows-green-top)');
  const cells=Array.from({length:N},()=>{
   const g=document.createElementNS(svgNS,'g');
   // Continuous curved fill across both webs; only the front rim gets an internal line.
@@ -2864,7 +2855,7 @@ window.addEventListener('load',()=>{
   rim.setAttribute('fill','none');rim.setAttribute('stroke','var(--lab-bellows-rim)');rim.setAttribute('stroke-width','.8');
   g.append(lower.group,upper.group,rim);folds.append(g);return {lower,upper,rim};
  });
- lid.innerHTML=ellipse(-2,56,'var(--lab-bellows-lid)')+
+ lid.innerHTML=ellipse(-2,56,'inherit')+
   `<defs><clipPath id="bellows-top-clip"><ellipse cx="${CX}" cy="-2" rx="56" ry="${56*ROUNDNESS}"/></clipPath></defs>`+
   `<ellipse id="bellows-cast-shadow" cx="${CX+2}" cy="1" rx="42" ry="4.2" fill="url(#bellows-number-shadow)" clip-path="url(#bellows-top-clip)"/>`;
  const castShadow=document.getElementById('bellows-cast-shadow');
@@ -2876,13 +2867,13 @@ window.addEventListener('load',()=>{
   // The base and viewport stay fixed; the number travels with the lid inside the slot.
   number.style.top=((MAX_HEIGHT-height-READING_LIFT)*drawingScale+readingOffset-READING_RISE_PX)+'px';
   folds.style.display=current<.005?'none':'';
-  fill.setAttribute('y1',num(BASE-Math.max(1,height)));
   cells.forEach(({lower,upper,rim},i)=>{
    const bottom=BASE-i*pitch,crest=bottom-pitch*.5,top=bottom-pitch;
-   drawWeb(lower,crest,R,bottom,VALLEY,height);
-   drawWeb(upper,top,VALLEY,crest,R,height);
+   drawWeb(lower,crest,R,bottom,VALLEY);
+   drawWeb(upper,top,VALLEY,crest,R);
    rim.setAttribute('d',`M${CX-R},${num(crest)} A${R},${R*ROUNDNESS} 0 0 0 ${CX+R},${num(crest)}`);
   });
+  lid.setAttribute('fill',colourAt(BASE-height,true));
   lid.setAttribute('transform',`translate(0 ${num(BASE-height-3)})`);
   stage.dataset.stroke=current.toFixed(2);
   stage.dataset.height=height.toFixed(2);
@@ -2894,20 +2885,14 @@ window.addEventListener('load',()=>{
   draw();if(current!==target&&visible&&!document.hidden)frame=requestAnimationFrame(tick);
  }
  function run(){if(!frame&&visible&&!document.hidden){last=0;frame=requestAnimationFrame(tick)}}
- function describe(){
-  stage.setAttribute('aria-valuenow',String(Number(target.toFixed(1))));
-  const mode=linked?(available?'随膨胀预估联动':'当前未建模，泵处于收拢示意'):'手动试压，不修改采集配置';
-  const value=`膨胀示意 ${Number(target.toFixed(1))}%，${mode}；30% 封顶`;
-  stage.setAttribute('aria-valuetext',value);
- }
- function setStroke(value,manual=false){target=clamp(value);if(manual)linked=false;describe();if(reduced.matches){current=target;draw()}else run()}
  function sync(){
   fitNumber();
   const raw=document.getElementById('overhead').textContent;
   const value=Number(raw.replace(/[^\d.]/g,''));
-  available=/\d/.test(raw)&&Number.isFinite(value)&&!document.getElementById('overhead-unit').hidden;
+  const available=/\d/.test(raw)&&Number.isFinite(value)&&!document.getElementById('overhead-unit').hidden;
   // Keep the true numeric reading; only the visual travel saturates above 30%.
-  linked=true;setStroke(available?value:0);
+  target=available?clamp(value):0;
+  if(reduced.matches){current=target;draw()}else run();
  }
  const number=document.getElementById('overhead').parentElement;
  function fitNumber(){
@@ -2935,22 +2920,8 @@ window.addEventListener('load',()=>{
  new IntersectionObserver(entries=>{visible=entries[entries.length-1].isIntersecting;if(visible)run();else{cancelAnimationFrame(frame);frame=0}},{rootMargin:'80px'}).observe(stage);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0}else run()});
  reduced.addEventListener('change',()=>{if(reduced.matches){cancelAnimationFrame(frame);frame=0;current=target;draw()}else run()});
- stage.addEventListener('pointerdown',event=>{
-  if(event.button!==0)return;
-  drag={id:event.pointerId,y:event.clientY,stroke:target,scale:stage.getBoundingClientRect().width/168};
-  stage.setPointerCapture(event.pointerId);stage.focus({preventScroll:true});event.preventDefault();
- });
- stage.addEventListener('pointermove',event=>{if(drag&&drag.id===event.pointerId)setStroke(drag.stroke+(drag.y-event.clientY)/(MAX_HEIGHT/30*drag.scale),true)});
- const release=()=>{drag=null};stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);stage.addEventListener('lostpointercapture',release);
- stage.addEventListener('keydown',event=>{
-  const steps={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1};
-  if(event.key in steps){event.preventDefault();setStroke(target+steps[event.key]*(event.shiftKey?4:1),true)}
-  else if(event.key==='Home'||event.key==='End'){event.preventDefault();setStroke(event.key==='Home'?0:30,true)}
-  else if(event.key==='Escape'){event.preventDefault();linked=true;sync()}
- });
  window.addEventListener('profiler-reset',()=>{
-  if(drag&&stage.hasPointerCapture(drag.id))stage.releasePointerCapture(drag.id);
-  drag=null;sync();cancelAnimationFrame(frame);frame=0;last=0;current=target;draw();
+  sync();cancelAnimationFrame(frame);frame=0;last=0;current=target;draw();
  });
  draw();sync();
 })();

@@ -51,12 +51,14 @@
   --lab-trace-allreduce: #ad3972;
   --lab-trace-memcpy: #327436;
 
-  --lab-bellows-warm: #ffe3a4;
-  --lab-bellows-neutral: #edf1f7;
-  --lab-bellows-cool: #8cc7ff;
-  --lab-bellows-lid: #fff0cf;
-  --lab-bellows-base: #b3d9ff;
-  --lab-bellows-rim: #c5ceda;
+  /* Soften the strategy map's capacity colours for large surfaces on light themes. */
+  --lab-bellows-green-top: color-mix(in srgb, #1b9963 73%, var(--surface-1));
+  --lab-bellows-green: color-mix(in srgb, #1b9963 68%, var(--surface-1));
+  --lab-bellows-middle-top: color-mix(in srgb, var(--warning) 74%, var(--surface-1));
+  --lab-bellows-middle: color-mix(in srgb, var(--warning) 72%, var(--surface-1));
+  --lab-bellows-red-top: color-mix(in srgb, var(--danger) 73%, var(--surface-1));
+  --lab-bellows-red: color-mix(in srgb, var(--danger) 68%, var(--surface-1));
+  --lab-bellows-rim: rgb(0 0 0 / 15%);
   --lab-bellows-shadow: #26364b;
 }
 
@@ -87,12 +89,13 @@
   --lab-trace-allreduce: #fa86bc;
   --lab-trace-memcpy: #a0efa3;
 
-  --lab-bellows-warm: #9d6c35;
-  --lab-bellows-neutral: #555b69;
-  --lab-bellows-cool: #315f96;
-  --lab-bellows-lid: #bb8a4f;
-  --lab-bellows-base: #4978a9;
-  --lab-bellows-rim: #9098aa;
+  --lab-bellows-green-top: color-mix(in srgb, #a1e891 50%, var(--lab-bellows-green));
+  --lab-bellows-green: #42b887;
+  --lab-bellows-middle-top: color-mix(in srgb, var(--warning) 86%, white);
+  --lab-bellows-middle: color-mix(in srgb, var(--warning) 86%, black);
+  --lab-bellows-red-top: color-mix(in srgb, var(--danger) 80%, white);
+  --lab-bellows-red: var(--danger);
+  --lab-bellows-rim: rgb(255 255 255 / 60%);
   --lab-bellows-shadow: #0c0d10;
 }
 
@@ -137,7 +140,8 @@
 .lab-theme-picker input:checked:hover + span { background: var(--brand-fill-strong); }
 .lab-theme-picker input:focus-visible + span { outline: 2px solid var(--brand-blue); outline-offset: 2px; }
 
-.task-framework-icon[src$="/CLI.png"] { filter: var(--icon-outline-filter); }
+.task-framework-icon { border-radius: 4px; background: var(--msds-brand-on-fill); }
+[data-task-framework="unknown"] .task-framework-icon { background: transparent; filter: var(--icon-outline-filter); }
 
 @media (forced-colors: active) {
   .lab-theme-picker input:checked + span { outline: 1px solid Highlight; outline-offset: -1px; }
