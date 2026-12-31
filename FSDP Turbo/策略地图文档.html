@@ -368,7 +368,7 @@ body{margin:0}
         <a href="#pick-strategy">按显存峰值选层和策略</a>
         <a href="#candidate-preview">从候选预览到训练YAML</a>
         <a href="#validation">右侧步时和显存收益怎么验证</a>
-        <a href="#activation-heatmap">短跑数据如何变成激活热力图</a>
+        <a href="#activation-heatmap">激活热点的成因、预测与验证</a>
         <a href="#megatron-estimator-vs-fsdpturbo">Megatron估算能否用于本仓</a>
       </div>
     </nav>
@@ -443,8 +443,8 @@ checkpoint:
       <article class="faq-section" id="training-strategies" tabindex="-1">
         <h2>谁决定FSDPTurbo的重计算与卸载方案，配置从哪里填？</h2>
         <p class="faq-callout"><strong>重算范围、卸载对象和预算由用户或上游提供，FSDPTurbo按配置执行。</strong>运行时可按配置和可用显存安排换出、预取或分批回装。仓库文档提供调参建议，训练入口没有针对当前作业自动选层、选模块并比较候选的流程。</p>
-        <h3>激活值交换（Swap）与卸载（Offload）怎么称呼？</h3>
-        <p>Offload（卸载）泛指把数据从加速器显存移到其他存储，例如主机内存或远端内存池。Swap（交换）强调换出后在训练需要时取回。讨论通用策略时用「重计算与卸载」，讲仓库特性时可说「激活值交换」「优化器状态交换」，并保留配置名<code>swap_activation</code>和<code>AdamWSwap</code>。参数和梯度的卸载另有「FSDP2 CPU卸载」，由<code>distributed.fsdp_plan.cpu_offload</code>开启。</p>
+        <h3 id="swap-offload">Swap的中文名是什么，和Offload有什么关系？</h3>
+        <p><strong>Offload（卸载）</strong>泛指把数据从显存移到主机内存或远端内存池。<strong>Swap（交换）</strong>是其中一种方式，例如「激活值交换」会在前向计算后换出激活，反向计算需要时再换回。</p>
         <div class="faq-table-wrap" role="region" aria-label="重计算与卸载配置入口" tabindex="0">
           <table>
             <thead><tr><th scope="col">能力</th><th scope="col">配置入口</th><th scope="col">生效对象</th></tr></thead>
@@ -454,6 +454,7 @@ checkpoint:
               <tr><th scope="row">Checkpoint边界输入交换</th><td><code>memory.recompute_plan.swap_inputs</code>和<code>memory.swap_plan</code></td><td>保存补算所需的输入，根据共享缓存预算卸载到主机，补算前取回。</td></tr>
               <tr><th scope="row">算子输出重放</th><td><code>memory.op_replay_scopes</code>中的<code>cache_ops</code>，以及<code>memory.swap_plan</code></td><td>保存指定算子的前向输出，按缓存预算换出，重算时取回并复用。输入交换与算子重放共用设备侧容量和预取配置。</td></tr>
               <tr><th scope="row">优化器状态交换（Swap）</th><td><code>optimizer.optimizer_type: AdamWSwap</code>，可用<code>optimizer.state_keys</code>选状态</td><td>交换优化器状态，例如<code>exp_avg</code>和<code>exp_avg_sq</code>。默认使用本地CPU内存，也可配置远端DRAM池。</td></tr>
+              <tr><th scope="row">FSDP2 CPU卸载</th><td><code>distributed.fsdp_plan.cpu_offload</code></td><td>将FSDP管理的参数和梯度卸载到主机内存。</td></tr>
             </tbody>
           </table>
         </div>
@@ -624,14 +625,14 @@ flowchart TD
     config --> verify["用FSDPTurbo短跑复验"]
           </template>
         </figure>
-        <p>“激活热力”可开关画布的格子底色。热力来自各Rank全保留基线峰值时的模块激活驻留量，按该Rank的峰值与设备预算比值加权。悬停格子可查看驻留证据，线段仍显示策略。选择重计算或Swap时，还要比较补算和搬运代价。</p>
+        <p>打开「激活热力」后，格子底色显示<a href="#activation-heatmap">原始配置的激活热点</a>，线段颜色显示候选策略。每格按各Rank的「峰值时该格的激活占用量 ×（显存峰值 ÷ 显存预算）」取最大值着色，悬停可查看具体数值。</p>
         <p>在画布上方点击候选，画布用颜色标出候选范围。点击工具栏中的「对比」可查看案例中的候选及已配置的自定义方案。“？”可查看峰值驻留张量、模块路径和代价，也可以点击「采纳此方案」把范围填入「自定义」草稿。采纳后，核对实际训练的模块路径和版本，再把策略写入训练YAML并<a href="#validation">短跑复验</a>。推荐标签标出满足预算和适用比较目标、且步时最短的有据候选。扩大处理范围可以继续省显存，也可能增加补算、搬运等待和主机内存占用。</p>
       </article>
       <article class="faq-section" id="validation" tabindex="-1">
         <h2>策略地图的步时和显存收益怎么估算，怎样用短跑验证？</h2>
-        <p><strong>右侧的收益估算以全保留方案为基线。</strong>内置案例由合成事件和教学耗时模型计算。导入案例的可信度取决于驻留事件、任务耗时和校准数据覆盖了多少真实训练过程。仅凭本仓的训练YAML，无法推出未运行方案的整步收益或给出统一误差。界面的小数位只表示显示精度。</p>
+        <p><strong>右侧的收益估算以原始配置为基线。</strong>内置案例由合成事件和教学耗时模型计算。导入案例的可信度取决于驻留事件、任务耗时和校准数据覆盖了多少真实训练过程。仅凭本仓的训练YAML，无法推出未运行方案的整步收益或给出统一误差。界面的小数位只表示显示精度。</p>
         <ul>
-          <li><strong>预计步时变化</strong>是当前方案与全保留方案的预测步时之差。缺少同口径对照时，页面留空。</li>
+          <li><strong>预计步时变化</strong>是当前方案与原始配置的预测步时之差。缺少同口径对照时，页面留空。</li>
           <li><strong>设备显存收益</strong>是两套方案各自取所有Rank中的最高峰值，再比较两者。策略改变后，最高峰可能出现在另一个Rank。面板单列的「内存峰值」对应当前选中的Rank。</li>
           <li><strong>主机内存总峰值</strong>是选中Rank所在主机上，各Rank同一时刻由案例事件计入的占用之和的峰值。验证真实主机或远端内存池峰值，需要补采对应的内存数据。</li>
         </ul>
@@ -662,8 +663,14 @@ flowchart TD
         <p class="faq-source"><a href="01-策略地图.html">策略地图收益预览</a> · <a href="../../FSDPTurbo/fsdp_turbo/training/monitor.py">步时与显存统计实现</a> · <a href="../../FSDPTurbo/docs/zh/tools/profiling.md">性能采集</a> · <a href="../../FSDPTurbo/docs/zh/features/memory_snapshot.md">显存快照</a> · <a href="../../msmodeling/README.md">msmodeling能力说明</a></p>
       </article>
       <article class="faq-section" id="activation-heatmap" tabindex="-1">
-        <h2>怎样把训练短跑采集的显存数据归因到激活热力格？</h2>
-        <p><strong>从短跑数据着色需要补齐张量归因。首先要识别峰值时仍驻留的存储，再把它关联到具体模块和张量角色。</strong>每格展示对应层的模块或张量角色在该Rank显存峰值时占了多少。格子越热，越值得检查。选择Swap或重计算时，再回放整步峰值能降低多少、会增加多少补算或搬运等待。策略变更后，峰值可能移到反向阶段或另一个Rank。 <a href="https://arxiv.org/abs/2205.05198" target="_blank" rel="noopener noreferrer">选择性重计算研究</a> · <a href="https://www.usenix.org/conference/atc24/presentation/yuan" target="_blank" rel="noopener noreferrer">流水调度与激活卸载研究</a></p>
+        <h2>为什么激活热点分布不均？</h2>
+        <p>各模块为反向计算保存的中间结果（激活）大小不同，释放时间也不同。显存达到峰值时，如果某一层还存着多个微批的大张量，这一层就容易成为热点。</p>
+        <h3>训练前怎么预测热点？</h3>
+        <p>先根据张量形状、精度和并行切分估算每张卡上的张量大小，再按训练顺序模拟张量的分配和释放。找到每张卡的显存峰值时刻，按层和模块汇总当时仍占显存的激活，就能估计热点分布。</p>
+        <h3>为什么只优化红色格子，峰值可能不变？</h3>
+        <p class="faq-callout">内置8卡案例中，L6～L11的部分Attention和MoE热点是为演示预设的。从全保留方案改为只对L7的MoE做Swap后，Rank 2的峰值下降了，但整步最高峰值仍在Rank 3上，数值不变。</p>
+        <h3>怎样用短跑数据验证热点？</h3>
+        <p>对齐显存快照和算子时间线，把峰值时仍占显存的激活对应到具体层、模块和张量角色，再逐格核对预测值。选择<a href="#pick-strategy">重计算或Swap</a>时，还要比较整步峰值能降低多少、会增加多少补算或搬运等待。 <a href="https://arxiv.org/abs/2205.05198" target="_blank" rel="noopener noreferrer">选择性重计算研究</a> · <a href="https://www.usenix.org/conference/atc24/presentation/yuan" target="_blank" rel="noopener noreferrer">流水调度与激活卸载研究</a></p>
         <figure class="faq-diagram" aria-labelledby="faq-figure-activation-heatmap">
           <figcaption id="faq-figure-activation-heatmap">拟接入的实测着色流程，缺少归属证据时留空</figcaption>
           <div class="faq-diagram-viewport" role="region" aria-labelledby="faq-figure-activation-heatmap" tabindex="0" style="--faq-diagram-min:309px">
@@ -683,7 +690,7 @@ flowchart TD
         <ul>
           <li><strong>现有工具能定位峰值。</strong><code>run.memory_snapshot</code>记录指定Rank和采集窗口的分配器历史，离线工具可列出活动块和分配栈。<code>run.profile</code>补充算子时序、形状和调用栈。精确着色还需要关联存储标识、微批、模块路径、张量角色和驻留区间，并对共享存储去重。 <a href="../../FSDPTurbo/docs/zh/features/memory_snapshot.md">显存快照</a> · <a href="../../FSDPTurbo/docs/zh/tools/profiling.md">性能采集</a></li>
           <li><strong>三列张量格需要明确归属。</strong>Norm、Attention和前馈按模块实例汇总。边界输入、Attention缓存和前馈缓存分别追溯到实际的Checkpoint边界张量或<code>cache_ops</code>输出。普通Swap还要核对有多少激活满足默认的<code>hidden_states</code>匹配条件。缺少归属证据的格子留空。 <a href="../../FSDPTurbo/fsdp_turbo/memory/swap_activation/swap_activation.py">普通Swap实现</a> · <a href="../../FSDPTurbo/docs/zh/features/recompute.md">边界输入与算子缓存</a></li>
-          <li><strong>匹配的历史记录可以复用。</strong>模型、算子实现、并行配置和负载相符，且记录覆盖关键Rank与峰值窗口，就可以复用。只有步时和峰值汇总的记录可用于校准全局指标。当前页面的导入评估需要全保留基线，已有训练若启用了策略，其记录应以当时的策略作为参照。</li>
+          <li><strong>匹配的历史记录可以复用。</strong>模型、算子实现、并行配置和负载相符，且记录覆盖关键Rank与峰值窗口，就可以复用。只有步时和峰值汇总的记录可用于校准全局指标。导入评估时，基线应与采集记录时实际使用的策略一致。</li>
         </ul>
         <p><code>assess_training_strategy</code>可用结构化驻留事件回放候选。从原始快照和性能时间线自动生成这些事件，还需要采集与归因适配。 <a href="../../mindspeed-config-mcp/packages/contracts/training-capacity-case-v1.schema.json">事件输入契约</a> · <a href="../../mindspeed-config-mcp/apps/mcp-server/src/server.js">评估工具定义</a></p>
       </article>
